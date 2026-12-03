@@ -36,6 +36,8 @@ body, html {
     display: flex;
     justify-content: center;
     align-items: center;
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 100vh;
 }
 
 canvas {
@@ -46,6 +48,11 @@ canvas {
     height: 100%;
     display: block;
     z-index: 1;
+}
+
+#pixiVfxCanvas {
+    z-index: 2;
+    pointer-events: none;
 }
 
 /* Fullscreen Fade Transition Overlay */
@@ -2415,4 +2422,253 @@ canvas {
         right: 12px;
     }
 }
+
+/* ==========================================
+   STICKMAN CUSTOMIZATION MODAL & CONTROLS
+   ========================================== */
+.btn-customize {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.28) 0%, rgba(139, 92, 246, 0.32) 100%);
+    color: #e0f2fe;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    box-shadow: 0 4px 18px rgba(6, 182, 212, 0.22);
+}
+
+.btn-customize:hover {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.44) 0%, rgba(139, 92, 246, 0.48) 100%);
+    border-color: #38bdf8;
+    box-shadow: 0 6px 24px rgba(56, 189, 248, 0.4);
+    transform: translateY(-2px);
+}
+
+.btn-skin-icon {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(139, 92, 246, 0.28) 100%);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
+}
+
+.btn-skin-icon:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
+
+.customize-dialog {
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    width: min(820px, 94vw);
+    max-width: min(820px, 94vw);
+    max-height: 90vh;
+    overflow: visible;
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+    transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), overlay 0.24s allow-discrete, display 0.24s allow-discrete;
+}
+
+.customize-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@starting-style {
+    .customize-dialog[open] {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+    }
+}
+
+.customize-dialog::backdrop {
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.24s ease, overlay 0.24s allow-discrete, display 0.24s allow-discrete;
+}
+
+.customize-dialog[open]::backdrop {
+    opacity: 1;
+}
+
+@starting-style {
+    .customize-dialog[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+.customize-card {
+    padding: 24px 26px;
+    border-radius: 24px;
+    border: 1.5px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.16);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.customize-body {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.customize-preview-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+}
+
+.customize-preview-stage {
+    position: relative;
+    width: 240px;
+    height: 220px;
+    border-radius: 18px;
+    background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.18) 0%, rgba(15, 23, 42, 0.92) 72%);
+    border: 1.5px solid rgba(56, 189, 248, 0.32);
+    box-shadow: inset 0 0 28px rgba(2, 6, 23, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+#stickmanPreviewCanvas {
+    position: static;
+    top: auto;
+    left: auto;
+    width: 240px;
+    height: 220px;
+    display: block;
+    z-index: auto;
+}
+
+.customize-pose-tabs {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+}
+
+.customize-pose-btn {
+    flex: 1;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.75);
+    color: #cbd5e1;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.customize-pose-btn:hover {
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #ffffff;
+}
+
+.customize-pose-btn.active {
+    background: rgba(14, 165, 233, 0.28);
+    border-color: #38bdf8;
+    color: #e0f2fe;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.32);
+}
+
+.customize-options-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.customize-group-label {
+    font-family: var(--font-heading);
+    font-size: 0.84rem;
+    letter-spacing: 0.5px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.customize-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+}
+
+.customize-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(148, 163, 184, 0.24);
+    background: rgba(15, 23, 42, 0.78);
+    color: #e2e8f0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.customize-chip:hover {
+    border-color: rgba(56, 189, 248, 0.6);
+    transform: translateY(-1px);
+}
+
+.customize-chip.active {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.28) 0%, rgba(139, 92, 246, 0.28) 100%);
+    border-color: #38bdf8;
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.36);
+}
+
+.customize-chip:focus-visible,
+.customize-pose-btn:focus-visible {
+    outline: 2px solid #fde047;
+    outline-offset: 2px;
+}
+
+.customize-swatch-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.55);
+}
+
+@media (max-width: 720px) {
+    .customize-card {
+        padding: 18px 16px;
+    }
+    .customize-body {
+        grid-template-columns: 1fr;
+    }
+    .customize-preview-stage {
+        width: 210px;
+        height: 185px;
+    }
+    #stickmanPreviewCanvas {
+        width: 210px;
+        height: 185px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .customize-dialog,
+    .customize-dialog::backdrop,
+    .customize-chip,
+    .customize-pose-btn,
+    .btn-customize {
+        transition: none;
+    }
+    .customize-chip:hover,
+    .btn-customize:hover {
+        transform: none;
+    }
+}
+
 

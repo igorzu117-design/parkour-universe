@@ -7,12 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Russo+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=motion_design_v2">
 </head>
 <body>
     <div id="app">
         <!-- background dynamic canvas container -->
         <canvas id="gameCanvas"></canvas>
+        <canvas id="pixiVfxCanvas" aria-hidden="true"></canvas>
 
         <!-- Fullscreen Fade Transition Overlay -->
         <div id="fadeOverlay" class="fade-overlay"></div>
@@ -27,6 +28,10 @@
                     <button id="btnPlay" class="btn btn-primary">
                         <span class="btn-icon">▶</span>
                         <span class="btn-text">Играть</span>
+                    </button>
+                    <button type="button" id="btnCustomize" class="btn btn-customize">
+                        <span class="btn-icon">🎨</span>
+                        <span class="btn-text">Скин</span>
                     </button>
                     <button type="button" id="btnAchievements" class="btn btn-achievements">
                         <span class="btn-icon">🏆</span>
@@ -70,6 +75,9 @@
                     <h2 class="level-title">Выбор уровня</h2>
                     <span class="level-page-badge" id="levelPageBadge">1 страница - Здание Препятствий</span>
                     <div class="level-header-actions">
+                        <button type="button" id="btnLevelCustomize" class="btn-ach-icon btn-skin-icon" title="Кастомизация стикмена" aria-label="Кастомизация стикмена">
+                            <span>🎨</span>
+                        </button>
                         <button type="button" id="btnLevelAchievements" class="btn-ach-icon" title="Достижения" aria-label="Открыть достижения">
                             <span>🏆</span>
                             <span id="levelAchCount">0/17</span>
@@ -335,12 +343,58 @@
             </div>
         </dialog>
 
+        <!-- Customize Stickman Modal Dialog (Native <dialog> with light dismiss) -->
+        <dialog id="customizeModal" class="customize-dialog" closedby="any" aria-labelledby="customizeTitle">
+            <div class="customize-card glass-panel">
+                <div class="achievements-header">
+                    <div class="achievements-title-group">
+                        <h2 id="customizeTitle" class="achievements-title">🎨 Кастомизация стикмена</h2>
+                    </div>
+                    <form method="dialog">
+                        <button type="submit" value="close" class="btn-close" aria-label="Закрыть кастомизацию" autofocus>✕</button>
+                    </form>
+                </div>
+                <div class="customize-body">
+                    <div class="customize-preview-col">
+                        <div class="customize-preview-stage">
+                            <canvas id="stickmanPreviewCanvas" width="240" height="220"></canvas>
+                        </div>
+                        <div class="customize-pose-tabs" id="customizePoseTabs" role="tablist" aria-label="Предпросмотр анимации">
+                            <button type="button" class="customize-pose-btn active" role="tab" aria-selected="true" data-preview-pose="RUN">Бег</button>
+                            <button type="button" class="customize-pose-btn" role="tab" aria-selected="false" data-preview-pose="JUMP">Прыжок</button>
+                            <button type="button" class="customize-pose-btn" role="tab" aria-selected="false" data-preview-pose="IDLE">Покой</button>
+                        </div>
+                    </div>
+                    <div class="customize-options-col">
+                        <div class="customize-group">
+                            <div class="customize-group-label">Тело / Скин</div>
+                            <div class="customize-swatch-grid" id="skinOptionsGrid" data-style-group="body"></div>
+                        </div>
+                        <div class="customize-group">
+                            <div class="customize-group-label">Шарф / Повязка</div>
+                            <div class="customize-swatch-grid" id="scarfOptionsGrid" data-style-group="scarf"></div>
+                        </div>
+                        <div class="customize-group">
+                            <div class="customize-group-label">Глаза / Визор</div>
+                            <div class="customize-swatch-grid" id="eyesOptionsGrid" data-style-group="eyes"></div>
+                        </div>
+                        <div class="customize-group">
+                            <div class="customize-group-label">Аура / След</div>
+                            <div class="customize-swatch-grid" id="auraOptionsGrid" data-style-group="aura"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </dialog>
+
         <!-- Achievement Unlock Toast Region & Screen Reader Live Region Fallback -->
         <div id="achievementToastRegion" class="achievement-toast-region" role="region" aria-label="Уведомления о достижениях"></div>
         <p class="inclusively-hidden">Уведомления о достижениях</p>
         <div id="achievementLiveRegion" class="inclusively-hidden" aria-live="polite" aria-atomic="true"></div>
     </div>
 
-    <script src="game.js?v=eternal_cold_page3_fixed"></script>
+    <script src="assets/vendor/pixi.min.js"></script>
+    <script src="pixi-vfx.js"></script>
+    <script src="game.js?v=motion_design_v2"></script>
 </body>
 </html>

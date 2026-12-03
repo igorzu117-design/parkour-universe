@@ -7,6 +7,94 @@
     // --- Canvas & Audio Setup ---
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+    const vfx = () => (typeof window !== 'undefined' && window.ParkourPixiVFX) ? window.ParkourPixiVFX : null;
+    const MOTION = {
+        clamp: (val, min, max) => Math.max(min, Math.min(max, val)),
+        lerp: (a, b, t) => a + (b - a) * t,
+        easeOutCubic: (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3),
+        easeInOutSine: (t) => -(Math.cos(Math.PI * Math.max(0, Math.min(1, t))) - 1) / 2,
+        easeOutBack: (t) => {
+            const clamped = Math.max(0, Math.min(1, t));
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(clamped - 1, 3) + c1 * Math.pow(clamped - 1, 2);
+        },
+        rmScale: () => (vfx()?.isReducedMotion?.() ? 0.3 : 1)
+    };
+
+    const STICKMAN_STYLE_STORAGE_KEY = 'parkour_stickman_style_v1';
+    const STICKMAN_SKINS = {
+        classic: { id: 'classic', label: 'Классик', color: '#020617', rim: '#38bdf8', glow: null, swatch: '#0f172a' },
+        cyber: { id: 'cyber', label: 'Неон', color: '#0ea5e9', rim: '#a855f7', glow: 'rgba(56, 189, 248, 0.55)', swatch: '#0ea5e9' },
+        crimson: { id: 'crimson', label: 'Багровый', color: '#7f1d1d', rim: '#f87171', glow: 'rgba(239, 68, 68, 0.45)', swatch: '#dc2626' },
+        frost: { id: 'frost', label: 'Ледяной', color: '#0369a1', rim: '#bae6fd', glow: 'rgba(125, 211, 252, 0.5)', swatch: '#38bdf8' },
+        solar: { id: 'solar', label: 'Солнечный', color: '#b45309', rim: '#fef08a', glow: 'rgba(251, 191, 36, 0.55)', swatch: '#fbbf24' },
+        shadow: { id: 'shadow', label: 'Тень', color: '#09090b', rim: '#a78bfa', glow: 'rgba(139, 92, 246, 0.5)', swatch: '#6d28d9' }
+    };
+    const STICKMAN_SCARVES = {
+        cyan: { id: 'cyan', label: 'Неон', color: '#06b6d4', stripe: '#bae6fd', swatch: '#06b6d4' },
+        red: { id: 'red', label: 'Алый', color: '#ef4444', stripe: '#fecaca', swatch: '#ef4444' },
+        gold: { id: 'gold', label: 'Золото', color: '#f59e0b', stripe: '#fef08a', swatch: '#fbbf24' },
+        emerald: { id: 'emerald', label: 'Изумруд', color: '#10b981', stripe: '#a7f3d0', swatch: '#10b981' },
+        violet: { id: 'violet', label: 'Космос', color: '#8b5cf6', stripe: '#ddd6fe', swatch: '#8b5cf6' },
+        none: { id: 'none', label: 'Нет', color: null, stripe: null, swatch: '#334155' }
+    };
+    const STICKMAN_EYES = {
+        glow: { id: 'glow', label: 'Светящиеся', swatch: '#38bdf8' },
+        visor: { id: 'visor', label: 'Кибер-визор', swatch: '#a855f7' },
+        fierce: { id: 'fierce', label: 'Боевые', swatch: '#f97316' },
+        classic: { id: 'classic', label: 'Классика', swatch: '#475569' }
+    };
+    const STICKMAN_AURAS = {
+        auto: { id: 'auto', label: 'Биом', swatch: '#22d3ee' },
+        sparks: { id: 'sparks', label: 'Искры', swatch: '#f59e0b' },
+        frost: { id: 'frost', label: 'Мороз', swatch: '#7dd3fc' },
+        solar: { id: 'solar', label: 'Солнце', swatch: '#fde047' },
+        off: { id: 'off', label: 'Выкл', swatch: '#334155' }
+    };
+
+    const stickmanStyle = {
+        body: 'classic',
+        scarf: 'cyan',
+        eyes: 'glow',
+        aura: 'auto'
+    };
+
+    function loadStickmanStyle() {
+        try {
+            const raw = localStorage.getItem(STICKMAN_STYLE_STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+                if (parsed.body && STICKMAN_SKINS[parsed.body]) stickmanStyle.body = parsed.body;
+                if (parsed.scarf && STICKMAN_SCARVES[parsed.scarf]) stickmanStyle.scarf = parsed.scarf;
+                if (parsed.eyes && STICKMAN_EYES[parsed.eyes]) stickmanStyle.eyes = parsed.eyes;
+                if (parsed.aura && STICKMAN_AURAS[parsed.aura]) stickmanStyle.aura = parsed.aura;
+            }
+        } catch (err) {
+            // Ignore storage access failures cleanly
+        }
+    }
+
+    function saveStickmanStyle() {
+        try {
+            localStorage.setItem(STICKMAN_STYLE_STORAGE_KEY, JSON.stringify(stickmanStyle));
+        } catch (err) {
+            // Ignore storage access failures cleanly
+        }
+    }
+
+    loadStickmanStyle();
+
+    function getCurrentBiomeName() {
+        const theme = currentLevelData && currentLevelData.theme;
+        if (theme === 'sky' || currentLevelIndex >= 101) return 'sky';
+        if (theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100)) return 'sakura';
+        if (theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80)) return 'desert';
+        if (theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60)) return 'snow';
+        if (theme === 'nature' || (currentLevelIndex >= 21 && currentLevelIndex <= 40)) return 'nature';
+        return 'lab';
+    }
 
     // UI Elements
     const mainMenuScreen = document.getElementById('mainMenu');
@@ -80,6 +168,15 @@
     const wellHint = document.getElementById('wellHint');
     const btnAchievements = document.getElementById('btnAchievements');
     const btnLevelAchievements = document.getElementById('btnLevelAchievements');
+    const btnCustomize = document.getElementById('btnCustomize');
+    const btnLevelCustomize = document.getElementById('btnLevelCustomize');
+    const customizeModal = document.getElementById('customizeModal');
+    const stickmanPreviewCanvas = document.getElementById('stickmanPreviewCanvas');
+    const customizePoseTabs = document.getElementById('customizePoseTabs');
+    const skinOptionsGrid = document.getElementById('skinOptionsGrid');
+    const scarfOptionsGrid = document.getElementById('scarfOptionsGrid');
+    const eyesOptionsGrid = document.getElementById('eyesOptionsGrid');
+    const auraOptionsGrid = document.getElementById('auraOptionsGrid');
     const menuAchCount = document.getElementById('menuAchCount');
     const levelAchCount = document.getElementById('levelAchCount');
     const achievementsModal = document.getElementById('achievementsModal');
@@ -975,6 +1072,100 @@
                     osc.start(t0);
                     osc.stop(t0 + 0.76);
                 });
+            } else if (type === 'mirrorRaise') {
+                // Crystalline shimmer when raising the Celestial Mirror
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(620, now);
+                osc.frequency.exponentialRampToValueAtTime(1240, now + 0.14);
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.16);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            } else if (type === 'mirrorReflect') {
+                // Brilliant resonant prism reflection chime!
+                [880, 1318.5, 1760].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const t0 = now + idx * 0.035;
+                    osc.type = idx === 1 ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(freq, t0);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 1.12, t0 + 0.28);
+                    gain.gain.setValueAtTime(0.28, t0);
+                    gain.gain.exponentialRampToValueAtTime(0.004, t0 + 0.32);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + 0.34);
+                });
+            } else if (type === 'sunBeamWarn') {
+                // High solar charge hum for 1-second beam telegraph
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.85);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.006, now + 0.9);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.92);
+            } else if (type === 'sunBeamFire') {
+                // Searing solar laser discharge!
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.48);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'sunOrbThrow') {
+                // Blazing mini-sun orb hurl
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(190, now + 0.24);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.26);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            } else if (type === 'heatFieldPulse') {
+                // Deep radiant solar aura pulse
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.42);
+                gain.gain.setValueAtTime(0.34, now);
+                gain.gain.exponentialRampToValueAtTime(0.006, now + 0.45);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.46);
+            } else if (type === 'starStrikeSlam') {
+                // Earth-shaking burning star fist impact!
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.exponentialRampToValueAtTime(34, now + 0.5);
+                gain.gain.setValueAtTime(0.46, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.54);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.56);
             }
         } catch (e) {
             console.error(e);
@@ -1124,6 +1315,22 @@
                     finishSamuraiDefeatCutscene();
                     return;
                 }
+            } else if (typeof sunGodIntroCutscene !== 'undefined' && sunGodIntroCutscene && sunGodIntroCutscene.active) {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    advanceSunGodIntroCutscene();
+                    return;
+                } else if (e.code === 'Escape') {
+                    finishSunGodIntroCutscene();
+                    return;
+                }
+            } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    advanceSunGodDefeatCutscene();
+                    return;
+                } else if (e.code === 'Escape') {
+                    finishSunGodDefeatCutscene();
+                    return;
+                }
             }
         }
 
@@ -1212,6 +1419,8 @@
                 } else {
                     playerPunch();
                 }
+            } else if (currentState === STATES.PLAYING && currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && sunGodBoss.active && !sunGodBoss.isFallen && player.state !== 'DEFEAT') {
+                activatePlayerMirror();
             }
         }
         if (e.code === 'Space') {
@@ -1241,6 +1450,8 @@
                 } else {
                     playerPunch();
                 }
+            } else if (currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && sunGodBoss.active && !sunGodBoss.isFallen) {
+                activatePlayerMirror();
             } else if (player.hasSamuraiOutfit || (currentLevelData && currentLevelData.theme === 'sakura') || (currentLevelIndex >= 81 && currentLevelIndex <= 100)) {
                 playerKatanaSlash();
             } else {
@@ -1277,7 +1488,7 @@
     let unlockedPage3Levels = 60; // 3rd Page (Вечный холод): levels 41 to 60 unlocked!
     let unlockedPage4Levels = 80; // 4th Page (Исохшая земля): levels 61-80 unlocked (Boss Level 80)!
     let unlockedPage5Levels = 100; // 5th Page (Цветение сакуры): levels 81-100 unlocked (Boss Level 100)!
-    let unlockedPage6Levels = 119; // 6th Page (Небесные острова): levels 101-119 unlocked!
+    let unlockedPage6Levels = 120; // 6th Page (Небесные острова): levels 101-120 unlocked (Boss Level 120)!
     let currentSelectPage = 1;    // 1: Building (1-20), 2: Nature (21-40), 3: Eternal Cold (41-60), 4: Dried Earth (61-80), 5: Sakura Blossom (81-100), 6: Sky Islands (101-120)
     let currentLevelIndex = 1;
 
@@ -2254,7 +2465,7 @@
             ],
             flag: { x: 9620, y: 80, poleHeight: 110, bannerW: 45, bannerH: 30, isNatureFlag: true }
         }
-,
+        ,
         22: {
             id: 22,
             title: "Уровень 22",
@@ -7692,47 +7903,47 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 12600,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1510,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4875,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 8285,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 11660,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d63_b1",
                     "x": 450,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b2",
                     "x": 850,
                     "y": -200,
@@ -7740,8 +7951,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b3",
                     "x": 1280,
                     "y": 160,
@@ -7749,24 +7960,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b4",
                     "x": 1770,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b5",
                     "x": 2235,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b6",
                     "x": 2585,
                     "y": 370,
@@ -7774,8 +7985,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d63_b7",
                     "x": 2985,
                     "y": 415,
@@ -7783,16 +7994,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d63_b8",
                     "x": 3780,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b9",
                     "x": 4200,
                     "y": -200,
@@ -7800,8 +8011,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b10",
                     "x": 4630,
                     "y": 140,
@@ -7809,24 +8020,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b11",
                     "x": 5155,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b12",
                     "x": 5635,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b13",
                     "x": 5985,
                     "y": 370,
@@ -7834,8 +8045,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d63_b14",
                     "x": 6825,
                     "y": 400,
@@ -7843,16 +8054,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d63_b15",
                     "x": 7215,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b16",
                     "x": 7595,
                     "y": -200,
@@ -7860,8 +8071,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b17",
                     "x": 8025,
                     "y": 120,
@@ -7869,24 +8080,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b18",
                     "x": 8585,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b19",
                     "x": 9035,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b20",
                     "x": 9385,
                     "y": 370,
@@ -7894,8 +8105,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d63_b21",
                     "x": 10225,
                     "y": 430,
@@ -7903,16 +8114,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d63_b22",
                     "x": 10600,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d63_b23",
                     "x": 11000,
                     "y": -200,
@@ -7920,8 +8131,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b24",
                     "x": 11430,
                     "y": 160,
@@ -7929,116 +8140,116 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d63_b25",
                     "x": 12070,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d63_l1",
                     "x": 468,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l2",
                     "x": 1300,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l3",
                     "x": 1788,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l4",
                     "x": 3798,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l5",
                     "x": 4650,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l6",
                     "x": 5173,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l7",
                     "x": 7233,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l8",
                     "x": 8045,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l9",
                     "x": 8603,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l10",
                     "x": 10618,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l11",
                     "x": 11450,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d63_l12",
                     "x": 12092,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d63_c1",
                     "x": 350,
                     "y": 540,
@@ -8046,8 +8257,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c2",
                     "x": 1140,
                     "y": 540,
@@ -8055,8 +8266,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c3",
                     "x": 2105,
                     "y": 540,
@@ -8064,24 +8275,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c4",
                     "x": 2335,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d63_c5",
                     "x": 4005,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d63_c6",
                     "x": 4490,
                     "y": 540,
@@ -8089,8 +8300,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c7",
                     "x": 5505,
                     "y": 540,
@@ -8098,24 +8309,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c8",
                     "x": 5735,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d63_c9",
                     "x": 7090,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d63_c10",
                     "x": 7885,
                     "y": 540,
@@ -8123,8 +8334,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c11",
                     "x": 8905,
                     "y": 540,
@@ -8132,32 +8343,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d63_c12",
                     "x": 9135,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d63_c13",
                     "x": 10475,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d63_c14",
                     "x": 10805,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d63_c15",
                     "x": 11290,
                     "y": 540,
@@ -8165,31 +8376,31 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d63_w1",
                     "x": 3560,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d63_w2",
                     "x": 6605,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d63_w3",
                     "x": 10005,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 12230, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         64: {
@@ -8201,39 +8412,39 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 12820,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1140,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4570,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 7945,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 11315,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d64_b1",
                     "x": 450,
                     "y": -200,
@@ -8241,8 +8452,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b2",
                     "x": 880,
                     "y": 120,
@@ -8250,24 +8461,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b3",
                     "x": 1440,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b4",
                     "x": 1890,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b5",
                     "x": 2240,
                     "y": 370,
@@ -8275,8 +8486,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d64_b6",
                     "x": 2680,
                     "y": 430,
@@ -8284,16 +8495,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d64_b7",
                     "x": 3070,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b8",
                     "x": 3910,
                     "y": -200,
@@ -8301,8 +8512,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b9",
                     "x": 4340,
                     "y": 160,
@@ -8310,24 +8521,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b10",
                     "x": 4830,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b11",
                     "x": 5295,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b12",
                     "x": 5645,
                     "y": 370,
@@ -8335,8 +8546,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d64_b13",
                     "x": 6085,
                     "y": 415,
@@ -8344,16 +8555,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d64_b14",
                     "x": 6410,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b15",
                     "x": 7270,
                     "y": -200,
@@ -8361,8 +8572,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b16",
                     "x": 7700,
                     "y": 140,
@@ -8370,24 +8581,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b17",
                     "x": 8225,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b18",
                     "x": 8705,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b19",
                     "x": 9055,
                     "y": 370,
@@ -8395,8 +8606,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d64_b20",
                     "x": 9495,
                     "y": 400,
@@ -8404,16 +8615,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d64_b21",
                     "x": 10245,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b22",
                     "x": 10625,
                     "y": -200,
@@ -8421,8 +8632,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b23",
                     "x": 11055,
                     "y": 120,
@@ -8430,124 +8641,124 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d64_b24",
                     "x": 11615,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d64_b25",
                     "x": 12215,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d64_l1",
                     "x": 900,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l2",
                     "x": 1458,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l3",
                     "x": 3088,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l4",
                     "x": 4360,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l5",
                     "x": 4848,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l6",
                     "x": 6428,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l7",
                     "x": 7720,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l8",
                     "x": 8243,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l9",
                     "x": 10263,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l10",
                     "x": 11075,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l11",
                     "x": 11633,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d64_l12",
                     "x": 12237,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d64_c1",
                     "x": 350,
                     "y": 540,
@@ -8555,8 +8766,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c2",
                     "x": 740,
                     "y": 540,
@@ -8564,8 +8775,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c3",
                     "x": 1760,
                     "y": 540,
@@ -8573,32 +8784,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c4",
                     "x": 1990,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d64_c5",
                     "x": 2550,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d64_c6",
                     "x": 2945,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d64_c7",
                     "x": 4200,
                     "y": 540,
@@ -8606,8 +8817,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c8",
                     "x": 5165,
                     "y": 540,
@@ -8615,32 +8826,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c9",
                     "x": 5395,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d64_c10",
                     "x": 5955,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d64_c11",
                     "x": 6635,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d64_c12",
                     "x": 7560,
                     "y": 540,
@@ -8648,8 +8859,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c13",
                     "x": 8575,
                     "y": 540,
@@ -8657,24 +8868,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c14",
                     "x": 8805,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d64_c15",
                     "x": 9365,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d64_c16",
                     "x": 10915,
                     "y": 540,
@@ -8682,8 +8893,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d64_c17",
                     "x": 11935,
                     "y": 540,
@@ -8691,31 +8902,31 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d64_w1",
                     "x": 3690,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d64_w2",
                     "x": 7050,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d64_w3",
                     "x": 10025,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 12375, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         65: {
@@ -8727,39 +8938,39 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 13040,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 695,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4080,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 7430,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 10835,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d65_b1",
                     "x": 450,
                     "y": 140,
@@ -8767,24 +8978,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b2",
                     "x": 975,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b3",
                     "x": 1455,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b4",
                     "x": 1805,
                     "y": 370,
@@ -8792,8 +9003,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d65_b5",
                     "x": 2245,
                     "y": 400,
@@ -8801,16 +9012,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d65_b6",
                     "x": 2620,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b7",
                     "x": 3000,
                     "y": -200,
@@ -8818,8 +9029,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b8",
                     "x": 3820,
                     "y": 120,
@@ -8827,24 +9038,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b9",
                     "x": 4380,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b10",
                     "x": 4830,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b11",
                     "x": 5180,
                     "y": 370,
@@ -8852,8 +9063,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d65_b12",
                     "x": 5620,
                     "y": 430,
@@ -8861,16 +9072,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d65_b13",
                     "x": 5980,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b14",
                     "x": 6380,
                     "y": -200,
@@ -8878,8 +9089,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b15",
                     "x": 7200,
                     "y": 160,
@@ -8887,24 +9098,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b16",
                     "x": 7690,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b17",
                     "x": 8155,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b18",
                     "x": 8505,
                     "y": 370,
@@ -8912,8 +9123,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d65_b19",
                     "x": 8945,
                     "y": 415,
@@ -8921,16 +9132,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d65_b20",
                     "x": 9350,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b21",
                     "x": 9770,
                     "y": -200,
@@ -8938,8 +9149,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b22",
                     "x": 10590,
                     "y": 140,
@@ -8947,132 +9158,132 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d65_b23",
                     "x": 11115,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b24",
                     "x": 11595,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d65_b25",
                     "x": 12390,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d65_l1",
                     "x": 470,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l2",
                     "x": 993,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l3",
                     "x": 2638,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l4",
                     "x": 3840,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l5",
                     "x": 4398,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l6",
                     "x": 5998,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l7",
                     "x": 7220,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l8",
                     "x": 7708,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l9",
                     "x": 9368,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l10",
                     "x": 10610,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l11",
                     "x": 11133,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d65_l12",
                     "x": 12412,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d65_c1",
                     "x": 350,
                     "y": 540,
@@ -9080,8 +9291,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d65_c2",
                     "x": 1325,
                     "y": 540,
@@ -9089,40 +9300,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d65_c3",
                     "x": 1555,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d65_c4",
                     "x": 2115,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d65_c5",
                     "x": 2495,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d65_c6",
                     "x": 2805,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d65_c7",
                     "x": 4700,
                     "y": 540,
@@ -9130,32 +9341,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d65_c8",
                     "x": 4930,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d65_c9",
                     "x": 5490,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d65_c10",
                     "x": 5855,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d65_c11",
                     "x": 8025,
                     "y": 540,
@@ -9163,40 +9374,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d65_c12",
                     "x": 8255,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d65_c13",
                     "x": 8815,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d65_c14",
                     "x": 9225,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d65_c15",
                     "x": 9575,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d65_c16",
                     "x": 11465,
                     "y": 540,
@@ -9204,39 +9415,39 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d65_c17",
                     "x": 11695,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d65_w1",
                     "x": 3600,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d65_w2",
                     "x": 6980,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d65_w3",
                     "x": 10370,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 12550, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         66: {
@@ -9248,37 +9459,37 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 13260,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 9705,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d66_b1",
                     "x": 450,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b2",
                     "x": 915,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b3",
                     "x": 1265,
                     "y": 370,
@@ -9286,8 +9497,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b4",
                     "x": 1705,
                     "y": 415,
@@ -9295,16 +9506,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b5",
                     "x": 2065,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b6",
                     "x": 2485,
                     "y": -200,
@@ -9312,8 +9523,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d66_b7",
                     "x": 2915,
                     "y": 140,
@@ -9321,24 +9532,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d66_b8",
                     "x": 3740,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b9",
                     "x": 4220,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b10",
                     "x": 4570,
                     "y": 370,
@@ -9346,8 +9557,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b11",
                     "x": 5010,
                     "y": 400,
@@ -9355,16 +9566,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b12",
                     "x": 5415,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b13",
                     "x": 5795,
                     "y": -200,
@@ -9372,8 +9583,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d66_b14",
                     "x": 6225,
                     "y": 120,
@@ -9381,24 +9592,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d66_b15",
                     "x": 6625,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b16",
                     "x": 7465,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b17",
                     "x": 7815,
                     "y": 370,
@@ -9406,8 +9617,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b18",
                     "x": 8255,
                     "y": 430,
@@ -9415,16 +9626,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b19",
                     "x": 8645,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b20",
                     "x": 9045,
                     "y": -200,
@@ -9432,8 +9643,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d66_b21",
                     "x": 9475,
                     "y": 160,
@@ -9441,24 +9652,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d66_b22",
                     "x": 10405,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b23",
                     "x": 10870,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b24",
                     "x": 11220,
                     "y": 370,
@@ -9466,8 +9677,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b25",
                     "x": 11660,
                     "y": 415,
@@ -9475,124 +9686,124 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d66_b26",
                     "x": 12035,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d66_b27",
                     "x": 12610,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d66_l1",
                     "x": 468,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l2",
                     "x": 2083,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l3",
                     "x": 2935,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l4",
                     "x": 3758,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l5",
                     "x": 5433,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l6",
                     "x": 6245,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l7",
                     "x": 6643,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l8",
                     "x": 8663,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l9",
                     "x": 9495,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l10",
                     "x": 10423,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l11",
                     "x": 12053,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d66_l12",
                     "x": 12632,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d66_c1",
                     "x": 350,
                     "y": 540,
@@ -9600,8 +9811,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c2",
                     "x": 785,
                     "y": 540,
@@ -9609,32 +9820,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c3",
                     "x": 1015,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c4",
                     "x": 1575,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d66_c5",
                     "x": 1940,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c6",
                     "x": 2775,
                     "y": 540,
@@ -9642,8 +9853,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c7",
                     "x": 4090,
                     "y": 540,
@@ -9651,40 +9862,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c8",
                     "x": 4320,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c9",
                     "x": 4880,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d66_c10",
                     "x": 5290,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c11",
                     "x": 5600,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d66_c12",
                     "x": 6085,
                     "y": 540,
@@ -9692,32 +9903,32 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c13",
                     "x": 7565,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c14",
                     "x": 8125,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d66_c15",
                     "x": 8520,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c16",
                     "x": 9335,
                     "y": 540,
@@ -9725,8 +9936,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c17",
                     "x": 10740,
                     "y": 540,
@@ -9734,63 +9945,63 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d66_c18",
                     "x": 10970,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c19",
                     "x": 11530,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d66_c20",
                     "x": 11910,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d66_c21",
                     "x": 12260,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d66_w1",
                     "x": 3520,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d66_w2",
                     "x": 7245,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d66_w3",
                     "x": 10185,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 12770, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         67: {
@@ -9802,41 +10013,41 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 13480,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 2705,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 6095,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 9480,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d67_b1",
                     "x": 450,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b2",
                     "x": 800,
                     "y": 370,
@@ -9844,8 +10055,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b3",
                     "x": 1240,
                     "y": 430,
@@ -9853,16 +10064,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b4",
                     "x": 1645,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b5",
                     "x": 2045,
                     "y": -200,
@@ -9870,8 +10081,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b6",
                     "x": 2475,
                     "y": 160,
@@ -9879,24 +10090,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b7",
                     "x": 2965,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b8",
                     "x": 3820,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b9",
                     "x": 4170,
                     "y": 370,
@@ -9904,8 +10115,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b10",
                     "x": 4610,
                     "y": 415,
@@ -9913,16 +10124,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b11",
                     "x": 5000,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b12",
                     "x": 5420,
                     "y": -200,
@@ -9930,8 +10141,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b13",
                     "x": 5850,
                     "y": 140,
@@ -9939,24 +10150,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b14",
                     "x": 6375,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b15",
                     "x": 7245,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b16",
                     "x": 7595,
                     "y": 370,
@@ -9964,8 +10175,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b17",
                     "x": 8035,
                     "y": 400,
@@ -9973,16 +10184,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b18",
                     "x": 8410,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b19",
                     "x": 8790,
                     "y": -200,
@@ -9990,8 +10201,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b20",
                     "x": 9220,
                     "y": 120,
@@ -9999,24 +10210,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b21",
                     "x": 9780,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b22",
                     "x": 10620,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b23",
                     "x": 10970,
                     "y": 370,
@@ -10024,8 +10235,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b24",
                     "x": 11410,
                     "y": 430,
@@ -10033,16 +10244,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d67_b25",
                     "x": 11770,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d67_b26",
                     "x": 12170,
                     "y": -200,
@@ -10050,108 +10261,108 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d67_b27",
                     "x": 12830,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d67_l1",
                     "x": 1663,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l2",
                     "x": 2495,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l3",
                     "x": 2983,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l4",
                     "x": 5018,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l5",
                     "x": 5870,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l6",
                     "x": 6393,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l7",
                     "x": 8428,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l8",
                     "x": 9240,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l9",
                     "x": 9798,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l10",
                     "x": 11788,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d67_l11",
                     "x": 12852,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d67_c1",
                     "x": 350,
                     "y": 540,
@@ -10159,40 +10370,40 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d67_c2",
                     "x": 550,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c3",
                     "x": 1110,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d67_c4",
                     "x": 1520,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c5",
                     "x": 1850,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d67_c6",
                     "x": 2335,
                     "y": 540,
@@ -10200,32 +10411,32 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d67_c7",
                     "x": 3920,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c8",
                     "x": 4480,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d67_c9",
                     "x": 4875,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c10",
                     "x": 5710,
                     "y": 540,
@@ -10233,40 +10444,40 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d67_c11",
                     "x": 7345,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c12",
                     "x": 7905,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d67_c13",
                     "x": 8285,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c14",
                     "x": 8595,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d67_c15",
                     "x": 9080,
                     "y": 540,
@@ -10274,32 +10485,32 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d67_c16",
                     "x": 10720,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c17",
                     "x": 11280,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d67_c18",
                     "x": 11645,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d67_c19",
                     "x": 12460,
                     "y": 540,
@@ -10307,31 +10518,31 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d67_w1",
                     "x": 3600,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d67_w2",
                     "x": 7025,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d67_w3",
                     "x": 10400,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 12990, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         68: {
@@ -10343,39 +10554,39 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 13700,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 2350,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 5765,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 9135,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 12560,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d68_b1",
                     "x": 450,
                     "y": 370,
@@ -10383,8 +10594,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b2",
                     "x": 890,
                     "y": 400,
@@ -10392,16 +10603,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b3",
                     "x": 1280,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b4",
                     "x": 1660,
                     "y": -200,
@@ -10409,8 +10620,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b5",
                     "x": 2090,
                     "y": 120,
@@ -10418,24 +10629,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b6",
                     "x": 2650,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b7",
                     "x": 3100,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b8",
                     "x": 3890,
                     "y": 370,
@@ -10443,8 +10654,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b9",
                     "x": 4330,
                     "y": 430,
@@ -10452,16 +10663,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b10",
                     "x": 4705,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b11",
                     "x": 5105,
                     "y": -200,
@@ -10469,8 +10680,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b12",
                     "x": 5535,
                     "y": 160,
@@ -10478,24 +10689,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b13",
                     "x": 6025,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b14",
                     "x": 6490,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b15",
                     "x": 6840,
                     "y": 370,
@@ -10503,8 +10714,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b16",
                     "x": 7680,
                     "y": 415,
@@ -10512,16 +10723,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b17",
                     "x": 8040,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b18",
                     "x": 8460,
                     "y": -200,
@@ -10529,8 +10740,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b19",
                     "x": 8890,
                     "y": 140,
@@ -10538,24 +10749,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b20",
                     "x": 9415,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b21",
                     "x": 9895,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b22",
                     "x": 10245,
                     "y": 370,
@@ -10563,8 +10774,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b23",
                     "x": 11085,
                     "y": 400,
@@ -10572,16 +10783,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d68_b24",
                     "x": 11490,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d68_b25",
                     "x": 11870,
                     "y": -200,
@@ -10589,8 +10800,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b26",
                     "x": 12300,
                     "y": 120,
@@ -10598,116 +10809,116 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d68_b27",
                     "x": 13050,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d68_l1",
                     "x": 1298,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l2",
                     "x": 2110,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l3",
                     "x": 2668,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l4",
                     "x": 4723,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l5",
                     "x": 5555,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l6",
                     "x": 6043,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l7",
                     "x": 8058,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l8",
                     "x": 8910,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l9",
                     "x": 9433,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l10",
                     "x": 11508,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l11",
                     "x": 12320,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d68_l12",
                     "x": 13072,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d68_c1",
                     "x": 350,
                     "y": 540,
@@ -10715,24 +10926,24 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c2",
                     "x": 760,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d68_c3",
                     "x": 1155,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c4",
                     "x": 1950,
                     "y": 540,
@@ -10740,8 +10951,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c5",
                     "x": 2970,
                     "y": 540,
@@ -10749,40 +10960,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c6",
                     "x": 3200,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c7",
                     "x": 4200,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d68_c8",
                     "x": 4580,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c9",
                     "x": 4910,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d68_c10",
                     "x": 5395,
                     "y": 540,
@@ -10790,8 +11001,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c11",
                     "x": 6360,
                     "y": 540,
@@ -10799,24 +11010,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c12",
                     "x": 6590,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c13",
                     "x": 7915,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c14",
                     "x": 8750,
                     "y": 540,
@@ -10824,8 +11035,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c15",
                     "x": 9765,
                     "y": 540,
@@ -10833,32 +11044,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d68_c16",
                     "x": 9995,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c17",
                     "x": 11365,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d68_c18",
                     "x": 11675,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d68_c19",
                     "x": 12160,
                     "y": 540,
@@ -10866,31 +11077,31 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d68_w1",
                     "x": 3670,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d68_w2",
                     "x": 7460,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d68_w3",
                     "x": 10865,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 13210, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         69: {
@@ -10902,39 +11113,39 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 13920,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1920,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 5300,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 8695,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 12085,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d69_b1",
                     "x": 450,
                     "y": 415,
@@ -10942,16 +11153,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b2",
                     "x": 825,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b3",
                     "x": 1245,
                     "y": -200,
@@ -10959,8 +11170,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b4",
                     "x": 1675,
                     "y": 140,
@@ -10968,24 +11179,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b5",
                     "x": 2200,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b6",
                     "x": 2680,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b7",
                     "x": 3030,
                     "y": 370,
@@ -10993,8 +11204,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b8",
                     "x": 3870,
                     "y": 400,
@@ -11002,16 +11213,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b9",
                     "x": 4230,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b10",
                     "x": 4610,
                     "y": -200,
@@ -11019,8 +11230,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b11",
                     "x": 5040,
                     "y": 120,
@@ -11028,24 +11239,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b12",
                     "x": 5600,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b13",
                     "x": 6050,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b14",
                     "x": 6400,
                     "y": 370,
@@ -11053,8 +11264,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b15",
                     "x": 6840,
                     "y": 430,
@@ -11062,16 +11273,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b16",
                     "x": 7635,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b17",
                     "x": 8035,
                     "y": -200,
@@ -11079,8 +11290,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b18",
                     "x": 8465,
                     "y": 160,
@@ -11088,24 +11299,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b19",
                     "x": 8955,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b20",
                     "x": 9420,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b21",
                     "x": 9770,
                     "y": 370,
@@ -11113,8 +11324,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b22",
                     "x": 10210,
                     "y": 415,
@@ -11122,16 +11333,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d69_b23",
                     "x": 10990,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b24",
                     "x": 11410,
                     "y": -200,
@@ -11139,8 +11350,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b25",
                     "x": 11840,
                     "y": 140,
@@ -11148,132 +11359,132 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d69_b26",
                     "x": 12365,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d69_b27",
                     "x": 13270,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d69_l1",
                     "x": 843,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l2",
                     "x": 1695,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l3",
                     "x": 2218,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l4",
                     "x": 4248,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l5",
                     "x": 5060,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l6",
                     "x": 5618,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l7",
                     "x": 7653,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l8",
                     "x": 8485,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l9",
                     "x": 8973,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l10",
                     "x": 11008,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l11",
                     "x": 11860,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l12",
                     "x": 12383,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d69_l13",
                     "x": 13292,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d69_c1",
                     "x": 350,
                     "y": 540,
@@ -11281,24 +11492,24 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c2",
                     "x": 700,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d69_c3",
                     "x": 1050,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d69_c4",
                     "x": 1535,
                     "y": 540,
@@ -11306,8 +11517,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c5",
                     "x": 2550,
                     "y": 540,
@@ -11315,24 +11526,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c6",
                     "x": 2780,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d69_c7",
                     "x": 4105,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d69_c8",
                     "x": 4900,
                     "y": 540,
@@ -11340,8 +11551,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c9",
                     "x": 5920,
                     "y": 540,
@@ -11349,32 +11560,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c10",
                     "x": 6150,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d69_c11",
                     "x": 6710,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d69_c12",
                     "x": 7840,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d69_c13",
                     "x": 8325,
                     "y": 540,
@@ -11382,8 +11593,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c14",
                     "x": 9290,
                     "y": 540,
@@ -11391,24 +11602,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c15",
                     "x": 9520,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d69_c16",
                     "x": 10080,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d69_c17",
                     "x": 11700,
                     "y": 540,
@@ -11416,8 +11627,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d69_c18",
                     "x": 12715,
                     "y": 540,
@@ -11425,31 +11636,31 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d69_w1",
                     "x": 3650,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d69_w2",
                     "x": 7415,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d69_w3",
                     "x": 10770,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 13430, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         70: {
@@ -11461,47 +11672,47 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 14140,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1510,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4915,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 8365,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 11780,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d70_b1",
                     "x": 450,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b2",
                     "x": 850,
                     "y": -200,
@@ -11509,8 +11720,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b3",
                     "x": 1280,
                     "y": 160,
@@ -11518,24 +11729,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b4",
                     "x": 1770,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b5",
                     "x": 2235,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b6",
                     "x": 2585,
                     "y": 370,
@@ -11543,8 +11754,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b7",
                     "x": 3025,
                     "y": 415,
@@ -11552,16 +11763,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b8",
                     "x": 3380,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b9",
                     "x": 4240,
                     "y": -200,
@@ -11569,8 +11780,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b10",
                     "x": 4670,
                     "y": 140,
@@ -11578,24 +11789,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b11",
                     "x": 5195,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b12",
                     "x": 5675,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b13",
                     "x": 6025,
                     "y": 370,
@@ -11603,8 +11814,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b14",
                     "x": 6465,
                     "y": 400,
@@ -11612,16 +11823,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b15",
                     "x": 6855,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b16",
                     "x": 7675,
                     "y": -200,
@@ -11629,8 +11840,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b17",
                     "x": 8105,
                     "y": 120,
@@ -11638,24 +11849,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b18",
                     "x": 8665,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b19",
                     "x": 9115,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b20",
                     "x": 9465,
                     "y": 370,
@@ -11663,8 +11874,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b21",
                     "x": 9905,
                     "y": 430,
@@ -11672,16 +11883,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b22",
                     "x": 10280,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b23",
                     "x": 11120,
                     "y": -200,
@@ -11689,8 +11900,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b24",
                     "x": 11550,
                     "y": 160,
@@ -11698,24 +11909,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d70_b25",
                     "x": 12040,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b26",
                     "x": 12505,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d70_b27",
                     "x": 12855,
                     "y": 370,
@@ -11723,124 +11934,124 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d70_b28",
                     "x": 13490,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d70_l1",
                     "x": 468,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l2",
                     "x": 1300,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l3",
                     "x": 1788,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l4",
                     "x": 3398,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l5",
                     "x": 4690,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l6",
                     "x": 5213,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l7",
                     "x": 6873,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l8",
                     "x": 8125,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l9",
                     "x": 8683,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l10",
                     "x": 10298,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l11",
                     "x": 11570,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l12",
                     "x": 12058,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d70_l13",
                     "x": 13512,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d70_c1",
                     "x": 350,
                     "y": 540,
@@ -11848,8 +12059,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c2",
                     "x": 1140,
                     "y": 540,
@@ -11857,8 +12068,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c3",
                     "x": 2105,
                     "y": 540,
@@ -11866,32 +12077,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c4",
                     "x": 2335,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d70_c5",
                     "x": 2895,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d70_c6",
                     "x": 3605,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d70_c7",
                     "x": 4530,
                     "y": 540,
@@ -11899,8 +12110,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c8",
                     "x": 5545,
                     "y": 540,
@@ -11908,32 +12119,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c9",
                     "x": 5775,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d70_c10",
                     "x": 6335,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d70_c11",
                     "x": 6730,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d70_c12",
                     "x": 7965,
                     "y": 540,
@@ -11941,8 +12152,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c13",
                     "x": 8985,
                     "y": 540,
@@ -11950,40 +12161,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c14",
                     "x": 9215,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d70_c15",
                     "x": 9775,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d70_c16",
                     "x": 10155,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d70_c17",
                     "x": 10485,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d70_c18",
                     "x": 11410,
                     "y": 540,
@@ -11991,8 +12202,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c19",
                     "x": 12375,
                     "y": 540,
@@ -12000,47 +12211,47 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d70_c20",
                     "x": 12605,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d70_c21",
                     "x": 13165,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d70_w1",
                     "x": 4020,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d70_w2",
                     "x": 7455,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d70_w3",
                     "x": 10900,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 13650, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         71: {
@@ -12052,27 +12263,27 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 14360,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1140,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4520,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d71_b1",
                     "x": 450,
                     "y": -200,
@@ -12080,8 +12291,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b2",
                     "x": 880,
                     "y": 120,
@@ -12089,24 +12300,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b3",
                     "x": 1440,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b4",
                     "x": 1890,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b5",
                     "x": 2240,
                     "y": 370,
@@ -12114,8 +12325,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b6",
                     "x": 2680,
                     "y": 430,
@@ -12123,16 +12334,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b7",
                     "x": 3070,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b8",
                     "x": 3470,
                     "y": -200,
@@ -12140,8 +12351,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b9",
                     "x": 4290,
                     "y": 160,
@@ -12149,24 +12360,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b10",
                     "x": 4780,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b11",
                     "x": 5245,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b12",
                     "x": 5595,
                     "y": 370,
@@ -12174,8 +12385,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b13",
                     "x": 6035,
                     "y": 415,
@@ -12183,16 +12394,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b14",
                     "x": 6410,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b15",
                     "x": 6830,
                     "y": -200,
@@ -12200,8 +12411,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b16",
                     "x": 7210,
                     "y": 140,
@@ -12209,24 +12420,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b17",
                     "x": 8035,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b18",
                     "x": 8515,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b19",
                     "x": 8865,
                     "y": 370,
@@ -12234,8 +12445,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b20",
                     "x": 9305,
                     "y": 400,
@@ -12243,16 +12454,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b21",
                     "x": 9665,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b22",
                     "x": 10045,
                     "y": -200,
@@ -12260,8 +12471,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b23",
                     "x": 10475,
                     "y": 120,
@@ -12269,24 +12480,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d71_b24",
                     "x": 11315,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b25",
                     "x": 11765,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b26",
                     "x": 12115,
                     "y": 370,
@@ -12294,8 +12505,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b27",
                     "x": 12555,
                     "y": 430,
@@ -12303,132 +12514,132 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d71_b28",
                     "x": 12960,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d71_b29",
                     "x": 13710,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d71_l1",
                     "x": 900,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l2",
                     "x": 1458,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l3",
                     "x": 3088,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l4",
                     "x": 4310,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l5",
                     "x": 4798,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l6",
                     "x": 6428,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l7",
                     "x": 7230,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l8",
                     "x": 8053,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l9",
                     "x": 9683,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l10",
                     "x": 10495,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l11",
                     "x": 11333,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l12",
                     "x": 12978,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d71_l13",
                     "x": 13732,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d71_c1",
                     "x": 350,
                     "y": 540,
@@ -12436,8 +12647,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c2",
                     "x": 740,
                     "y": 540,
@@ -12445,8 +12656,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c3",
                     "x": 1760,
                     "y": 540,
@@ -12454,32 +12665,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c4",
                     "x": 1990,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c5",
                     "x": 2550,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d71_c6",
                     "x": 2945,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c7",
                     "x": 5115,
                     "y": 540,
@@ -12487,40 +12698,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c8",
                     "x": 5345,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c9",
                     "x": 5905,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d71_c10",
                     "x": 6285,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c11",
                     "x": 6635,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d71_c12",
                     "x": 8385,
                     "y": 540,
@@ -12528,32 +12739,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c13",
                     "x": 8615,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c14",
                     "x": 9175,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d71_c15",
                     "x": 9540,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c16",
                     "x": 10335,
                     "y": 540,
@@ -12561,8 +12772,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c17",
                     "x": 11635,
                     "y": 540,
@@ -12570,63 +12781,63 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d71_c18",
                     "x": 11865,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c19",
                     "x": 12425,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d71_c20",
                     "x": 12835,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d71_c21",
                     "x": 13165,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d71_w1",
                     "x": 4070,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d71_w2",
                     "x": 7815,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d71_w3",
                     "x": 11095,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 13870, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         72: {
@@ -12638,39 +12849,39 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 14580,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 695,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 6930,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 10335,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 13735,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d72_b1",
                     "x": 450,
                     "y": 140,
@@ -12678,24 +12889,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b2",
                     "x": 975,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b3",
                     "x": 1455,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b4",
                     "x": 1805,
                     "y": 370,
@@ -12703,8 +12914,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b5",
                     "x": 2245,
                     "y": 400,
@@ -12712,16 +12923,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b6",
                     "x": 2620,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b7",
                     "x": 3000,
                     "y": -200,
@@ -12729,8 +12940,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b8",
                     "x": 3430,
                     "y": 120,
@@ -12738,24 +12949,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b9",
                     "x": 4270,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b10",
                     "x": 4720,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b11",
                     "x": 5070,
                     "y": 370,
@@ -12763,8 +12974,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b12",
                     "x": 5510,
                     "y": 430,
@@ -12772,16 +12983,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b13",
                     "x": 5870,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b14",
                     "x": 6270,
                     "y": -200,
@@ -12789,8 +13000,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b15",
                     "x": 6700,
                     "y": 160,
@@ -12798,24 +13009,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b16",
                     "x": 7190,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b17",
                     "x": 8045,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b18",
                     "x": 8395,
                     "y": 370,
@@ -12823,8 +13034,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b19",
                     "x": 8835,
                     "y": 415,
@@ -12832,16 +13043,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b20",
                     "x": 9240,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b21",
                     "x": 9660,
                     "y": -200,
@@ -12849,8 +13060,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b22",
                     "x": 10090,
                     "y": 140,
@@ -12858,24 +13069,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b23",
                     "x": 10615,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b24",
                     "x": 11485,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b25",
                     "x": 11835,
                     "y": 370,
@@ -12883,8 +13094,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b26",
                     "x": 12275,
                     "y": 400,
@@ -12892,16 +13103,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d72_b27",
                     "x": 12665,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d72_b28",
                     "x": 13045,
                     "y": -200,
@@ -12909,8 +13120,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b29",
                     "x": 13475,
                     "y": 120,
@@ -12918,132 +13129,132 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d72_b30",
                     "x": 14185,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d72_l1",
                     "x": 470,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l2",
                     "x": 993,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l3",
                     "x": 2638,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l4",
                     "x": 3450,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l5",
                     "x": 4288,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l6",
                     "x": 5888,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l7",
                     "x": 6720,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l8",
                     "x": 7208,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l9",
                     "x": 9258,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l10",
                     "x": 10110,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l11",
                     "x": 10633,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l12",
                     "x": 12683,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l13",
                     "x": 13495,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d72_l14",
                     "x": 14207,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d72_c1",
                     "x": 350,
                     "y": 540,
@@ -13051,8 +13262,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d72_c2",
                     "x": 1325,
                     "y": 540,
@@ -13060,40 +13271,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d72_c3",
                     "x": 1555,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c4",
                     "x": 2115,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d72_c5",
                     "x": 2495,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c6",
                     "x": 2805,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d72_c7",
                     "x": 3290,
                     "y": 540,
@@ -13101,8 +13312,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d72_c8",
                     "x": 4590,
                     "y": 540,
@@ -13110,32 +13321,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d72_c9",
                     "x": 4820,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c10",
                     "x": 5380,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d72_c11",
                     "x": 5745,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c12",
                     "x": 6560,
                     "y": 540,
@@ -13143,40 +13354,40 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d72_c13",
                     "x": 8145,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c14",
                     "x": 8705,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d72_c15",
                     "x": 9115,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c16",
                     "x": 9465,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d72_c17",
                     "x": 9950,
                     "y": 540,
@@ -13184,32 +13395,32 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d72_c18",
                     "x": 11585,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c19",
                     "x": 12145,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d72_c20",
                     "x": 12540,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d72_c21",
                     "x": 13335,
                     "y": 540,
@@ -13217,31 +13428,31 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d72_w1",
                     "x": 4050,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d72_w2",
                     "x": 7825,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d72_w3",
                     "x": 11265,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 14345, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         73: {
@@ -13253,55 +13464,55 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 14800,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 3160,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 6575,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 10005,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 13390,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d73_b1",
                     "x": 450,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b2",
                     "x": 915,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b3",
                     "x": 1265,
                     "y": 370,
@@ -13309,8 +13520,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b4",
                     "x": 1705,
                     "y": 415,
@@ -13318,16 +13529,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b5",
                     "x": 2065,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b6",
                     "x": 2485,
                     "y": -200,
@@ -13335,8 +13546,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b7",
                     "x": 2915,
                     "y": 140,
@@ -13344,24 +13555,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b8",
                     "x": 3440,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b9",
                     "x": 4310,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b10",
                     "x": 4660,
                     "y": 370,
@@ -13369,8 +13580,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b11",
                     "x": 5100,
                     "y": 400,
@@ -13378,16 +13589,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b12",
                     "x": 5505,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b13",
                     "x": 5885,
                     "y": -200,
@@ -13395,8 +13606,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b14",
                     "x": 6315,
                     "y": 120,
@@ -13404,24 +13615,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b15",
                     "x": 6875,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b16",
                     "x": 7325,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b17",
                     "x": 8115,
                     "y": 370,
@@ -13429,8 +13640,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b18",
                     "x": 8555,
                     "y": 430,
@@ -13438,16 +13649,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b19",
                     "x": 8945,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b20",
                     "x": 9345,
                     "y": -200,
@@ -13455,8 +13666,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b21",
                     "x": 9775,
                     "y": 160,
@@ -13464,24 +13675,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b22",
                     "x": 10265,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b23",
                     "x": 10730,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b24",
                     "x": 11080,
                     "y": 370,
@@ -13489,8 +13700,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b25",
                     "x": 11920,
                     "y": 415,
@@ -13498,16 +13709,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d73_b26",
                     "x": 12295,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b27",
                     "x": 12715,
                     "y": -200,
@@ -13515,8 +13726,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b28",
                     "x": 13145,
                     "y": 140,
@@ -13524,140 +13735,140 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d73_b29",
                     "x": 13670,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d73_b30",
                     "x": 14300,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d73_l1",
                     "x": 468,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l2",
                     "x": 2083,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l3",
                     "x": 2935,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l4",
                     "x": 3458,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l5",
                     "x": 5523,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l6",
                     "x": 6335,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l7",
                     "x": 6893,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l8",
                     "x": 8963,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l9",
                     "x": 9795,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l10",
                     "x": 10283,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l11",
                     "x": 12313,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l12",
                     "x": 13165,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l13",
                     "x": 13688,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d73_l14",
                     "x": 14322,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d73_c1",
                     "x": 350,
                     "y": 540,
@@ -13665,8 +13876,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c2",
                     "x": 785,
                     "y": 540,
@@ -13674,32 +13885,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c3",
                     "x": 1015,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c4",
                     "x": 1575,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d73_c5",
                     "x": 1940,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c6",
                     "x": 2775,
                     "y": 540,
@@ -13707,40 +13918,40 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c7",
                     "x": 4410,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c8",
                     "x": 4970,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d73_c9",
                     "x": 5380,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c10",
                     "x": 5690,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d73_c11",
                     "x": 6175,
                     "y": 540,
@@ -13748,8 +13959,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c12",
                     "x": 7195,
                     "y": 540,
@@ -13757,32 +13968,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c13",
                     "x": 7425,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c14",
                     "x": 8425,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d73_c15",
                     "x": 8820,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c16",
                     "x": 9635,
                     "y": 540,
@@ -13790,8 +14001,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c17",
                     "x": 10600,
                     "y": 540,
@@ -13799,32 +14010,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c18",
                     "x": 10830,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c19",
                     "x": 12170,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d73_c20",
                     "x": 12520,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d73_c21",
                     "x": 13005,
                     "y": 540,
@@ -13832,8 +14043,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d73_c22",
                     "x": 14020,
                     "y": 540,
@@ -13841,31 +14052,31 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d73_w1",
                     "x": 4090,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d73_w2",
                     "x": 7895,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d73_w3",
                     "x": 11700,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 14460, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         74: {
@@ -13877,47 +14088,47 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 15020,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 2705,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 6145,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 9540,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 12890,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d74_b1",
                     "x": 450,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b2",
                     "x": 800,
                     "y": 370,
@@ -13925,8 +14136,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b3",
                     "x": 1240,
                     "y": 430,
@@ -13934,16 +14145,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b4",
                     "x": 1645,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b5",
                     "x": 2045,
                     "y": -200,
@@ -13951,8 +14162,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b6",
                     "x": 2475,
                     "y": 160,
@@ -13960,24 +14171,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b7",
                     "x": 2965,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b8",
                     "x": 3430,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b9",
                     "x": 4220,
                     "y": 370,
@@ -13985,8 +14196,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b10",
                     "x": 4660,
                     "y": 415,
@@ -13994,16 +14205,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b11",
                     "x": 5050,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b12",
                     "x": 5470,
                     "y": -200,
@@ -14011,8 +14222,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b13",
                     "x": 5900,
                     "y": 140,
@@ -14020,24 +14231,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b14",
                     "x": 6425,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b15",
                     "x": 6905,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b16",
                     "x": 7255,
                     "y": 370,
@@ -14045,8 +14256,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b17",
                     "x": 8095,
                     "y": 400,
@@ -14054,16 +14265,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b18",
                     "x": 8470,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b19",
                     "x": 8850,
                     "y": -200,
@@ -14071,8 +14282,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b20",
                     "x": 9280,
                     "y": 120,
@@ -14080,24 +14291,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b21",
                     "x": 9840,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b22",
                     "x": 10290,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b23",
                     "x": 10640,
                     "y": 370,
@@ -14105,8 +14316,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b24",
                     "x": 11080,
                     "y": 430,
@@ -14114,16 +14325,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d74_b25",
                     "x": 11830,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b26",
                     "x": 12230,
                     "y": -200,
@@ -14131,8 +14342,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b27",
                     "x": 12660,
                     "y": 160,
@@ -14140,140 +14351,140 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d74_b28",
                     "x": 13150,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b29",
                     "x": 13615,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d74_b30",
                     "x": 14370,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d74_l1",
                     "x": 1663,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l2",
                     "x": 2495,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l3",
                     "x": 2983,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l4",
                     "x": 5068,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l5",
                     "x": 5920,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l6",
                     "x": 6443,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l7",
                     "x": 8488,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l8",
                     "x": 9300,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l9",
                     "x": 9858,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l10",
                     "x": 11848,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l11",
                     "x": 12680,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l12",
                     "x": 13168,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d74_l13",
                     "x": 14392,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d74_c1",
                     "x": 350,
                     "y": 540,
@@ -14281,40 +14492,40 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c2",
                     "x": 550,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c3",
                     "x": 1110,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d74_c4",
                     "x": 1520,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c5",
                     "x": 1850,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d74_c6",
                     "x": 2335,
                     "y": 540,
@@ -14322,8 +14533,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c7",
                     "x": 3300,
                     "y": 540,
@@ -14331,32 +14542,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c8",
                     "x": 3530,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c9",
                     "x": 4530,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d74_c10",
                     "x": 4925,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c11",
                     "x": 5760,
                     "y": 540,
@@ -14364,8 +14575,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c12",
                     "x": 6775,
                     "y": 540,
@@ -14373,32 +14584,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c13",
                     "x": 7005,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c14",
                     "x": 8345,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c15",
                     "x": 8655,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d74_c16",
                     "x": 9140,
                     "y": 540,
@@ -14406,8 +14617,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c17",
                     "x": 10160,
                     "y": 540,
@@ -14415,24 +14626,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c18",
                     "x": 10390,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d74_c19",
                     "x": 10950,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d74_c20",
                     "x": 12520,
                     "y": 540,
@@ -14440,8 +14651,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c21",
                     "x": 13485,
                     "y": 540,
@@ -14449,39 +14660,39 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d74_c22",
                     "x": 13715,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d74_w1",
                     "x": 4000,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d74_w2",
                     "x": 7875,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d74_w3",
                     "x": 11610,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 14530, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         75: {
@@ -14493,33 +14704,33 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 15240,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 2350,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 5715,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 9125,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d75_b1",
                     "x": 450,
                     "y": 370,
@@ -14527,8 +14738,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b2",
                     "x": 890,
                     "y": 400,
@@ -14536,16 +14747,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b3",
                     "x": 1280,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b4",
                     "x": 1660,
                     "y": -200,
@@ -14553,8 +14764,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b5",
                     "x": 2090,
                     "y": 120,
@@ -14562,24 +14773,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b6",
                     "x": 2650,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b7",
                     "x": 3050,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b8",
                     "x": 3840,
                     "y": 370,
@@ -14587,8 +14798,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b9",
                     "x": 4280,
                     "y": 430,
@@ -14596,16 +14807,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b10",
                     "x": 4655,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b11",
                     "x": 5055,
                     "y": -200,
@@ -14613,8 +14824,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b12",
                     "x": 5485,
                     "y": 160,
@@ -14622,24 +14833,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b13",
                     "x": 5975,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b14",
                     "x": 6440,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b15",
                     "x": 7230,
                     "y": 370,
@@ -14647,8 +14858,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b16",
                     "x": 7670,
                     "y": 415,
@@ -14656,16 +14867,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b17",
                     "x": 8030,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b18",
                     "x": 8450,
                     "y": -200,
@@ -14673,8 +14884,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b19",
                     "x": 8880,
                     "y": 140,
@@ -14682,24 +14893,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b20",
                     "x": 9405,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b21",
                     "x": 10275,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b22",
                     "x": 10625,
                     "y": 370,
@@ -14707,8 +14918,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b23",
                     "x": 11065,
                     "y": 400,
@@ -14716,16 +14927,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b24",
                     "x": 11470,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b25",
                     "x": 11850,
                     "y": -200,
@@ -14733,8 +14944,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b26",
                     "x": 12280,
                     "y": 120,
@@ -14742,24 +14953,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d75_b27",
                     "x": 13120,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b28",
                     "x": 13570,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d75_b29",
                     "x": 13920,
                     "y": 370,
@@ -14767,124 +14978,124 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d75_b30",
                     "x": 14590,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d75_l1",
                     "x": 1298,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l2",
                     "x": 2110,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l3",
                     "x": 2668,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l4",
                     "x": 4673,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l5",
                     "x": 5505,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l6",
                     "x": 5993,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l7",
                     "x": 8048,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l8",
                     "x": 8900,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l9",
                     "x": 9423,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l10",
                     "x": 11488,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l11",
                     "x": 12300,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l12",
                     "x": 13138,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d75_l13",
                     "x": 14612,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d75_c1",
                     "x": 350,
                     "y": 540,
@@ -14892,24 +15103,24 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c2",
                     "x": 760,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d75_c3",
                     "x": 1155,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d75_c4",
                     "x": 1950,
                     "y": 540,
@@ -14917,32 +15128,32 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c5",
                     "x": 4150,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d75_c6",
                     "x": 4530,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d75_c7",
                     "x": 4860,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d75_c8",
                     "x": 5345,
                     "y": 540,
@@ -14950,8 +15161,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c9",
                     "x": 6310,
                     "y": 540,
@@ -14959,24 +15170,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c10",
                     "x": 7540,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d75_c11",
                     "x": 7905,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d75_c12",
                     "x": 8740,
                     "y": 540,
@@ -14984,40 +15195,40 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c13",
                     "x": 10375,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d75_c14",
                     "x": 10935,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d75_c15",
                     "x": 11345,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d75_c16",
                     "x": 11655,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d75_c17",
                     "x": 12140,
                     "y": 540,
@@ -15025,8 +15236,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c18",
                     "x": 13440,
                     "y": 540,
@@ -15034,54 +15245,54 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d75_c19",
                     "x": 13670,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d75_c20",
                     "x": 14230,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d75_w1",
                     "x": 3620,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d75_w2",
                     "x": 7010,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d75_w3",
                     "x": 10055,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d75_w4",
                     "x": 12900,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 14750, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         76: {
@@ -15093,39 +15304,39 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 15460,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1920,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 5300,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 8705,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 12105,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d76_b1",
                     "x": 450,
                     "y": 415,
@@ -15133,16 +15344,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b2",
                     "x": 825,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b3",
                     "x": 1245,
                     "y": -200,
@@ -15150,8 +15361,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b4",
                     "x": 1675,
                     "y": 140,
@@ -15159,24 +15370,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b5",
                     "x": 2200,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b6",
                     "x": 2680,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b7",
                     "x": 3030,
                     "y": 370,
@@ -15184,8 +15395,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b8",
                     "x": 3870,
                     "y": 400,
@@ -15193,16 +15404,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b9",
                     "x": 4230,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b10",
                     "x": 4610,
                     "y": -200,
@@ -15210,8 +15421,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b11",
                     "x": 5040,
                     "y": 120,
@@ -15219,24 +15430,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b12",
                     "x": 5600,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b13",
                     "x": 6050,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b14",
                     "x": 6400,
                     "y": 370,
@@ -15244,8 +15455,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b15",
                     "x": 7240,
                     "y": 430,
@@ -15253,16 +15464,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b16",
                     "x": 7645,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b17",
                     "x": 8045,
                     "y": -200,
@@ -15270,8 +15481,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b18",
                     "x": 8475,
                     "y": 160,
@@ -15279,24 +15490,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b19",
                     "x": 8965,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b20",
                     "x": 9430,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b21",
                     "x": 9780,
                     "y": 370,
@@ -15304,8 +15515,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b22",
                     "x": 10620,
                     "y": 415,
@@ -15313,16 +15524,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b23",
                     "x": 11010,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b24",
                     "x": 11430,
                     "y": -200,
@@ -15330,8 +15541,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b25",
                     "x": 11860,
                     "y": 140,
@@ -15339,24 +15550,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d76_b26",
                     "x": 12385,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b27",
                     "x": 13255,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d76_b28",
                     "x": 13605,
                     "y": 370,
@@ -15364,8 +15575,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b29",
                     "x": 14045,
                     "y": 400,
@@ -15373,124 +15584,124 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d76_b30",
                     "x": 14810,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d76_l1",
                     "x": 843,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l2",
                     "x": 1695,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l3",
                     "x": 2218,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l4",
                     "x": 4248,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l5",
                     "x": 5060,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l6",
                     "x": 5618,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l7",
                     "x": 7663,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l8",
                     "x": 8495,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l9",
                     "x": 8983,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l10",
                     "x": 11028,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l11",
                     "x": 11880,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l12",
                     "x": 12403,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d76_l13",
                     "x": 14832,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d76_c1",
                     "x": 350,
                     "y": 540,
@@ -15498,24 +15709,24 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c2",
                     "x": 700,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c3",
                     "x": 1050,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d76_c4",
                     "x": 1535,
                     "y": 540,
@@ -15523,8 +15734,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c5",
                     "x": 2550,
                     "y": 540,
@@ -15532,24 +15743,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c6",
                     "x": 2780,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c7",
                     "x": 4105,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c8",
                     "x": 4900,
                     "y": 540,
@@ -15557,8 +15768,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c9",
                     "x": 5920,
                     "y": 540,
@@ -15566,32 +15777,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c10",
                     "x": 6150,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c11",
                     "x": 7520,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c12",
                     "x": 7850,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d76_c13",
                     "x": 8335,
                     "y": 540,
@@ -15599,8 +15810,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c14",
                     "x": 9300,
                     "y": 540,
@@ -15608,24 +15819,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c15",
                     "x": 9530,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c16",
                     "x": 10885,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c17",
                     "x": 11720,
                     "y": 540,
@@ -15633,62 +15844,62 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d76_c18",
                     "x": 13355,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d76_c19",
                     "x": 13915,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d76_c20",
                     "x": 14295,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d76_w1",
                     "x": 3650,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d76_w2",
                     "x": 7020,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d76_w3",
                     "x": 10400,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d76_w4",
                     "x": 13035,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 14970, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         77: {
@@ -15700,47 +15911,47 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 15680,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1510,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4915,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 8315,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 11680,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d77_b1",
                     "x": 450,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b2",
                     "x": 850,
                     "y": -200,
@@ -15748,8 +15959,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b3",
                     "x": 1280,
                     "y": 160,
@@ -15757,24 +15968,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b4",
                     "x": 1770,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b5",
                     "x": 2235,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b6",
                     "x": 2585,
                     "y": 370,
@@ -15782,8 +15993,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b7",
                     "x": 3025,
                     "y": 415,
@@ -15791,16 +16002,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b8",
                     "x": 3820,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b9",
                     "x": 4240,
                     "y": -200,
@@ -15808,8 +16019,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b10",
                     "x": 4670,
                     "y": 140,
@@ -15817,24 +16028,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b11",
                     "x": 5195,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b12",
                     "x": 5675,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b13",
                     "x": 6025,
                     "y": 370,
@@ -15842,8 +16053,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b14",
                     "x": 6465,
                     "y": 400,
@@ -15851,16 +16062,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b15",
                     "x": 7245,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b16",
                     "x": 7625,
                     "y": -200,
@@ -15868,8 +16079,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b17",
                     "x": 8055,
                     "y": 120,
@@ -15877,24 +16088,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b18",
                     "x": 8615,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b19",
                     "x": 9065,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b20",
                     "x": 9415,
                     "y": 370,
@@ -15902,8 +16113,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b21",
                     "x": 9855,
                     "y": 430,
@@ -15911,16 +16122,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b22",
                     "x": 10620,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b23",
                     "x": 11020,
                     "y": -200,
@@ -15928,8 +16139,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b24",
                     "x": 11450,
                     "y": 160,
@@ -15937,24 +16148,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b25",
                     "x": 11940,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b26",
                     "x": 12405,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b27",
                     "x": 12755,
                     "y": 370,
@@ -15962,8 +16173,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b28",
                     "x": 13595,
                     "y": 415,
@@ -15971,16 +16182,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d77_b29",
                     "x": 13955,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d77_b30",
                     "x": 14375,
                     "y": -200,
@@ -15988,132 +16199,132 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d77_b31",
                     "x": 15030,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d77_l1",
                     "x": 468,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l2",
                     "x": 1300,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l3",
                     "x": 1788,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l4",
                     "x": 3838,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l5",
                     "x": 4690,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l6",
                     "x": 5213,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l7",
                     "x": 7263,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l8",
                     "x": 8075,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l9",
                     "x": 8633,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l10",
                     "x": 10638,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l11",
                     "x": 11470,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l12",
                     "x": 11958,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l13",
                     "x": 13973,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d77_l14",
                     "x": 15052,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d77_c1",
                     "x": 350,
                     "y": 540,
@@ -16121,8 +16332,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c2",
                     "x": 1140,
                     "y": 540,
@@ -16130,8 +16341,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c3",
                     "x": 2105,
                     "y": 540,
@@ -16139,32 +16350,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c4",
                     "x": 2335,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d77_c5",
                     "x": 2895,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d77_c6",
                     "x": 4045,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d77_c7",
                     "x": 4530,
                     "y": 540,
@@ -16172,8 +16383,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c8",
                     "x": 5545,
                     "y": 540,
@@ -16181,24 +16392,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c9",
                     "x": 5775,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d77_c10",
                     "x": 6335,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d77_c11",
                     "x": 7915,
                     "y": 540,
@@ -16206,8 +16417,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c12",
                     "x": 8935,
                     "y": 540,
@@ -16215,32 +16426,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c13",
                     "x": 9165,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d77_c14",
                     "x": 9725,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d77_c15",
                     "x": 10825,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d77_c16",
                     "x": 11310,
                     "y": 540,
@@ -16248,8 +16459,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c17",
                     "x": 12275,
                     "y": 540,
@@ -16257,24 +16468,24 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d77_c18",
                     "x": 12505,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d77_c19",
                     "x": 13830,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d77_c20",
                     "x": 14665,
                     "y": 540,
@@ -16282,38 +16493,38 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d77_w1",
                     "x": 3600,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d77_w2",
                     "x": 7025,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d77_w3",
                     "x": 10400,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d77_w4",
                     "x": 13375,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 15190, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         78: {
@@ -16325,45 +16536,45 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 15900,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 1140,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4570,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 7995,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 11415,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 14810,
                     "y": 220,
                     "w": 200,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d78_b1",
                     "x": 450,
                     "y": -200,
@@ -16371,8 +16582,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b2",
                     "x": 880,
                     "y": 120,
@@ -16380,24 +16591,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b3",
                     "x": 1440,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b4",
                     "x": 1890,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b5",
                     "x": 2240,
                     "y": 370,
@@ -16405,8 +16616,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b6",
                     "x": 2680,
                     "y": 430,
@@ -16414,16 +16625,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b7",
                     "x": 3070,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b8",
                     "x": 3910,
                     "y": -200,
@@ -16431,8 +16642,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b9",
                     "x": 4340,
                     "y": 160,
@@ -16440,24 +16651,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b10",
                     "x": 4830,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b11",
                     "x": 5295,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b12",
                     "x": 5645,
                     "y": 370,
@@ -16465,8 +16676,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b13",
                     "x": 6085,
                     "y": 415,
@@ -16474,16 +16685,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b14",
                     "x": 6460,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b15",
                     "x": 7320,
                     "y": -200,
@@ -16491,8 +16702,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b16",
                     "x": 7750,
                     "y": 140,
@@ -16500,24 +16711,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b17",
                     "x": 8275,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b18",
                     "x": 8755,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b19",
                     "x": 9105,
                     "y": 370,
@@ -16525,8 +16736,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b20",
                     "x": 9545,
                     "y": 400,
@@ -16534,16 +16745,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b21",
                     "x": 9905,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b22",
                     "x": 10725,
                     "y": -200,
@@ -16551,8 +16762,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b23",
                     "x": 11155,
                     "y": 120,
@@ -16560,24 +16771,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b24",
                     "x": 11715,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b25",
                     "x": 12165,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b26",
                     "x": 12515,
                     "y": 370,
@@ -16585,8 +16796,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b27",
                     "x": 12955,
                     "y": 430,
@@ -16594,16 +16805,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d78_b28",
                     "x": 13750,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d78_b29",
                     "x": 14150,
                     "y": -200,
@@ -16611,8 +16822,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b30",
                     "x": 14580,
                     "y": 160,
@@ -16620,132 +16831,132 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d78_b31",
                     "x": 15250,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d78_l1",
                     "x": 900,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l2",
                     "x": 1458,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l3",
                     "x": 3088,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l4",
                     "x": 4360,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l5",
                     "x": 4848,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l6",
                     "x": 6478,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l7",
                     "x": 7770,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l8",
                     "x": 8293,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l9",
                     "x": 9923,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l10",
                     "x": 11175,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l11",
                     "x": 11733,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l12",
                     "x": 13768,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l13",
                     "x": 14600,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d78_l14",
                     "x": 15272,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d78_c1",
                     "x": 350,
                     "y": 540,
@@ -16753,8 +16964,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c2",
                     "x": 740,
                     "y": 540,
@@ -16762,8 +16973,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c3",
                     "x": 1760,
                     "y": 540,
@@ -16771,32 +16982,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c4",
                     "x": 1990,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c5",
                     "x": 2550,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d78_c6",
                     "x": 2945,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c7",
                     "x": 4200,
                     "y": 540,
@@ -16804,8 +17015,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c8",
                     "x": 5165,
                     "y": 540,
@@ -16813,40 +17024,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c9",
                     "x": 5395,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c10",
                     "x": 5955,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d78_c11",
                     "x": 6335,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c12",
                     "x": 6685,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d78_c13",
                     "x": 7610,
                     "y": 540,
@@ -16854,8 +17065,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c14",
                     "x": 8625,
                     "y": 540,
@@ -16863,32 +17074,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c15",
                     "x": 8855,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c16",
                     "x": 9415,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d78_c17",
                     "x": 9780,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c18",
                     "x": 11015,
                     "y": 540,
@@ -16896,8 +17107,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c19",
                     "x": 12035,
                     "y": 540,
@@ -16905,32 +17116,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d78_c20",
                     "x": 12265,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d78_c21",
                     "x": 12825,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d78_c22",
                     "x": 13955,
                     "y": 300,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d78_c23",
                     "x": 14440,
                     "y": 540,
@@ -16938,38 +17149,38 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d78_w1",
                     "x": 3690,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d78_w2",
                     "x": 7100,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d78_w3",
                     "x": 10505,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d78_w4",
                     "x": 13530,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 15410, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         79: {
@@ -16981,33 +17192,33 @@
             groundY: 540,
             playerStartX: 180,
             platforms: [
-          {
+                {
                     "x": 0,
                     "y": 540,
                     "w": 16120,
                     "h": 200
-          },
-          {
+                },
+                {
                     "x": 695,
                     "y": 200,
                     "w": 220,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 4080,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          },
-          {
+                },
+                {
                     "x": 14075,
                     "y": 180,
                     "w": 240,
                     "h": 32
-          }
-],
+                }
+            ],
             boxes: [
-          {
+                {
                     "id": "d79_b1",
                     "x": 450,
                     "y": 140,
@@ -17015,24 +17226,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b2",
                     "x": 975,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b3",
                     "x": 1455,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b4",
                     "x": 1805,
                     "y": 370,
@@ -17040,8 +17251,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b5",
                     "x": 2245,
                     "y": 400,
@@ -17049,16 +17260,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b6",
                     "x": 2620,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b7",
                     "x": 3000,
                     "y": -200,
@@ -17066,8 +17277,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b8",
                     "x": 3820,
                     "y": 120,
@@ -17075,24 +17286,24 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b9",
                     "x": 4380,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b10",
                     "x": 4830,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b11",
                     "x": 5180,
                     "y": 370,
@@ -17100,8 +17311,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b12",
                     "x": 5620,
                     "y": 430,
@@ -17109,16 +17320,16 @@
                     "h": 110,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b13",
                     "x": 5980,
                     "y": 300,
                     "w": 240,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b14",
                     "x": 6380,
                     "y": -200,
@@ -17126,8 +17337,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b15",
                     "x": 6810,
                     "y": 160,
@@ -17135,24 +17346,24 @@
                     "h": 380,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b16",
                     "x": 7620,
                     "y": 300,
                     "w": 265,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b17",
                     "x": 8085,
                     "y": 280,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b18",
                     "x": 8435,
                     "y": 370,
@@ -17160,8 +17371,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b19",
                     "x": 8875,
                     "y": 415,
@@ -17169,16 +17380,16 @@
                     "h": 125,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b20",
                     "x": 9280,
                     "y": 280,
                     "w": 260,
                     "h": 260,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b21",
                     "x": 9700,
                     "y": -200,
@@ -17186,8 +17397,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b22",
                     "x": 10130,
                     "y": 140,
@@ -17195,24 +17406,24 @@
                     "h": 400,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b23",
                     "x": 10955,
                     "y": 300,
                     "w": 280,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b24",
                     "x": 11435,
                     "y": 240,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b25",
                     "x": 11785,
                     "y": 370,
@@ -17220,8 +17431,8 @@
                     "h": 170,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b26",
                     "x": 12225,
                     "y": 400,
@@ -17229,16 +17440,16 @@
                     "h": 140,
                     "isDesertBuilding": true,
                     "isSmall": true
-          },
-          {
+                },
+                {
                     "id": "d79_b27",
                     "x": 12615,
                     "y": 320,
                     "w": 220,
                     "h": 220,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b28",
                     "x": 12995,
                     "y": -200,
@@ -17246,8 +17457,8 @@
                     "h": 690,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b29",
                     "x": 13815,
                     "y": 120,
@@ -17255,156 +17466,156 @@
                     "h": 420,
                     "isDesertBuilding": true,
                     "noLedgeGrab": true
-          },
-          {
+                },
+                {
                     "id": "d79_b30",
                     "x": 14375,
                     "y": 300,
                     "w": 250,
                     "h": 240,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b31",
                     "x": 14825,
                     "y": 260,
                     "w": 200,
                     "h": 55,
                     "isDesertBuilding": true
-          },
-          {
+                },
+                {
                     "id": "d79_b32",
                     "x": 15470,
                     "y": 120,
                     "w": 320,
                     "h": 420,
                     "isDesertBuilding": true
-          }
-],
+                }
+            ],
             ladders: [
-          {
+                {
                     "id": "d79_l1",
                     "x": 470,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l2",
                     "x": 993,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l3",
                     "x": 2638,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l4",
                     "x": 3840,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l5",
                     "x": 4398,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l6",
                     "x": 5998,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l7",
                     "x": 6830,
                     "topY": 160,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l8",
                     "x": 7638,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l9",
                     "x": 9298,
                     "topY": 280,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l10",
                     "x": 10150,
                     "topY": 140,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l11",
                     "x": 10973,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l12",
                     "x": 12633,
                     "topY": 320,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l13",
                     "x": 13835,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l14",
                     "x": 14393,
                     "topY": 300,
                     "bottomY": 540,
                     "w": 38,
                     "isDesertLadder": true
-          },
-          {
+                },
+                {
                     "id": "d79_l15",
                     "x": 15492,
                     "topY": 120,
                     "bottomY": 540,
                     "w": 42,
                     "isDesertLadder": true
-          }
-],
+                }
+            ],
             cacti: [
-          {
+                {
                     "id": "d79_c1",
                     "x": 350,
                     "y": 540,
@@ -17412,8 +17623,8 @@
                     "h": 70,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c2",
                     "x": 1325,
                     "y": 540,
@@ -17421,40 +17632,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c3",
                     "x": 1555,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c4",
                     "x": 2115,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d79_c5",
                     "x": 2495,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c6",
                     "x": 2805,
                     "y": 320,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d79_c7",
                     "x": 4700,
                     "y": 540,
@@ -17462,32 +17673,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c8",
                     "x": 4930,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c9",
                     "x": 5490,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d79_c10",
                     "x": 5855,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c11",
                     "x": 6670,
                     "y": 540,
@@ -17495,8 +17706,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c12",
                     "x": 7955,
                     "y": 540,
@@ -17504,40 +17715,40 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c13",
                     "x": 8185,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c14",
                     "x": 8745,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d79_c15",
                     "x": 9155,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c16",
                     "x": 9505,
                     "y": 280,
                     "w": 32,
                     "h": 60,
                     "type": "saguaro"
-          },
-          {
+                },
+                {
                     "id": "d79_c17",
                     "x": 9990,
                     "y": 540,
@@ -17545,8 +17756,8 @@
                     "h": 80,
                     "type": "tall",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c18",
                     "x": 11305,
                     "y": 540,
@@ -17554,32 +17765,32 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c19",
                     "x": 11535,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c20",
                     "x": 12095,
                     "y": 540,
                     "w": 36,
                     "h": 85,
                     "type": "tall"
-          },
-          {
+                },
+                {
                     "id": "d79_c21",
                     "x": 12490,
                     "y": 540,
                     "w": 42,
                     "h": 55,
                     "type": "cluster"
-          },
-          {
+                },
+                {
                     "id": "d79_c22",
                     "x": 14695,
                     "y": 540,
@@ -17587,46 +17798,46 @@
                     "h": 75,
                     "type": "saguaro",
                     "hasFlower": true
-          },
-          {
+                },
+                {
                     "id": "d79_c23",
                     "x": 14925,
                     "y": 540,
                     "w": 42,
                     "h": 60,
                     "type": "cluster"
-          }
-],
+                }
+            ],
             wells: [
-          {
+                {
                     "id": "d79_w1",
                     "x": 3600,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d79_w2",
                     "x": 7400,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d79_w3",
                     "x": 10735,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          },
-          {
+                },
+                {
                     "id": "d79_w4",
                     "x": 13595,
                     "y": 540,
                     "w": 96,
                     "h": 110
-          }
-],
+                }
+            ],
             flag: { x: 15630, y: 120, poleHeight: 110, bannerW: 45, bannerH: 30, isDesertFlag: true }
         },
         80: {
@@ -18869,11 +19080,219 @@
         });
     })();
 
+    // --- LEVEL 120: 60 SKY PARKOUR OBJECTS + CELESTIAL PANTHEON & SUN GOD BOSS ---
+    (function populateLevel120SunGodBoss() {
+        const groundY = 540;
+        const prefix = 'sky120';
+        const boxes = [];
+        const chasms = [];
+        const bounceClouds = [];
+        const ladders = [];
+        const turniks = [];
+        const ropes = [];
+        const cacti = [];
+
+        let boxIdx = 1, bcIdx = 1, ladIdx = 1, turIdx = 1, ropIdx = 1, hzIdx = 1;
+        let s = (120 * 2654435761 + 777) >>> 0;
+        const rng = () => {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+        const randInt = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
+
+        // 15 floating celestial islands × 4 buildings each = EXACTLY 60 parkour objects!
+        const islandCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]; // Sum = 60!
+        const chasmPattern = [
+            'double_cloud',
+            'cloud_turnik_cloud',
+            'triple_cloud',
+            'cloud_rope_cloud',
+            'double_rope_cloud',
+            'cloud_turnik_cloud',
+            'triple_cloud',
+            'cloud_rope_cloud',
+            'double_rope_cloud',
+            'triple_cloud',
+            'cloud_turnik_cloud',
+            'double_rope_cloud',
+            'cloud_rope_cloud',
+            'triple_cloud'
+        ];
+        const styles = ['temple', 'arch', 'tower', 'observatory'];
+
+        let cursorX = 480;
+        // Welcome bouncy cloud before the first island tower
+        bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: 365, y: 476, w: 110, h: 36, bounceVy: -19.6 });
+
+        for (let d = 0; d < islandCounts.length; d++) {
+            const bCount = islandCounts[d];
+            const isLastIsland = (d === islandCounts.length - 1);
+            let prevY = 365;
+
+            for (let b = 0; b < bCount; b++) {
+                const isObject60 = isLastIsland && (b === bCount - 1);
+                const style = isObject60 ? 'arch' : styles[(d * 3 + b) % styles.length];
+
+                let w, y;
+                if (isObject60) {
+                    // 60th parkour object: Grand Solar Triumphal Arch leading to the Pantheon plaza!
+                    w = 275;
+                    y = 350;
+                } else if (b === 0) {
+                    w = randInt(225, 255);
+                    y = randInt(345, 380);
+                } else {
+                    w = randInt(235, 270);
+                    const peak = 2;
+                    if (b <= peak) {
+                        y = Math.max(172, prevY - randInt(58, 96));
+                    } else {
+                        y = Math.min(325, prevY + randInt(42, 84));
+                    }
+                    if (prevY - y > 100) y = prevY - 100;
+                }
+
+                const boxObj = {
+                    id: `${prefix}_b${boxIdx++}`,
+                    x: cursorX,
+                    y: y,
+                    w: w,
+                    h: groundY - y,
+                    isSkyBuilding: true,
+                    skyStyle: style
+                };
+                boxes.push(boxObj);
+
+                let hasLadder = false;
+                if (b === 1 && y <= 320) {
+                    ladders.push({
+                        id: `${prefix}_lad${ladIdx++}`,
+                        x: boxObj.x + 15,
+                        topY: boxObj.y,
+                        bottomY: groundY,
+                        w: 42,
+                        isSkyLadder: true
+                    });
+                    hasLadder = true;
+                }
+
+                if (b === 1 && y <= 268 && d % 2 === 0) {
+                    bounceClouds.push({
+                        id: `${prefix}_bc${bcIdx++}`,
+                        x: boxObj.x - 66,
+                        y: 462,
+                        w: 108,
+                        h: 36,
+                        bounceVy: -20.2
+                    });
+                }
+
+                // Celestial storm crystal hazards on safe rooftop positions (never on Object 60)
+                if (!isObject60 && b > 0 && boxObj.w >= 230 && rng() < 0.62) {
+                    const off = hasLadder ? Math.max(138, boxObj.w - 74) : Math.round(boxObj.w * (0.47 + rng() * 0.12));
+                    cacti.push({
+                        id: `${prefix}_hz${hzIdx++}`,
+                        x: boxObj.x + off,
+                        y: boxObj.y,
+                        w: 40,
+                        h: 52,
+                        isSkyHazard: true
+                    });
+                }
+
+                prevY = y;
+                if (b < bCount - 1) {
+                    const gap = randInt(98, 132);
+                    cursorX += w + gap;
+                } else {
+                    cursorX += w;
+                }
+            }
+
+            // Open-sky chasm crossing between floating islands
+            if (!isLastIsland) {
+                const cType = chasmPattern[d];
+                const chasmStartX = cursorX + 44;
+                let chasmW = 600;
+
+                if (cType === 'double_cloud') {
+                    chasmW = randInt(585, 620);
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + 185, y: 410, w: 116, h: 38, bounceVy: -19.8 });
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + chasmW - 185, y: 374, w: 116, h: 38, bounceVy: -19.6 });
+                } else if (cType === 'triple_cloud') {
+                    chasmW = randInt(735, 780);
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + 165, y: 412, w: 112, h: 36, bounceVy: -19.8 });
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + Math.round(chasmW * 0.5), y: 352, w: 112, h: 36, bounceVy: -20.2 });
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + chasmW - 165, y: 390, w: 112, h: 36, bounceVy: -19.6 });
+                } else if (cType === 'cloud_turnik_cloud') {
+                    chasmW = randInt(685, 720);
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + 175, y: 405, w: 114, h: 38, bounceVy: -19.8 });
+                    turniks.push({ id: `${prefix}_tur${turIdx++}`, x: chasmStartX + Math.round(chasmW * 0.5), y: 210, boxBottomY: groundY, length: 95, isSkyTurnik: true });
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + chasmW - 175, y: 385, w: 114, h: 38, bounceVy: -19.8 });
+                } else if (cType === 'cloud_rope_cloud') {
+                    chasmW = randInt(700, 735);
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + 170, y: 402, w: 114, h: 38, bounceVy: -20.0 });
+                    ropes.push({ id: `${prefix}_rop${ropIdx++}`, x: chasmStartX + Math.round(chasmW * 0.5), anchorY: 68, length: 185, isSkyRope: true });
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + chasmW - 170, y: 382, w: 114, h: 38, bounceVy: -19.8 });
+                } else if (cType === 'double_rope_cloud') {
+                    chasmW = randInt(820, 855);
+                    ropes.push({ id: `${prefix}_rop${ropIdx++}`, x: chasmStartX + 180, anchorY: 68, length: 185, isSkyRope: true });
+                    ropes.push({ id: `${prefix}_rop${ropIdx++}`, x: chasmStartX + Math.round(chasmW * 0.5), anchorY: 72, length: 185, isSkyRope: true });
+                    bounceClouds.push({ id: `${prefix}_bc${bcIdx++}`, x: chasmStartX + chasmW - 165, y: 382, w: 114, h: 38, bounceVy: -19.8 });
+                }
+
+                const chasmEndX = chasmStartX + chasmW;
+                chasms.push({ startX: chasmStartX, endX: chasmEndX });
+                cursorX = chasmEndX + 54;
+            }
+        }
+
+        // Grand Celestial Pantheon Arena after the 60th object!
+        const pantheonX = cursorX + 230;
+        const pantheonW = 1220;
+        const worldWidth = pantheonX + pantheonW + 340;
+
+        levelsData[120] = {
+            id: 120,
+            title: "Уровень 120: Пантеон Бога Солнца",
+            theme: "sky",
+            hasThirst: false,
+            worldWidth: worldWidth,
+            groundY: groundY,
+            playerStartX: 190,
+            platforms: [
+                { x: 0, y: groundY, w: worldWidth, h: 200 }
+            ],
+            chasms: chasms,
+            boxes: boxes,
+            bounceClouds: bounceClouds,
+            ladders: ladders,
+            turniks: turniks,
+            ropes: ropes,
+            cacti: cacti,
+            pantheonArena: {
+                x: pantheonX,
+                w: pantheonW,
+                floorY: groundY,
+                roofY: 125,
+                triggerX: pantheonX + 130,
+                playerEnterX: pantheonX + 235,
+                mirrorPedestalX: pantheonX + 305,
+                bossStartX: pantheonX + pantheonW - 255,
+                arenaLeft: pantheonX + 55,
+                arenaRight: pantheonX + pantheonW - 55,
+                mirrorTaken: false
+            },
+            flag: null
+        };
+    })();
+
     let currentLevelData = levelsData[1];
 
     function loadLevel(levelNum) {
         currentLevelIndex = levelNum;
         currentLevelData = levelsData[levelNum] || levelsData[1];
+        vfx()?.clearAll();
 
         // Dynamic HUD control descriptions
         const isSky = currentLevelData.theme === 'sky' || currentLevelIndex >= 101;
@@ -18934,11 +19353,27 @@
             }
         }
         if (ctrlKatana) {
-            ctrlKatana.style.display = isSakura ? 'block' : 'none';
+            if (isSakura) {
+                ctrlKatana.style.display = 'block';
+                ctrlKatana.innerHTML = '<span>ЛКМ</span> Удар катаной (рубить бамбук)';
+            } else if (levelNum === 120 && typeof playerMirror !== 'undefined' && playerMirror.equipped) {
+                ctrlKatana.style.display = 'block';
+                ctrlKatana.innerHTML = '<span>ЛКМ / E</span> Отразить зеркалом';
+            } else {
+                ctrlKatana.style.display = 'none';
+            }
         }
 
         if (inventoryHud) {
+            const invIconEl = inventoryHud.querySelector('.inv-icon');
+            const invNameEl = inventoryHud.querySelector('#invItemName') || inventoryHud.querySelector('.inv-name');
             if (isSnow && player.hasLighter) {
+                if (invIconEl) invIconEl.textContent = '🔥';
+                if (invNameEl) invNameEl.textContent = 'Зажигалка';
+                inventoryHud.classList.remove('hidden');
+            } else if (levelNum === 120 && typeof playerMirror !== 'undefined' && playerMirror.equipped) {
+                if (invIconEl) invIconEl.textContent = '🪞';
+                if (invNameEl) invNameEl.textContent = 'Небесное зеркало';
                 inventoryHud.classList.remove('hidden');
             } else {
                 inventoryHud.classList.add('hidden');
@@ -19100,6 +19535,7 @@
 
         playSound('waterDrink');
         playSound('waterSplash');
+        vfx()?.healBurst({ x: player.x, y: player.y - 38, kind: 'water' });
 
         // Spawn cool water splash particles around well and player
         for (let i = 0; i < 28; i++) {
@@ -19130,6 +19566,8 @@
 
         player.health = Math.max(0, (player.health || 100) - amount);
         player.damageCooldown = 0.8; // 0.8s invulnerability frame
+        vfx()?.damageHit({ x: player.x, y: player.y - 38, source });
+        player.setSquash(1.16, 0.86);
 
         playSound('cactusPrick');
 
@@ -19205,6 +19643,24 @@
                 const defeatSubtextEl = defeatScreen ? defeatScreen.querySelector('.defeat-subtext') : null;
                 if (defeatTitleEl) defeatTitleEl.textContent = '⚡ Небесные грозовые кристаллы';
                 if (defeatSubtextEl) defeatSubtextEl.textContent = 'Разряд грозовых кристаллов сразил вас! Перепрыгивайте опасные кристаллы и берегите здоровье.';
+            } else if (source && source.startsWith('sun')) {
+                if (typeof syncMirrorHudVisibility === 'function') syncMirrorHudVisibility(false);
+                const defeatTitleEl = defeatScreen ? defeatScreen.querySelector('.defeat-title') : null;
+                const defeatSubtextEl = defeatScreen ? defeatScreen.querySelector('.defeat-subtext') : null;
+                if (defeatTitleEl) defeatTitleEl.textContent = '☀️ Бог Солнца одолел вас!';
+                if (defeatSubtextEl) {
+                    if (source === 'sunRays') {
+                        defeatSubtextEl.textContent = 'Лучи солнца настигли вас сверху (10 ур.)! Пригнитесь [Ctrl / C / S] за секунду предупреждения!';
+                    } else if (source === 'sunHeatOrb') {
+                        defeatSubtextEl.textContent = 'Сгусток тепла поразил вас (25 ур.)! Перепрыгните / пригнитесь или отразите его зеркалом [ЛКМ / E], чтобы нанести боссу 20 урона!';
+                    } else if (source === 'sunHeatField') {
+                        defeatSubtextEl.textContent = 'Поле жары испепелило вас (5 ур. за прикосновение)! Держите дистанцию, пока вокруг босса пылает аура!';
+                    } else if (source === 'sunStarFist') {
+                        defeatSubtextEl.textContent = 'Удар горящей звезды накрыл вас кулаком и шипом (50 ур.)! Подпрыгивайте [Пробел] и отходите от удара кулака!';
+                    } else {
+                        defeatSubtextEl.textContent = 'Тепловые шипы Удара горящей звезды задели вас (25 ур.)! Вовремя подпрыгивайте [Пробел], чтобы избежать шипов!';
+                    }
+                }
             }
         }
     }
@@ -19629,6 +20085,8 @@
                 startSamuraiQuickRematchCutscene();
             } else if (levelNum === 101 && !forceSkipCutscene) {
                 startLevel101IntroCutscene();
+            } else if (levelNum === 120 && typeof hasSunGodBossCheckpoint === 'function' && hasSunGodBossCheckpoint()) {
+                startSunGodQuickRematchCutscene();
             } else {
                 hudOverlay.classList.remove('hidden');
                 const isSky = (currentLevelData.theme === 'sky' || currentLevelIndex >= 101);
@@ -19700,6 +20158,7 @@
     // Particle System
     let particles = [];
     function spawnConfetti(x, y) {
+        vfx()?.confetti({ x, y });
         const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#ef4444', '#38bdf8'];
         for (let i = 0; i < 80; i++) {
             const angle = Math.random() * Math.PI * 2;
@@ -19720,6 +20179,7 @@
     }
 
     function spawnDust(x, y) {
+        vfx()?.puff({ x, y });
         for (let i = 0; i < 6; i++) {
             particles.push({
                 x: x + (Math.random() - 0.5) * 15,
@@ -19736,6 +20196,11 @@
 
     function spawnAirPushEffect(x, y, facing, direction = 'vertical') {
         const isVert = direction === 'vertical';
+        if (isVert) {
+            vfx()?.doubleJump({ x, y });
+        } else {
+            vfx()?.dash({ x, y, facing });
+        }
         const ringY = isVert ? y - 15 : y - 35;
         const ringX = isVert ? x : x - facing * 12;
 
@@ -19862,6 +20327,7 @@
     };
 
     function resetBoss() {
+        vfx()?.clearAll();
         if (cutsceneTimeoutId) {
             clearTimeout(cutsceneTimeoutId);
             cutsceneTimeoutId = null;
@@ -19888,7 +20354,7 @@
         boss.debris = [];
         screenShake = 0;
 
-        if (currentLevelIndex === 20 || currentLevelIndex === 40 || currentLevelIndex === 60 || currentLevelIndex === 80 || currentLevelIndex === 100) {
+        if (currentLevelIndex === 20 || currentLevelIndex === 40 || currentLevelIndex === 60 || currentLevelIndex === 80 || currentLevelIndex === 100 || currentLevelIndex === 120) {
             currentLevelData.flag = null;
         }
         if (typeof resetGolem === 'function') {
@@ -19902,6 +20368,9 @@
         }
         if (typeof resetSamuraiBoss === 'function') {
             resetSamuraiBoss();
+        }
+        if (typeof resetSunGodBoss === 'function') {
+            resetSunGodBoss();
         }
         if (bossHud) {
             bossHud.classList.add('hidden');
@@ -20128,6 +20597,12 @@
             }
             return;
         }
+        if (currentLevelIndex === 120) {
+            if (typeof updateSunGodBoss === 'function') {
+                updateSunGodBoss();
+            }
+            return;
+        }
 
         if (currentLevelIndex === 20 && !boss.active && player.x >= 5200 && player.state !== 'DEFEAT') {
             startBossFight();
@@ -20206,6 +20681,7 @@
                 if (spk.telegraphTimer <= 0) {
                     spk.active = true;
                     playSound('warning');
+                    vfx()?.explosion({ x: spk.x + spk.w * 0.5, y: currentLevelData.groundY - 10, preset: 'electric', scale: 0.75 });
                 }
             } else {
                 spk.activeTimer -= 0.016;
@@ -20361,6 +20837,7 @@
                 boss.vy = -6;
                 screenShake = 18;
                 playSound('slam');
+                vfx()?.explosion({ x: boss.x, y: currentLevelData.groundY - 12, preset: 'rock', scale: 1.25 });
 
                 // Cosmetic flying earth debris
                 for (let d = 0; d < 32; d++) {
@@ -20424,6 +20901,7 @@
                 boss.vx = 2;
                 boss.vy = -4;
                 playSound('victory');
+                vfx()?.explosion({ x: boss.x, y: boss.y, preset: 'fire', scale: 1.4 });
                 spawnConfetti(boss.x, boss.y);
 
                 player.isBossMode = false;
@@ -20461,81 +20939,158 @@
         const scale = canvas.height / 675;
         const bX = (boss.x - cameraX) * scale;
         const bY = (boss.y - cameraY) * scale;
+        const t = Date.now() * 0.001;
+        const rm = MOTION.rmScale();
 
         ctx.save();
         ctx.translate(bX, bY);
 
-        const hoverOffset = Math.sin(Date.now() * 0.008) * 4 * scale;
-        ctx.translate(0, hoverOffset);
-        ctx.rotate(boss.vx * 0.02);
+        const isSlamWindup = boss.state === 'SLAM_WINDUP';
+        const isBoulderWindup = boss.state === 'BOULDER_WINDUP';
+        const isTelegraph = boss.state.includes('WINDUP') || boss.state.includes('TELEGRAPH');
 
-        // Thruster flame
-        const flameLen = (12 + Math.sin(Date.now() * 0.03) * 6) * scale;
-        ctx.fillStyle = '#38bdf8';
+        // Anticipation coil & charge vibration on windups
+        const hoverOffset = Math.sin(t * 7.5) * 4.5 * rm * scale;
+        const coilLift = isSlamWindup ? -Math.min(1, (boss.timer || 0) / 1.0) * 14 * rm * scale : 0;
+        const vibX = isSlamWindup ? Math.sin(Date.now() * 0.08) * 2.5 * rm * scale : 0;
+        ctx.translate(vibX, hoverOffset + coilLift);
+
+        // Velocity tilt + anticipation squash/stretch
+        ctx.rotate((boss.vx || 0) * 0.022);
+        if (isSlamWindup) {
+            const stretch = 1 + Math.min(1, (boss.timer || 0) / 1.0) * 0.14 * rm;
+            ctx.scale(1 / Math.sqrt(stretch), stretch);
+        }
+
+        // Counter-rotating gyroscopic stabilizer rings
+        const ringColor = isTelegraph ? 'rgba(239, 68, 68, 0.72)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.save();
+        ctx.rotate(t * (isTelegraph ? 3.2 : 1.1) * rm);
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 2.4 * scale;
+        ctx.setLineDash([14 * scale, 10 * scale]);
         ctx.beginPath();
-        ctx.moveTo(-18 * scale, 12 * scale);
-        ctx.lineTo(-12 * scale, 12 * scale + flameLen);
-        ctx.lineTo(-6 * scale, 12 * scale);
-        ctx.fill();
+        ctx.arc(0, 0, 31 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
 
-        ctx.beginPath();
-        ctx.moveTo(6 * scale, 12 * scale);
-        ctx.lineTo(12 * scale, 12 * scale + flameLen);
-        ctx.lineTo(18 * scale, 12 * scale);
-        ctx.fill();
+        // Multi-layered plasma thruster flames
+        const flameLen = (12 + Math.sin(Date.now() * 0.03) * 6 + (isSlamWindup ? 7 : 0)) * scale;
+        [-12, 12].forEach((tx) => {
+            ctx.fillStyle = isTelegraph ? '#f97316' : '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo((tx - 6) * scale, 12 * scale);
+            ctx.lineTo(tx * scale, 12 * scale + flameLen);
+            ctx.lineTo((tx + 6) * scale, 12 * scale);
+            ctx.closePath();
+            ctx.fill();
 
-        // Spherical drone body
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo((tx - 3) * scale, 12 * scale);
+            ctx.lineTo(tx * scale, 12 * scale + flameLen * 0.55);
+            ctx.lineTo((tx + 3) * scale, 12 * scale);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        // Spherical armored drone body
         const bodyR = 24 * scale;
         const bodyGrad = ctx.createRadialGradient(-6 * scale, -6 * scale, 2 * scale, 0, 0, bodyR);
-        bodyGrad.addColorStop(0, '#475569');
-        bodyGrad.addColorStop(0.7, '#1e293b');
-        bodyGrad.addColorStop(1, '#0f172a');
+        bodyGrad.addColorStop(0, '#64748b');
+        bodyGrad.addColorStop(0.55, '#1e293b');
+        bodyGrad.addColorStop(1, '#090d16');
         ctx.fillStyle = bodyGrad;
         ctx.beginPath();
         ctx.arc(0, 0, bodyR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = (boss.state.includes('WINDUP') || boss.state.includes('TELEGRAPH')) ? '#ef4444' : '#06b6d4';
+        ctx.strokeStyle = isTelegraph ? '#ef4444' : '#06b6d4';
         ctx.lineWidth = 3 * scale;
         ctx.stroke();
 
-        // Glowing optic sensor
-        const eyeColor = (boss.state.includes('WINDUP') || boss.state.includes('TELEGRAPH')) ? '#ef4444' : '#38bdf8';
+        // Beveled upper armor brow & recessed panel seam
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, bodyR - 5 * scale, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.stroke();
+
+        // Expressive optic sensor that tracks toward the player
+        const dxPlayer = (player.x - boss.x);
+        const lookX = MOTION.clamp(dxPlayer * 0.025, -4, 4);
+        const eyeColor = isTelegraph ? '#ef4444' : '#38bdf8';
         ctx.fillStyle = eyeColor;
         ctx.shadowColor = eyeColor;
-        ctx.shadowBlur = 15 * scale;
+        ctx.shadowBlur = (isTelegraph ? 20 : 15) * scale;
         ctx.beginPath();
-        ctx.arc(-4 * scale, -2 * scale, 7 * scale, 0, Math.PI * 2);
+        ctx.arc((-2 + lookX * 0.6) * scale, -2 * scale, 7.5 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(-5 * scale, -3 * scale, 2.5 * scale, 0, Math.PI * 2);
+        ctx.arc((-2 + lookX * 1.1) * scale, -2.5 * scale, 2.7 * scale, 0, Math.PI * 2);
         ctx.fill();
 
-        // Antenna
+        // Twin telemetry antennae
         ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2.5 * scale;
+        ctx.lineWidth = 2.4 * scale;
         ctx.beginPath();
         ctx.moveTo(0, -bodyR);
-        ctx.lineTo(0, -bodyR - 10 * scale);
+        ctx.lineTo(0, -bodyR - 11 * scale);
+        ctx.moveTo(10 * scale, -bodyR + 4 * scale);
+        ctx.lineTo(14 * scale, -bodyR - 6 * scale);
         ctx.stroke();
 
         ctx.fillStyle = eyeColor;
         ctx.beginPath();
-        ctx.arc(0, -bodyR - 11 * scale, 3 * scale, 0, Math.PI * 2);
+        ctx.arc(0, -bodyR - 12 * scale, 3 * scale, 0, Math.PI * 2);
         ctx.fill();
 
-        // Side thruster pods
+        // Armored side thruster pods with neon slits
         ctx.fillStyle = '#334155';
-        ctx.fillRect(-22 * scale, 2 * scale, 8 * scale, 12 * scale);
-        ctx.fillRect(14 * scale, 2 * scale, 8 * scale, 12 * scale);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5 * scale;
+        ctx.beginPath();
+        ctx.roundRect(-24 * scale, 1 * scale, 9 * scale, 13 * scale, 2.5 * scale);
+        ctx.roundRect(15 * scale, 1 * scale, 9 * scale, 13 * scale, 2.5 * scale);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = eyeColor;
+        ctx.fillRect(-21 * scale, 4 * scale, 3 * scale, 7 * scale);
+        ctx.fillRect(18 * scale, 4 * scale, 3 * scale, 7 * scale);
 
-        // Boulder in tractor beam
-        if (boss.state === 'BOULDER_WINDUP') {
+        // Low-HP Battle Damage Sparks
+        if (boss.health <= 2) {
+            for (let sp = 0; sp < 3; sp++) {
+                const ang = t * (6 + sp * 2) + sp * 2.1;
+                const sx = Math.cos(ang) * 18 * scale;
+                const sy = Math.sin(ang * 1.5) * 16 * scale;
+                ctx.fillStyle = sp % 2 === 0 ? '#fbbf24' : '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2.1 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Boulder in animated tractor beam cone
+        if (isBoulderWindup) {
             const bldR = 24 * scale;
-            const bldY = -48 * scale;
+            const bldY = (-48 - Math.sin(t * 9) * 3 * rm) * scale;
+            const beamCone = ctx.createLinearGradient(0, -24 * scale, 0, bldY);
+            beamCone.addColorStop(0, 'rgba(245, 158, 11, 0.45)');
+            beamCone.addColorStop(1, 'rgba(245, 158, 11, 0.08)');
+            ctx.fillStyle = beamCone;
+            ctx.beginPath();
+            ctx.moveTo(-8 * scale, -22 * scale);
+            ctx.lineTo(-22 * scale, bldY + 12 * scale);
+            ctx.lineTo(22 * scale, bldY + 12 * scale);
+            ctx.lineTo(8 * scale, -22 * scale);
+            ctx.closePath();
+            ctx.fill();
+
             const bldGrad = ctx.createRadialGradient(-6 * scale, bldY - 6 * scale, 3 * scale, 0, bldY, bldR);
             bldGrad.addColorStop(0, '#78716c');
             bldGrad.addColorStop(0.8, '#44403c');
@@ -20548,20 +21103,20 @@
             ctx.fill();
             ctx.stroke();
 
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
             ctx.lineWidth = 2 * scale;
             ctx.beginPath();
-            ctx.ellipse(0, -26 * scale, 14 * scale, 5 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, (-26 - ((t * 28) % 18)) * scale, 14 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
             ctx.stroke();
         }
 
-        // Slam charging ring
-        if (boss.state === 'SLAM_WINDUP') {
-            const slamChargeRatio = Math.min(1, boss.timer / 1.0);
+        // Slam charging pulse ring
+        if (isSlamWindup) {
+            const slamChargeRatio = Math.min(1, (boss.timer || 0) / 1.0);
             ctx.strokeStyle = `rgba(239, 68, 68, ${0.4 + slamChargeRatio * 0.6})`;
             ctx.lineWidth = 4 * scale;
             ctx.beginPath();
-            ctx.arc(0, 0, (bodyR + 8 * scale + Math.sin(Date.now() * 0.05) * 4 * scale), 0, Math.PI * 2);
+            ctx.arc(0, 0, (bodyR + 9 * scale + Math.sin(Date.now() * 0.05) * 4 * rm * scale), 0, Math.PI * 2);
             ctx.stroke();
         }
 
@@ -20746,34 +21301,34 @@
         groundCrackWidth: 0,
         roarShockwaves: [],
         roarArms: 0,
-        
+
         // Attack 1: Bamboo spikes
         bambooWarning: null, // { startX, endX, timer }
         bambooSpikes: null,  // { startX, endX, timer }
         armSwingProg: 0,
-        
+
         // Attack 2: Rock bomb
         boulderBomb: null,   // { formProgress, thrown, x, y, vx, vy, targetX, targetY, radius }
         boulderTarget: null, // { x, y, timer }
         boulderDebris: [],   // harmless rock shards
-        
+
         // Attack 3: Thor's Tree Hammer (Throws tree at player, impacts ground, returns like Mjolnir)
         treeEquipped: false,
         treeThrowCount: 0,
         treeWarning: null,  // { startX, endX, targetX, timer }
         treeAngle: 0,
         thrownTree: null,   // { startX, startY, x, y, targetX, targetY, progress, rot, rotSpeed, state, returnStartX, returnStartY }
-        
+
         // Attack 4: Cracking ground
         fragileGrounds: [],  // [{ id, startX, endX, cracked: true, broken: false, stepped: false, stepTimer: 0 }]
         chasms: [],          // [{ startX, endX }]
-        
+
         // Attack 5: Golem Rage
         rageChargeTimer: 0,
         rageBeamActive: false,
         rageBeamTimer: 0,
         mouthOpen: 0,
-        
+
         // Win condition: Arena stones
         arenaStones: [],     // [{ id, x, y, bobTimer }]
         thrownStones: [],    // [{ x, y, startX, startY, targetX, targetY, t, rot }]
@@ -21497,6 +22052,7 @@
                 playSound('slam');
                 screenShake = 16;
                 spawnDust(hitX, currentLevelData.groundY);
+                vfx()?.explosion({ x: hitX, y: currentLevelData.groundY - 12, preset: 'rock', scale: 1.25 });
                 golem.boulderBomb = null;
                 golem.boulderTarget = null;
                 golem.attackIndex++;
@@ -21750,6 +22306,7 @@
                 playSound('slam');
                 screenShake = 22;
                 spawnDust(golem.x, currentLevelData.groundY);
+                vfx()?.explosion({ x: golem.x, y: currentLevelData.groundY - 14, preset: 'rock', scale: 1.35 });
 
                 // Add fragile cracked ground sections (if fewer than 4)
                 if (golem.fragileGrounds.filter(g => !g.broken).length < 4) {
@@ -21798,6 +22355,7 @@
                 golem.rageBeamActive = true;
                 playSound('laserFire');
                 screenShake = 20;
+                vfx()?.beamFlash({ x1: golem.arenaLeft, x2: golem.x - 45, y: currentLevelData.groundY - 72, h: 64, color: 0x4ade80, duration: 0.45 });
             }
             return;
         }
@@ -21916,6 +22474,7 @@
                     playSound('crack');
                     spawnDust(golem.x - 45, currentLevelData.groundY);
                     spawnDust(golem.x + 45, currentLevelData.groundY);
+                    vfx()?.explosion({ x: golem.x, y: currentLevelData.groundY - 16, preset: 'rock', scale: 1.5 });
 
                     // Debris explosion on ground impact
                     for (let k = 0; k < 18; k++) {
@@ -22078,7 +22637,7 @@
     // ==========================================
     function drawGolem() {
         if (currentLevelIndex !== 40) return;
-        if (!golem.active && !golem.isFallen && 
+        if (!golem.active && !golem.isFallen &&
             !(typeof golemIntroCutscene !== 'undefined' && golemIntroCutscene && golemIntroCutscene.active && golemIntroCutscene.phase !== 'EARTHQUAKE') &&
             !(typeof golemCutscene !== 'undefined' && golemCutscene && golemCutscene.active)) return;
 
@@ -22121,21 +22680,45 @@
         ctx.fillRect(21 * scale, 15 * scale, 34 * scale, 65 * scale);
         ctx.strokeRect(21 * scale, 15 * scale, 34 * scale, 65 * scale);
 
-        // 3. Massive Torso & Chestplate
+        // 3. Massive Living Torso & Chiseled Chestplate + Breathing Animation
+        const gTime = Date.now() * 0.0021;
+        const gRm = MOTION.rmScale();
+        const gBreath = golem.isFallen ? 0 : Math.sin(gTime) * 3.2 * gRm * scale;
+        const gRageVib = golem.state === 'RAGE_CHARGE' ? Math.sin(Date.now() * 0.07) * 2.2 * gRm * scale : 0;
+        const gAnticipationY = (golem.state === 'SLAM_WINDUP' || golem.state === 'TREE_TELEGRAPH') ? -4 * gRm * scale : 0;
+
+        ctx.save();
+        ctx.translate(gRageVib, gBreath * 0.55 + gAnticipationY);
+
         const torsoGrad = ctx.createLinearGradient(0, -65 * scale, 0, 25 * scale);
         torsoGrad.addColorStop(0, isFlashing ? '#fca5a5' : '#475569');
         torsoGrad.addColorStop(1, isFlashing ? '#ef4444' : '#1e293b');
         ctx.fillStyle = torsoGrad;
-        ctx.fillRect(-65 * scale, -65 * scale, 130 * scale, 85 * scale);
-        ctx.strokeRect(-65 * scale, -65 * scale, 130 * scale, 85 * scale);
+        ctx.beginPath();
+        ctx.roundRect(-65 * scale, -65 * scale - gBreath * 0.3, 130 * scale, 85 * scale + gBreath * 0.3, 8 * scale);
+        ctx.fill();
+        ctx.stroke();
 
-        // Ancient Carved Glowing Runes on Torso
+        // Chiseled Stone Pectoral Plate Seams
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-58 * scale, -25 * scale);
+        ctx.lineTo(-26 * scale, -25 * scale);
+        ctx.moveTo(26 * scale, -25 * scale);
+        ctx.lineTo(58 * scale, -25 * scale);
+        ctx.stroke();
+
+        // Ancient Carved Glowing Runes on Torso (intensifies during RAGE_CHARGE)
         if (golem.eyeGlow > 0) {
             ctx.save();
-            ctx.strokeStyle = isFlashing ? '#ffffff' : `rgba(74, 222, 128, ${0.45 + 0.45 * golem.eyeGlow * Math.sin(Date.now() * 0.005)})`;
+            const runeAlpha = golem.state === 'RAGE_CHARGE'
+                ? 0.85
+                : (0.45 + 0.45 * golem.eyeGlow * Math.sin(Date.now() * 0.005));
+            ctx.strokeStyle = isFlashing ? '#ffffff' : `rgba(74, 222, 128, ${runeAlpha})`;
             ctx.lineWidth = 3 * scale;
             ctx.shadowColor = '#22c55e';
-            ctx.shadowBlur = 12 * golem.eyeGlow * scale;
+            ctx.shadowBlur = (golem.state === 'RAGE_CHARGE' ? 20 : 12) * golem.eyeGlow * scale;
 
             // Runic Diamond glyph
             ctx.beginPath();
@@ -22146,29 +22729,55 @@
             ctx.closePath();
             ctx.stroke();
 
-            // Inner rune cross
+            // Inner rune cross & outer fissure veins
             ctx.beginPath();
             ctx.moveTo(0, -42 * scale);
             ctx.lineTo(0, -8 * scale);
             ctx.moveTo(-16 * scale, -25 * scale);
             ctx.lineTo(16 * scale, -25 * scale);
+            ctx.moveTo(-24 * scale, -25 * scale);
+            ctx.lineTo(-46 * scale, -40 * scale);
+            ctx.moveTo(24 * scale, -25 * scale);
+            ctx.lineTo(46 * scale, -40 * scale);
             ctx.stroke();
             ctx.restore();
         }
 
-        // Mossy Overgrowth Patches
+        // Mossy Overgrowth Patches + Gently Swaying Hanging Moss Vines (Secondary Follow-Through)
         ctx.fillStyle = '#15803d';
         ctx.fillRect(-50 * scale, -60 * scale, 26 * scale, 8 * scale);
         ctx.fillRect(18 * scale, -45 * scale, 30 * scale, 7 * scale);
         ctx.fillRect(-20 * scale, 12 * scale, 22 * scale, 6 * scale);
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.lineCap = 'round';
+        [-44, -36, 26, 38].forEach((vx, idx) => {
+            const vineSway = Math.sin(gTime * 1.4 + idx * 1.5) * 4 * gRm * scale;
+            const vyStart = (idx < 2 ? -52 : -38) * scale;
+            ctx.beginPath();
+            ctx.moveTo(vx * scale, vyStart);
+            ctx.quadraticCurveTo(vx * scale + vineSway * 0.5, vyStart + 11 * scale, vx * scale + vineSway, vyStart + 21 * scale);
+            ctx.stroke();
+        });
 
         // 4. Giant Spherical Shoulder Joints
         ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.5 * scale;
         ctx.beginPath();
         ctx.arc(-72 * scale, -52 * scale, 22 * scale, 0, Math.PI * 2);
         ctx.arc(72 * scale, -52 * scale, 22 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        // Glowing shoulder rune dots
+        if (golem.eyeGlow > 0) {
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.arc(-72 * scale, -52 * scale, 4.5 * scale, 0, Math.PI * 2);
+            ctx.arc(72 * scale, -52 * scale, 4.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         // 5. Left Arm & Fist (Rock Bomb / Slam / Shove / Roar)
         ctx.save();
@@ -22317,7 +22926,8 @@
             ctx.fill();
         }
 
-        ctx.restore();
+        ctx.restore(); // End head transform
+        ctx.restore(); // End breathing torso group
 
         // 8. Colossal Green Rage Beam (sweeps above crouched player)
         if (golem.rageBeamActive) {
@@ -26079,6 +26689,17 @@
         player.katanaCooldown = 0.28;
         player.katanaCombo = (player.katanaCombo === 1) ? -1 : 1;
         playSound('katanaSlash');
+        player.setSquash(1.09, 0.93);
+        vfx()?.slash({
+            x: player.x,
+            y: player.y - 44,
+            facing: player.facing,
+            comboDir: player.katanaCombo,
+            radius: 56,
+            colorCore: 0xffffff,
+            colorGlow: 0xf472b6,
+            petals: true
+        });
 
         // Spawn swift silver-sakura wind sparks along the slash arc
         for (let i = 0; i < 6; i++) {
@@ -26131,6 +26752,7 @@
 
                 playSound('bambooCut');
                 screenShake = Math.max(screenShake, 7);
+                vfx()?.explosion({ x: bam.x, y: bam.cutY, preset: 'bamboo', scale: 0.85 });
 
                 // Burst of bamboo splinters, emerald leaves & sakura petals at the slice line
                 for (let p = 0; p < 22; p++) {
@@ -26811,6 +27433,7 @@
                 yeti.hitFlashTimer = 0.22;
                 screenShake = pb.isStone ? 8 : 4;
                 playSound(pb.isStone ? 'rockHit' : 'snowHit');
+                vfx()?.explosion({ x: yeti.x, y: yeti.y - 45, preset: pb.isStone ? 'rock' : 'ice', scale: pb.isStone ? 0.9 : 0.6 });
 
                 // Burst particles at impact spot
                 for (let k = 0; k < (pb.isStone ? 12 : 8); k++) {
@@ -26923,6 +27546,7 @@
                 playSound('crack');
                 screenShake = 22;
                 spawnDust(hitX, currentLevelData.groundY);
+                vfx()?.explosion({ x: hitX, y: currentLevelData.groundY - 12, preset: 'ice', scale: 1.3 });
 
                 // Ice shards explosion
                 for (let k = 0; k < 22; k++) {
@@ -27620,6 +28244,18 @@
         const furDark = isFlashing ? '#bae6fd' : '#94a3b8';
         const iceBlue = isFlashing ? '#ffffff' : '#38bdf8';
         const deepNavy = isFlashing ? '#ffffff' : '#0f172a';
+        const yTime = Date.now() * 0.0022;
+        const yRm = MOTION.rmScale();
+        const yBreath = yeti.isFallen ? 0 : Math.sin(yTime) * 3.0 * yRm * scale;
+        const yAnticipation = (yeti.state === 'AVALANCHE_WINDUP' || yeti.state === 'ICE_BOULDER_FORM') ? -3.5 * yRm * scale : 0;
+
+        // Ground Contact Shadow beneath Yeti Paws
+        if (!yeti.isFallen) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(0, 82 * scale, 64 * scale, 14 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         // 1. Yeti Legs & Huge Paws
         ctx.fillStyle = furShadow;
@@ -27642,11 +28278,34 @@
         ctx.ellipse(28 * scale, 75 * scale, 24 * scale, 12 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // 2. Colossal Muscular Torso with Thick Fur
+        ctx.save();
+        ctx.translate(0, yBreath * 0.65 + yAnticipation);
+
+        // 2. Colossal Muscular Torso with Thick Fur & Glacial Shoulder Spikes
         ctx.fillStyle = furShadow;
         ctx.beginPath();
-        ctx.ellipse(0, 5 * scale, 48 * scale, 55 * scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 5 * scale, (48 * scale + Math.abs(yBreath) * 0.3), 55 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        // Jagged Translucent Glacial Icicle Spikes crowning shoulders
+        [-1, 1].forEach((side) => {
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1.6 * scale;
+            for (let sp = 0; sp < 2; sp++) {
+                const bx = side * (36 + sp * 11) * scale;
+                const by = (-24 + sp * 8) * scale;
+                const tipX = bx + side * (12 + sp * 4) * scale;
+                const tipY = by - (26 - sp * 6) * scale;
+                ctx.beginPath();
+                ctx.moveTo(bx - 5 * scale, by);
+                ctx.lineTo(tipX, tipY);
+                ctx.lineTo(bx + 6 * scale, by + 4 * scale);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+        });
 
         // Fluffy Chest Plate
         ctx.fillStyle = furWhite;
@@ -27665,9 +28324,10 @@
             ctx.fill();
         });
 
-        // 3. Yeti Arms
-        let lArmRot = 0;
-        let rArmRot = 0;
+        // 3. Yeti Arms with subtle living idle sway
+        const idleArmSway = Math.sin(yTime * 1.05) * 0.06 * yRm;
+        let lArmRot = idleArmSway;
+        let rArmRot = -idleArmSway;
         if (yeti.roarArms > 0) {
             lArmRot = -Math.PI * 0.7 * yeti.roarArms;
             rArmRot = Math.PI * 0.7 * yeti.roarArms;
@@ -27675,8 +28335,8 @@
             lArmRot = -Math.PI * 0.65 * yeti.iceBoulderFormProg;
             rArmRot = Math.PI * 0.65 * yeti.iceBoulderFormProg;
         } else if (yeti.state === 'AVALANCHE_WINDUP') {
-            lArmRot = -Math.PI * 0.35;
-            rArmRot = Math.PI * 0.35;
+            lArmRot = -Math.PI * 0.42;
+            rArmRot = Math.PI * 0.42;
         } else if (yeti.shoveTimer > 0) {
             lArmRot = -Math.PI * 0.45;
         }
@@ -27752,6 +28412,17 @@
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 3 * scale;
             ctx.stroke();
+
+            // Orbiting Crystalline Ice Shards around the forming boulder
+            for (let sh = 0; sh < 5; sh++) {
+                const ang = yTime * 3.8 + sh * (Math.PI * 2 / 5);
+                const sx = Math.cos(ang) * (bR + 10 * scale);
+                const sy = Math.sin(ang) * (bR + 10 * scale);
+                ctx.fillStyle = '#bae6fd';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 3.2 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
             ctx.restore();
         }
 
@@ -27843,6 +28514,19 @@
         ctx.closePath();
         ctx.fill();
 
+        // 6b. Frosty Breath Mist Puffs Drifting from Yeti's Mouth
+        if (!yeti.isFallen) {
+            for (let br = 0; br < 3; br++) {
+                const bProg = ((yTime * 0.45 + br * 0.33) % 1);
+                const bx = -bProg * (26 + br * 6) * scale;
+                const by = (-26 - bProg * 14) * scale;
+                ctx.fillStyle = `rgba(224, 242, 254, ${(1 - bProg) * 0.38})`;
+                ctx.beginPath();
+                ctx.arc(bx, by, (4 + bProg * 8) * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
         // 7. Roar Shockwaves
         yeti.roarShockwaves.forEach(sw => {
             ctx.save();
@@ -27853,6 +28537,8 @@
             ctx.stroke();
             ctx.restore();
         });
+
+        ctx.restore(); // End breathing torso+head group
 
         ctx.restore();
     }
@@ -28185,6 +28871,8 @@
 
         player.punchTimer = 0.22;
         playSound('punch');
+        player.setSquash(1.09, 0.93);
+        vfx()?.punch({ x: player.x, y: player.y - 42, facing: player.facing, hit: false });
 
         // Check melee hit against any active minions
         if (currentLevelIndex === 80 && typeof mummy !== 'undefined' && mummy.minions) {
@@ -28198,6 +28886,7 @@
                     minion.x += player.facing * 30; // knockback
                     playSound('mummyHit');
                     screenShake = 6;
+                    vfx()?.punch({ x: minion.x, y: minion.y - 28, facing: player.facing, hit: true });
 
                     // Sand puff particles
                     for (let p = 0; p < 12; p++) {
@@ -28215,6 +28904,7 @@
 
                     if (minion.hp <= 0) {
                         minion.active = false;
+                        vfx()?.explosion({ x: minion.x, y: minion.y - 25, preset: 'sand', scale: 0.95 });
                         // Crumble explosion
                         for (let p = 0; p < 24; p++) {
                             particles.push({
@@ -28374,6 +29064,7 @@
                 mummy.hitFlashTimer = 0.35;
                 screenShake = 14;
                 playSound('mummyHit');
+                vfx()?.explosion({ x: mummy.x - 20, y: mummy.y - 110, preset: 'solar', scale: 1.25 });
 
                 // Energy burst on Mummy
                 for (let p = 0; p < 28; p++) {
@@ -28493,6 +29184,7 @@
                     mummy.spikeWarning = false;
                     playSound('slam');
                     screenShake = 10;
+                    vfx()?.explosion({ x: mummy.x - 30, y: mummy.y - 110, preset: 'sand', scale: 0.9 });
 
                     // Shoot 3 spikes along trajectories (15 dmg each)
                     mummy.spikeTrajectories.forEach(traj => {
@@ -28874,6 +29566,38 @@
         const linenShadow = isHit ? '#f87171' : '#d97706';
         const goldAccent = isHit ? '#ffffff' : '#fbbf24';
         const royalBlue = isHit ? '#ef4444' : '#1e3a8a';
+        const mTime = Date.now() * 0.0023;
+        const mRm = MOTION.rmScale();
+        const isEmerge = (mummyIntroCutscene && mummyIntroCutscene.active && (mummyIntroCutscene.phase === 'STORM_RISE' || mummyIntroCutscene.phase === 'EMERGE'));
+        const hoverBob = (!isEmerge && !mummyDefeatCutscene.active) ? Math.sin(mTime) * 5 * mRm : 0;
+
+        // Ground sand shadow beneath Pharaoh Mummy
+        if (!isEmerge) {
+            const shScale = 1 - Math.abs(hoverBob) * 0.018;
+            ctx.fillStyle = 'rgba(120, 53, 15, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(0, 4 * scale, 48 * shScale * scale, 10 * shScale * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.translate(0, hoverBob * scale);
+
+        // 0. Rotating Golden Pharaoh Solar Disk & Hieroglyphic Halo behind Head
+        ctx.save();
+        ctx.translate(0, -172 * scale);
+        ctx.rotate(mTime * 0.35 * mRm);
+        ctx.strokeStyle = isHit ? '#ffffff' : 'rgba(251, 191, 36, 0.58)';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([7 * scale, 9 * scale]);
+        ctx.strokeStyle = isHit ? '#ffffff' : 'rgba(56, 189, 248, 0.65)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 64 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
 
         // 1. Sand Aura Particles orbiting Mummy
         const auraTime = Date.now() * 0.003;
@@ -29070,13 +29794,29 @@
         ctx.fill();
         ctx.stroke();
 
-        // Bandages around Head
+        // Bandages around Head & Golden Uraeus Cobra Crest on Forehead
         ctx.beginPath();
         ctx.moveTo(-22 * scale, headCenterY - 10 * scale);
         ctx.lineTo(22 * scale, headCenterY - 10 * scale);
         ctx.moveTo(-24 * scale, headCenterY + 8 * scale);
         ctx.lineTo(24 * scale, headCenterY + 8 * scale);
         ctx.stroke();
+
+        // Uraeus Serpent Crown Jewel
+        ctx.fillStyle = goldAccent;
+        ctx.strokeStyle = royalBlue;
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, headCenterY - 36 * scale);
+        ctx.quadraticCurveTo(8 * scale, headCenterY - 26 * scale, 4 * scale, headCenterY - 17 * scale);
+        ctx.lineTo(-4 * scale, headCenterY - 17 * scale);
+        ctx.quadraticCurveTo(-8 * scale, headCenterY - 26 * scale, 0, headCenterY - 36 * scale);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, headCenterY - 24 * scale, 2.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
 
         // Braided Pharaoh Beard (Осирисова бородка)
         ctx.fillStyle = goldAccent;
@@ -29108,16 +29848,25 @@
         ctx.lineTo(24 * scale, headCenterY - 4 * scale);
         ctx.stroke();
 
-        // Frayed trailing bandage ribbons drifting behind
-        const ribbonWave = Math.sin(Date.now() * 0.005);
-        ctx.strokeStyle = 'rgba(254, 243, 199, 0.7)';
-        ctx.lineWidth = 3 * scale;
-        ctx.beginPath();
-        ctx.moveTo(-45 * scale, -130 * scale);
-        ctx.quadraticCurveTo(-75 * scale + ribbonWave * 12 * scale, -120 * scale, -95 * scale, -90 * scale);
-        ctx.moveTo(45 * scale, -130 * scale);
-        ctx.quadraticCurveTo(75 * scale + ribbonWave * 12 * scale, -120 * scale, 95 * scale, -90 * scale);
-        ctx.stroke();
+        // 4-Ribbon Multi-Wave Trailing Linen Bandages (Secondary Follow-Through)
+        const rWave1 = Math.sin(Date.now() * 0.005) * mRm;
+        const rWave2 = Math.sin(Date.now() * 0.0065 + 1.4) * mRm;
+        ctx.lineCap = 'round';
+        [-1, 1].forEach((side) => {
+            ctx.strokeStyle = 'rgba(254, 243, 199, 0.78)';
+            ctx.lineWidth = 3.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(side * 44 * scale, -134 * scale);
+            ctx.quadraticCurveTo(side * (72 + rWave1 * 12) * scale, -118 * scale, side * (98 + rWave2 * 10) * scale, -84 * scale);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
+            ctx.lineWidth = 2.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(side * 40 * scale, -96 * scale);
+            ctx.quadraticCurveTo(side * (66 - rWave2 * 11) * scale, -72 * scale, side * (86 + rWave1 * 9) * scale, -40 * scale);
+            ctx.stroke();
+        });
 
         ctx.restore();
     }
@@ -29577,6 +30326,10 @@
                 finishSamuraiDefeatCutscene();
             } else if (typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active) {
                 finishLevel101IntroCutscene();
+            } else if (typeof sunGodIntroCutscene !== 'undefined' && sunGodIntroCutscene && sunGodIntroCutscene.active) {
+                finishSunGodIntroCutscene();
+            } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) {
+                finishSunGodDefeatCutscene();
             }
         });
     }
@@ -29970,9 +30723,26 @@
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // 2. Warm Radiant Sun with Soft Rays
+        // 2. Warm Radiant Sun with Rotating Soft Light Beams
         const sunX = canvas.width - 210 * scale;
         const sunY = 112 * scale;
+        const skyT = Date.now() * 0.001;
+        const rmSky = MOTION.rmScale();
+        ctx.save();
+        ctx.translate(sunX, sunY);
+        ctx.rotate(skyT * 0.08 * rmSky);
+        for (let r = 0; r < 6; r++) {
+            const ang = (r / 6) * Math.PI * 2;
+            ctx.fillStyle = 'rgba(254, 249, 195, 0.10)';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(ang - 0.14) * 340 * scale, Math.sin(ang - 0.14) * 340 * scale);
+            ctx.lineTo(Math.cos(ang + 0.14) * 340 * scale, Math.sin(ang + 0.14) * 340 * scale);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
         const sunHalo = ctx.createRadialGradient(sunX, sunY, 14 * scale, sunX, sunY, 155 * scale);
         sunHalo.addColorStop(0, '#ffffff');
         sunHalo.addColorStop(0.24, '#fef08a');
@@ -29987,6 +30757,24 @@
         ctx.beginPath();
         ctx.arc(sunX, sunY, 34 * scale, 0, Math.PI * 2);
         ctx.fill();
+
+        // 2b. Distant Graceful Sky Birds & Rising Golden Light Motes
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 1.8 * scale;
+        ctx.lineCap = 'round';
+        for (let b = 0; b < 5; b++) {
+            const bDrift = ((skyT * (18 + b * 4) + b * 240 - cameraX * 0.05) % (canvas.width / scale + 160));
+            const bxPos = (bDrift < -80 ? bDrift + (canvas.width / scale + 160) : bDrift) * scale;
+            const byPos = (76 + (b % 3) * 38 + Math.sin(skyT * 1.1 + b * 1.9) * 14 * rmSky) * scale;
+            const flap = Math.sin(skyT * 6.2 + b * 1.4) * 4.5 * rmSky * scale;
+            ctx.beginPath();
+            ctx.moveTo(bxPos - 8 * scale, byPos - flap);
+            ctx.quadraticCurveTo(bxPos - 4 * scale, byPos - 3 * scale, bxPos, byPos);
+            ctx.quadraticCurveTo(bxPos + 4 * scale, byPos - 3 * scale, bxPos + 8 * scale, byPos - flap);
+            ctx.stroke();
+        }
+        ctx.restore();
 
         // 3. Distant Parallax Fluffy Clouds
         const timeDrift = Date.now() * 0.008;
@@ -30046,14 +30834,29 @@
                 ctx.fill();
             }
 
-            // Optional cascading sky waterfall dissolving into mist
+            // Optional animated shimmering cascading sky waterfall dissolving into cloud mist
             if (hasWaterfall) {
                 const wx = ix + iw * 0.68;
-                const wfGrad = ctx.createLinearGradient(wx, iy, wx, iy + ih * 1.45);
-                wfGrad.addColorStop(0, 'rgba(186, 230, 253, 0.82)');
+                const wfLen = ih * 1.45;
+                const wfGrad = ctx.createLinearGradient(wx, iy, wx, iy + wfLen);
+                wfGrad.addColorStop(0, 'rgba(186, 230, 253, 0.85)');
                 wfGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
                 ctx.fillStyle = wfGrad;
-                ctx.fillRect(wx, iy + 2 * scale, 8 * scale, ih * 1.4);
+                ctx.fillRect(wx, iy + 2 * scale, 9 * scale, wfLen);
+
+                // Animated falling water highlight streaks + bottom mist puff
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+                for (let st = 0; st < 3; st++) {
+                    const dropProg = ((Date.now() * 0.0012 + st * 0.33) % 1);
+                    const sy = iy + (4 + dropProg * (ih * 1.15));
+                    ctx.globalAlpha = (1 - dropProg) * 0.75;
+                    ctx.fillRect(wx + (1.5 + st * 2.2) * scale, sy, 1.5 * scale, 8 * scale);
+                }
+                ctx.globalAlpha = 0.55;
+                ctx.beginPath();
+                ctx.arc(wx + 4.5 * scale, iy + wfLen * 0.86, (7 + Math.sin(Date.now() * 0.005) * 1.5) * scale, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
             }
             ctx.restore();
         };
@@ -31172,6 +31975,7 @@
             playSound('katanaClash');
             playSound('kickImpact');
             screenShake = 15;
+            vfx()?.explosion({ x: player.x, y: player.y - 42, preset: 'fire', scale: 1.0 });
             spawnSamuraiPopup(samuraiBoss.x, samuraiBoss.y - 108, '⚡ КАУНТЕР!', '#ef4444', true);
 
             // Cancel player active combo/thousand cuts on counter punish
@@ -31276,6 +32080,7 @@
             });
 
             const dx = (samuraiBoss.x - player.x) * player.facing;
+            vfx()?.xSlash({ x: hitCenterX, y: hitCenterY, facing: player.facing });
             if (dx >= -25 && dx <= 155 && Math.abs(player.y - samuraiBoss.y) < 95) {
                 screenShake = 9;
                 damageSamuraiBoss(10, 'skill1');
@@ -31347,6 +32152,7 @@
                 player.katanaCombo = 1;
                 player.vx = player.facing * 4;
                 playSound('katanaSlash');
+                vfx()?.slash({ x: player.x, y: player.y - 44, facing: player.facing, comboDir: 1, radius: 58, colorCore: 0xffffff, colorGlow: 0xfde047, petals: true });
                 if (inRange) damageSamuraiBoss(3, 'skill2_s1');
             } else if (playerSamuraiSkills.comboStep === 1 && elapsed >= 0.22) {
                 playerSamuraiSkills.comboStep = 2;
@@ -31354,6 +32160,7 @@
                 player.katanaCombo = -1;
                 player.vx = player.facing * 4;
                 playSound('katanaSlash');
+                vfx()?.slash({ x: player.x, y: player.y - 44, facing: player.facing, comboDir: -1, radius: 58, colorCore: 0xffffff, colorGlow: 0xf472b6, petals: true });
                 if (inRange) damageSamuraiBoss(3, 'skill2_s2');
             } else if (playerSamuraiSkills.comboStep === 2 && elapsed >= 0.38) {
                 playerSamuraiSkills.comboStep = 3;
@@ -31361,14 +32168,17 @@
                 player.katanaCombo = 1;
                 player.vx = player.facing * 4.5;
                 playSound('katanaSlash');
+                vfx()?.slash({ x: player.x, y: player.y - 44, facing: player.facing, comboDir: 1, radius: 62, colorCore: 0xffffff, colorGlow: 0xef4444, petals: true, power: 1.15 });
                 if (inRange) damageSamuraiBoss(3, 'skill2_s3');
             } else if (playerSamuraiSkills.comboStep === 3 && elapsed >= 0.56) {
                 playerSamuraiSkills.comboStep = 4;
                 playerSamuraiSkills.kickVfxTimer = 0.24;
                 player.vx = player.facing * 6;
                 playSound('kickImpact');
+                vfx()?.punch({ x: player.x, y: player.y - 36, facing: player.facing, hit: inRange, color: 0xfde047 });
                 if (inRange) {
                     screenShake = 11;
+                    vfx()?.explosion({ x: samuraiBoss.x, y: samuraiBoss.y - 44, preset: 'fire', scale: 0.85 });
                     const hit = damageSamuraiBoss(5, 'skill2_kick');
                     if (hit && samuraiBoss.active) {
                         samuraiBoss.x = Math.max(samuraiBoss.arenaLeft + 45, Math.min(samuraiBoss.arenaRight - 45, samuraiBoss.x + player.facing * 120));
@@ -31404,6 +32214,7 @@
                     facing: player.facing,
                     alpha: 0.65
                 });
+                vfx()?.dashGhost({ x: player.x, y: player.y, facing: player.facing, color: 0xf472b6 });
             }
 
             if (!playerSamuraiSkills.dashHitBoss && samuraiBoss.active && !samuraiBoss.isFallen) {
@@ -31441,6 +32252,7 @@
             playerSamuraiSkills.thousandTickTimer -= 0.016;
 
             if (Math.random() < 0.35) playSound('katanaSlash');
+            vfx()?.thousandCuts({ x: player.x, y: player.y - 44 });
 
             if (samuraiBoss.active && !samuraiBoss.isFallen) {
                 const dist = Math.abs(samuraiBoss.x - player.x);
@@ -31527,6 +32339,7 @@
 
             // Travels all the way to the end of the battlefield!
             if (wave.x < samuraiBoss.arenaLeft - 20 || wave.x > samuraiBoss.arenaRight + 20) {
+                vfx()?.explosion({ x: wave.x, y: wave.y - wave.h * 0.5, preset: 'fire', scale: 0.9 });
                 // Wall impact burst
                 for (let p = 0; p < 16; p++) {
                     particles.push({
@@ -31565,6 +32378,7 @@
                 playSound('bambooCut');
                 playSound('katanaSlash');
                 screenShake = 12;
+                vfx()?.explosion({ x: samuraiBoss.x, y: samuraiBoss.y - 52, preset: 'arcane', scale: 1.2 });
                 particles.push({
                     type: 'ring',
                     x: samuraiBoss.x,
@@ -31660,6 +32474,7 @@
                 samuraiBoss.stateTimer = 0;
                 playSound('hellSlash');
                 screenShake = 11;
+                vfx()?.hellSlashWave({ x: samuraiBoss.x + samuraiBoss.facing * 45, y: samuraiBoss.y, dir: samuraiBoss.facing, h: 92, launch: true });
                 samuraiBoss.hellSlashes.push({
                     x: samuraiBoss.x + samuraiBoss.facing * 45,
                     y: samuraiBoss.y,
@@ -31699,6 +32514,7 @@
             samuraiBoss.x = Math.max(samuraiBoss.arenaLeft + 65, Math.min(samuraiBoss.arenaRight - 65, samuraiBoss.x));
 
             // Fire ring sparks
+            vfx()?.fireVortex({ x: samuraiBoss.x, y: samuraiBoss.y - 46, radius: 95 });
             if (Math.random() < 0.85) {
                 const ang = Math.random() * Math.PI * 2;
                 particles.push({
@@ -31751,6 +32567,7 @@
                 samuraiBoss.earthFireActive = true;
                 playSound('earthFire');
                 screenShake = 14;
+                vfx()?.explosion({ x: samuraiBoss.x, y: samuraiBoss.y - 10, preset: 'fire', scale: 1.45 });
                 // Flame eruption burst
                 for (let p = 0; p < 34; p++) {
                     particles.push({
@@ -32353,7 +33170,34 @@
         const armorBright = isFlashing ? '#ffffff' : '#ef4444';
         const goldTrim = '#fbbf24';
 
-        // 1. Draw Core Stickman Skeleton (exact crisp stickman look, scaled 1.20x!)
+        // 1. Draw Core Stickman Skeleton (exact crisp stickman look, scaled 1.20x!) + Billowing Crimson Cape
+        const samRm = MOTION.rmScale();
+        const capeWave = Math.sin(time * 1.45) * 4.5 * samRm * bs;
+        const capeVelLag = MOTION.clamp(-(samuraiBoss.vx || 0) * 1.2, -10, 10) * bs;
+        if (samuraiBoss.pose !== 'COLLAPSED') {
+            ctx.save();
+            const capeGrad = ctx.createLinearGradient(shoulder.x * bs, shoulder.y * bs, -facing * 32 * bs, -10 * bs);
+            capeGrad.addColorStop(0, isFlashing ? '#ffffff' : '#991b1b');
+            capeGrad.addColorStop(0.65, isFlashing ? '#fecaca' : '#dc2626');
+            capeGrad.addColorStop(1, isFlashing ? '#ffffff' : '#450a0a');
+            ctx.fillStyle = capeGrad;
+            ctx.strokeStyle = goldTrim;
+            ctx.lineWidth = 1.2 * bs;
+            ctx.beginPath();
+            ctx.moveTo(shoulder.x * bs - facing * 4 * bs, shoulder.y * bs);
+            ctx.quadraticCurveTo(
+                hip.x * bs - facing * 24 * bs + capeVelLag * 0.5 + capeWave * 0.5,
+                (shoulder.y + hip.y) * 0.5 * bs,
+                hip.x * bs - facing * 32 * bs + capeVelLag + capeWave,
+                hip.y * bs + 18 * bs
+            );
+            ctx.lineTo(hip.x * bs - facing * 8 * bs + capeVelLag * 0.3, hip.y * bs + 12 * bs);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
         ctx.strokeStyle = stickInk;
         ctx.fillStyle = stickInk;
         ctx.lineWidth = 4.6 * bs;
@@ -32374,11 +33218,15 @@
         ctx.arc(hdX, hdY, 9.2 * bs, 0, Math.PI * 2);
         ctx.fill();
 
-        // Stickman arms
+        // Articulated Stickman arms with elbows
+        const samLElbow = computeElbow(shoulder, leftHand, facing, 1);
+        const samRElbow = computeElbow(shoulder, rightHand, facing, 1);
         ctx.beginPath();
         ctx.moveTo(shoulder.x * bs, shoulder.y * bs);
+        ctx.lineTo(samLElbow.x * bs, samLElbow.y * bs);
         ctx.lineTo(leftHand.x * bs, leftHand.y * bs);
         ctx.moveTo(shoulder.x * bs, shoulder.y * bs);
+        ctx.lineTo(samRElbow.x * bs, samRElbow.y * bs);
         ctx.lineTo(rightHand.x * bs, rightHand.y * bs);
         ctx.stroke();
 
@@ -32491,7 +33339,7 @@
         ctx.fill();
         ctx.stroke();
 
-        // Twin Golden Kuwagata Helmet Horns
+        // Twin Golden Kuwagata Helmet Horns & Fluttering Crimson Helmet Tassel
         ctx.strokeStyle = goldTrim;
         ctx.lineWidth = 2.4 * bs;
         ctx.lineCap = 'round';
@@ -32501,6 +33349,28 @@
         ctx.moveTo(hdX, hdY - 10 * bs);
         ctx.quadraticCurveTo(hdX + 10 * bs, hdY - 16 * bs, hdX + 13 * bs, hdY - 25 * bs);
         ctx.stroke();
+
+        ctx.strokeStyle = armorBright;
+        ctx.lineWidth = 2.8 * bs;
+        ctx.beginPath();
+        ctx.moveTo(hdX - facing * 8 * bs, hdY - 6 * bs);
+        ctx.quadraticCurveTo(hdX - facing * 19 * bs + capeVelLag * 0.4, hdY - 10 * bs + capeWave * 0.6, hdX - facing * 28 * bs + capeVelLag * 0.7, hdY - 2 * bs + capeWave);
+        ctx.stroke();
+
+        // Phase-2 / Attack Embers Aura
+        if (samuraiBoss.pose !== 'COLLAPSED' && (samuraiBoss.health <= 75 || samuraiBoss.pose === 'HELL_WINDUP' || samuraiBoss.pose === 'VORTEX' || samuraiBoss.pose === 'EARTH_FIRE')) {
+            ctx.save();
+            for (let em = 0; em < 5; em++) {
+                const eProg = ((time * 0.35 + em * 0.2) % 1);
+                const ex = Math.sin(em * 2.4 + time) * 26 * bs;
+                const ey = (hip.y - eProg * 48) * bs;
+                ctx.fillStyle = em % 2 === 0 ? `rgba(239, 68, 68, ${(1 - eProg) * 0.75})` : `rgba(253, 224, 71, ${(1 - eProg) * 0.7})`;
+                ctx.beginPath();
+                ctx.arc(ex, ey, 2.2 * bs, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
 
         if (samuraiBoss.pose !== 'SEIZA_BACK') {
             // Black Oni Demon Mask over front of stickman head
@@ -32914,9 +33784,1992 @@
                     advanceSamuraiIntroCutscene();
                 } else if (samuraiDefeatCutscene.active) {
                     advanceSamuraiDefeatCutscene();
+                } else if (typeof sunGodIntroCutscene !== 'undefined' && sunGodIntroCutscene.active) {
+                    advanceSunGodIntroCutscene();
+                } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene.active) {
+                    advanceSunGodDefeatCutscene();
                 }
             });
         }
+    }
+
+    // =========================================================================
+    // --- LEVEL 120 BOSS: БОГ СОЛНЦА (SUN GOD), PANTHEON & CELESTIAL MIRROR ---
+    // =========================================================================
+    const SUN_GOD_CHECKPOINT_KEY = 'parkour_universe_l120_boss_checkpoint_v1';
+    let sunGodBossCheckpointReached = false;
+    try {
+        sunGodBossCheckpointReached = localStorage.getItem(SUN_GOD_CHECKPOINT_KEY) === '1';
+    } catch (e) { /* ignore storage errors */ }
+
+    function hasSunGodBossCheckpoint() {
+        return sunGodBossCheckpointReached;
+    }
+
+    function saveSunGodBossCheckpoint() {
+        const wasSaved = sunGodBossCheckpointReached;
+        sunGodBossCheckpointReached = true;
+        try { localStorage.setItem(SUN_GOD_CHECKPOINT_KEY, '1'); } catch (e) { /* ignore */ }
+        if (!wasSaved) {
+            spawnSunGodPopup(player.x, player.y - 105, '💾 АВТОСОХРАНЕНИЕ В ПАНТЕОНЕ!', '#fde047', true);
+        }
+    }
+
+    function clearSunGodBossCheckpoint() {
+        sunGodBossCheckpointReached = false;
+        try { localStorage.removeItem(SUN_GOD_CHECKPOINT_KEY); } catch (e) { /* ignore */ }
+    }
+
+    const playerMirror = {
+        equipped: false,
+        activeTimer: 0,
+        maxActive: 0.50,
+        cooldown: 0,
+        maxCooldown: 0.35,
+        dir: 1,
+        reflectFlash: 0
+    };
+
+    const sunGodBoss = {
+        active: false,
+        introPlayed: false,
+        isFallen: false,
+        x: 24000,
+        y: 540,
+        vx: 0,
+        hoverOffset: 0,
+        facing: -1,
+        health: 120,
+        maxHealth: 120,
+        pose: 'IDLE',
+        state: 'IDLE',
+        stateTimer: 0,
+        attackCooldown: 1.0,
+        attackIdx: 0,
+        hitFlashTimer: 0,
+        arenaLeft: 0,
+        arenaRight: 0,
+        pantheonX: 0,
+        pantheonW: 1220,
+        // 1. Лучи солнца (1s warning overhead beam -> crouch to dodge, 10 dmg)
+        beamActive: false,
+        beamWarnProgress: 0,
+        beamHitDone: false,
+        beamTop: 444,
+        beamBottom: 492,
+        // 2. Сгусток тепла (mini-sun orb -> jump/crouch depending on height, reflectable with Mirror: 25 dmg to player, 20 dmg to boss)
+        orbChargeProgress: 0,
+        heatOrbs: [],
+        // 3. Поле жары (aura around boss -> 5 dmg per touch)
+        fieldWarnProgress: 0,
+        fieldActive: false,
+        fieldRadius: 148,
+        // 4. Удар горящей звезды (charged fist slam + thermal spikes -> jump to dodge; 25 per spike, 50 if fist + spike)
+        starChargeProgress: 0,
+        starStrikeHitPlayer: false,
+        thermalSpikes: [],
+        floatingTexts: []
+    };
+
+    const SUN_GOD_ATTACK_ORDER = [
+        'HEAT_ORB',
+        'SUN_RAYS',
+        'HEAT_ORB',
+        'STAR_STRIKE',
+        'HEAT_ORB',
+        'HEAT_FIELD'
+    ];
+
+    const SUN_GOD_INTRO_LINES = [
+        { speaker: 'SUN_GOD', text: 'Ты поднялся выше облаков и вступил в мой Пантеон, смертный.' },
+        { speaker: 'SUN_GOD', text: 'Я — Бог Солнца! Ни один клинок не погасит моё сияние.' },
+        { speaker: 'PLAYER', text: 'Это древнее зеркало у входа... Оно способно отразить даже солнечный жар!' },
+        { speaker: 'PLAYER', text: 'Я обращу твою же силу против тебя!' },
+        { speaker: 'SUN_GOD', text: 'Тогда узри ярость пылающей звезды!' }
+    ];
+
+    const SUN_GOD_DEFEAT_LINES = [
+        { speaker: 'SUN_GOD', text: 'Невероятно... Ты сумел отразить пламя самого Солнца.' },
+        { speaker: 'PLAYER', text: 'Твой свет ослепителен, но зеркало вернуло каждый удар.' },
+        { speaker: 'SUN_GOD', text: 'Ты доказал своё величие. Пантеон Небесных островов покорился тебе!' }
+    ];
+
+    const sunGodIntroCutscene = {
+        active: false,
+        phase: 'ENTER', // 'ENTER' -> 'DIALOGUE' -> 'IGNITE'
+        timer: 0,
+        lineIndex: 0,
+        lineTimer: 0,
+        solarFlash: 0
+    };
+
+    const sunGodDefeatCutscene = {
+        active: false,
+        phase: 'DIALOGUE', // 'DIALOGUE' -> 'KNEEL'
+        timer: 0,
+        lineIndex: 0,
+        lineTimer: 0,
+        kneelProgress: 0
+    };
+
+    function spawnSunGodPopup(x, y, text, color = '#fef08a', big = false) {
+        sunGodBoss.floatingTexts.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y: y,
+            vy: big ? -1.4 : -1.1,
+            text: text,
+            color: color,
+            big: big,
+            life: big ? 1.15 : 0.9,
+            maxLife: big ? 1.15 : 0.9
+        });
+    }
+
+    function showSunGodDialogueLine(lineObj) {
+        if (!lineObj) return;
+        if (cutsceneChapter) {
+            if (lineObj.speaker === 'SUN_GOD') {
+                cutsceneChapter.textContent = '☀️ БОГ СОЛНЦА';
+                cutsceneChapter.style.color = '#fde047';
+                cutsceneChapter.style.borderColor = 'rgba(250, 204, 21, 0.75)';
+                cutsceneChapter.style.background = 'rgba(146, 64, 14, 0.45)';
+            } else {
+                cutsceneChapter.textContent = '🪞 ИГРОК';
+                cutsceneChapter.style.color = '#7dd3fc';
+                cutsceneChapter.style.borderColor = 'rgba(56, 189, 248, 0.65)';
+                cutsceneChapter.style.background = 'rgba(12, 74, 110, 0.42)';
+            }
+        }
+        if (cutsceneText) {
+            cutsceneText.textContent = `«${lineObj.text}»`;
+        }
+    }
+
+    function syncMirrorHudVisibility(show) {
+        if (ctrlKatana) {
+            if (show && currentLevelIndex === 120) {
+                ctrlKatana.style.display = 'block';
+                ctrlKatana.innerHTML = '<span>ЛКМ / E</span> Отразить зеркалом';
+            } else if (currentLevelIndex === 120) {
+                ctrlKatana.style.display = 'none';
+            }
+        }
+        if (inventoryHud && currentLevelIndex === 120) {
+            const invIconEl = inventoryHud.querySelector('.inv-icon');
+            const invNameEl = inventoryHud.querySelector('#invItemName') || inventoryHud.querySelector('.inv-name');
+            if (show) {
+                if (invIconEl) invIconEl.textContent = '🪞';
+                if (invNameEl) invNameEl.textContent = 'Небесное зеркало';
+                inventoryHud.classList.remove('hidden');
+            } else {
+                inventoryHud.classList.add('hidden');
+            }
+        }
+    }
+
+    function resetSunGodBoss() {
+        sunGodIntroCutscene.active = false;
+        sunGodIntroCutscene.phase = 'ENTER';
+        sunGodIntroCutscene.timer = 0;
+        sunGodIntroCutscene.lineIndex = 0;
+        sunGodIntroCutscene.lineTimer = 0;
+        sunGodIntroCutscene.solarFlash = 0;
+
+        sunGodDefeatCutscene.active = false;
+        sunGodDefeatCutscene.phase = 'DIALOGUE';
+        sunGodDefeatCutscene.timer = 0;
+        sunGodDefeatCutscene.lineIndex = 0;
+        sunGodDefeatCutscene.lineTimer = 0;
+        sunGodDefeatCutscene.kneelProgress = 0;
+
+        const pan = (levelsData[120] && levelsData[120].pantheonArena) ? levelsData[120].pantheonArena : null;
+        if (pan) pan.mirrorTaken = false;
+
+        playerMirror.equipped = false;
+        playerMirror.activeTimer = 0;
+        playerMirror.cooldown = 0;
+        playerMirror.dir = 1;
+        playerMirror.reflectFlash = 0;
+        syncMirrorHudVisibility(false);
+
+        sunGodBoss.active = false;
+        sunGodBoss.introPlayed = false;
+        sunGodBoss.isFallen = false;
+        sunGodBoss.x = pan ? pan.bossStartX : 24000;
+        sunGodBoss.y = pan ? pan.floorY : 540;
+        sunGodBoss.vx = 0;
+        sunGodBoss.hoverOffset = 0;
+        sunGodBoss.facing = -1;
+        sunGodBoss.health = 120;
+        sunGodBoss.maxHealth = 120;
+        sunGodBoss.pose = 'IDLE';
+        sunGodBoss.state = 'IDLE';
+        sunGodBoss.stateTimer = 0;
+        sunGodBoss.attackCooldown = 1.0;
+        sunGodBoss.attackIdx = 0;
+        sunGodBoss.hitFlashTimer = 0;
+        sunGodBoss.arenaLeft = pan ? pan.arenaLeft : 0;
+        sunGodBoss.arenaRight = pan ? pan.arenaRight : 0;
+        sunGodBoss.pantheonX = pan ? pan.x : 0;
+        sunGodBoss.pantheonW = pan ? pan.w : 1220;
+        sunGodBoss.beamActive = false;
+        sunGodBoss.beamWarnProgress = 0;
+        sunGodBoss.beamHitDone = false;
+        sunGodBoss.beamTop = (pan ? pan.floorY : 540) - 96;
+        sunGodBoss.beamBottom = (pan ? pan.floorY : 540) - 48;
+        sunGodBoss.orbChargeProgress = 0;
+        sunGodBoss.heatOrbs = [];
+        sunGodBoss.fieldWarnProgress = 0;
+        sunGodBoss.fieldActive = false;
+        sunGodBoss.fieldRadius = 148;
+        sunGodBoss.starChargeProgress = 0;
+        sunGodBoss.starStrikeHitPlayer = false;
+        sunGodBoss.thermalSpikes = [];
+        sunGodBoss.floatingTexts = [];
+    }
+
+    function updateSunGodBossHud() {
+        if (!bossHud) return;
+        const pct = Math.max(0, Math.min(100, (sunGodBoss.health / sunGodBoss.maxHealth) * 100));
+        if (bossHealthBar) {
+            bossHealthBar.style.width = `${pct}%`;
+            bossHealthBar.style.background = sunGodBoss.health <= 60
+                ? 'linear-gradient(90deg, #ea580c 0%, #facc15 55%, #ffffff 100%)'
+                : 'linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fef9c3 100%)';
+        }
+        if (bossName) {
+            bossName.textContent = '☀️ БОГ СОЛНЦА';
+        }
+        if (bossPhaseText) {
+            const hpInt = Math.max(0, Math.round(sunGodBoss.health));
+            bossPhaseText.textContent = sunGodBoss.health <= 60
+                ? `ЗЕНИТ: ${hpInt} / ${sunGodBoss.maxHealth}`
+                : `ХП: ${hpInt} / ${sunGodBoss.maxHealth}`;
+        }
+    }
+
+    function startSunGodIntroCutscene() {
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        if (!pan || sunGodIntroCutscene.active || sunGodBoss.introPlayed) return;
+
+        saveSunGodBossCheckpoint();
+
+        currentState = STATES.CUTSCENE;
+        sunGodIntroCutscene.active = true;
+        sunGodIntroCutscene.phase = 'ENTER';
+        sunGodIntroCutscene.timer = 0;
+        sunGodIntroCutscene.lineIndex = 0;
+        sunGodIntroCutscene.lineTimer = 0;
+        sunGodIntroCutscene.solarFlash = 0;
+
+        sunGodBoss.x = pan.bossStartX;
+        sunGodBoss.y = pan.floorY;
+        sunGodBoss.facing = -1;
+        sunGodBoss.pose = 'IDLE';
+        sunGodBoss.arenaLeft = pan.arenaLeft;
+        sunGodBoss.arenaRight = pan.arenaRight;
+        sunGodBoss.pantheonX = pan.x;
+        sunGodBoss.pantheonW = pan.w;
+
+        player.vx = 0;
+        player.vy = 0;
+        player.y = pan.floorY;
+        player.grounded = true;
+        player.isCrouching = false;
+        player.height = 76;
+        player.facing = 1;
+        player.state = 'WALK';
+
+        if (hudOverlay) hudOverlay.classList.add('hidden');
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.remove('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = '[Пробел / Клик] — далее   •   [Esc] — в бой';
+        }
+        resetCutsceneChapterStyle();
+        if (cutsceneChapter) {
+            cutsceneChapter.textContent = '🏛️ ПАНТЕОН СОЛНЦА';
+            cutsceneChapter.style.color = '#fde047';
+        }
+        if (cutsceneText) {
+            cutsceneText.textContent = 'Игрок вступает под величественные своды небесного Пантеона...';
+        }
+    }
+
+    function startSunGodQuickRematchCutscene() {
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        if (!pan) return;
+
+        currentState = STATES.CUTSCENE;
+        sunGodIntroCutscene.active = true;
+        sunGodIntroCutscene.phase = 'IGNITE';
+        sunGodIntroCutscene.timer = 0.05;
+        sunGodIntroCutscene.solarFlash = 0.85;
+
+        pan.mirrorTaken = true;
+        playerMirror.equipped = true;
+        playerMirror.activeTimer = 0.35;
+        playerMirror.dir = 1;
+
+        sunGodBoss.isFallen = false;
+        sunGodBoss.x = pan.bossStartX;
+        sunGodBoss.y = pan.floorY;
+        sunGodBoss.facing = -1;
+        sunGodBoss.pose = 'SOLAR_ROAR';
+        sunGodBoss.health = 120;
+        sunGodBoss.maxHealth = 120;
+        sunGodBoss.arenaLeft = pan.arenaLeft;
+        sunGodBoss.arenaRight = pan.arenaRight;
+        sunGodBoss.pantheonX = pan.x;
+        sunGodBoss.pantheonW = pan.w;
+
+        player.x = pan.mirrorPedestalX;
+        player.y = pan.floorY;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.facing = 1;
+        player.state = 'IDLE';
+
+        const scale = canvas.height / 675 || 1;
+        const screenW = canvas.width / scale;
+        cameraX = Math.max(0, ((player.x + sunGodBoss.x) * 0.5) - screenW * 0.5);
+        cameraY = Math.max(-600, Math.min(60, (pan.floorY - 95) - 675 * 0.5));
+
+        playSound('mirrorRaise');
+        if (hudOverlay) hudOverlay.classList.add('hidden');
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.remove('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = 'Автосохранение Пантеона • Бой начинается!';
+        }
+        resetCutsceneChapterStyle();
+        if (cutsceneChapter) {
+            cutsceneChapter.textContent = '☀️ РЕВАНШ В ПАНТЕОНЕ';
+            cutsceneChapter.style.color = '#fde047';
+        }
+        if (cutsceneText) {
+            cutsceneText.textContent = 'Игрок поднимает Небесное зеркало перед Богом Солнца!';
+        }
+    }
+
+    function advanceSunGodIntroCutscene() {
+        if (!sunGodIntroCutscene.active) return;
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        if (sunGodIntroCutscene.phase === 'ENTER') {
+            if (pan) player.x = pan.playerEnterX;
+            player.state = 'IDLE';
+            sunGodIntroCutscene.phase = 'DIALOGUE';
+            sunGodIntroCutscene.timer = 0;
+            sunGodIntroCutscene.lineIndex = 0;
+            sunGodIntroCutscene.lineTimer = 0;
+            showSunGodDialogueLine(SUN_GOD_INTRO_LINES[0]);
+            playSound('jump');
+        } else if (sunGodIntroCutscene.phase === 'DIALOGUE') {
+            sunGodIntroCutscene.lineIndex++;
+            sunGodIntroCutscene.lineTimer = 0;
+            if (sunGodIntroCutscene.lineIndex === 2 && pan) {
+                // Player steps to the pedestal and takes the Celestial Mirror!
+                player.x = pan.mirrorPedestalX;
+                pan.mirrorTaken = true;
+                playerMirror.equipped = true;
+                playerMirror.activeTimer = 0.45;
+                playerMirror.dir = 1;
+                playSound('mirrorReflect');
+            }
+            if (sunGodIntroCutscene.lineIndex < SUN_GOD_INTRO_LINES.length) {
+                showSunGodDialogueLine(SUN_GOD_INTRO_LINES[sunGodIntroCutscene.lineIndex]);
+                playSound('jump');
+            } else {
+                sunGodIntroCutscene.phase = 'IGNITE';
+                sunGodIntroCutscene.timer = 0;
+                sunGodIntroCutscene.solarFlash = 1.0;
+                if (pan) {
+                    pan.mirrorTaken = true;
+                    player.x = pan.mirrorPedestalX;
+                }
+                playerMirror.equipped = true;
+                playerMirror.activeTimer = 0.45;
+                playerMirror.dir = 1;
+                sunGodBoss.pose = 'SOLAR_ROAR';
+                playSound('heatFieldPulse');
+                screenShake = 8;
+                resetCutsceneChapterStyle();
+                if (cutsceneChapter) {
+                    cutsceneChapter.textContent = '☀️ БИТВА В ПАНТЕОНЕ!';
+                    cutsceneChapter.style.color = '#fde047';
+                }
+                if (cutsceneText) {
+                    cutsceneText.textContent = 'Отражайте Сгустки тепла зеркалом [ЛКМ / E] и уклоняйтесь от солнечных атак!';
+                }
+            }
+        } else {
+            finishSunGodIntroCutscene();
+        }
+    }
+
+    function updateSunGodIntroCutscene() {
+        if (!sunGodIntroCutscene.active) return;
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        if (!pan) {
+            finishSunGodIntroCutscene();
+            return;
+        }
+
+        const scale = canvas.height / 675 || 1;
+        const screenW = canvas.width / scale;
+        sunGodIntroCutscene.timer += 0.016;
+        if (sunGodIntroCutscene.solarFlash > 0) {
+            sunGodIntroCutscene.solarFlash = Math.max(0, sunGodIntroCutscene.solarFlash - 0.03);
+        }
+
+        let targetCamX = (pan.x + pan.w * 0.5) - screenW * 0.5;
+        let targetCamY = (pan.floorY - 95) - 675 * 0.5;
+
+        if (sunGodIntroCutscene.phase === 'ENTER') {
+            player.state = 'WALK';
+            player.animTime += 0.16;
+            targetCamX = (player.x + 210) - screenW * 0.5;
+            if (player.x < pan.playerEnterX) {
+                player.x = Math.min(pan.playerEnterX, player.x + 3.4);
+            } else {
+                player.state = 'IDLE';
+                if (sunGodIntroCutscene.timer >= 0.85) {
+                    sunGodIntroCutscene.phase = 'DIALOGUE';
+                    sunGodIntroCutscene.timer = 0;
+                    sunGodIntroCutscene.lineIndex = 0;
+                    sunGodIntroCutscene.lineTimer = 0;
+                    showSunGodDialogueLine(SUN_GOD_INTRO_LINES[0]);
+                }
+            }
+        } else if (sunGodIntroCutscene.phase === 'DIALOGUE') {
+            player.state = 'IDLE';
+            player.animTime += 0.06;
+            sunGodIntroCutscene.lineTimer += 0.016;
+            const curLine = SUN_GOD_INTRO_LINES[sunGodIntroCutscene.lineIndex];
+            if (curLine) {
+                if (curLine.speaker === 'SUN_GOD') {
+                    targetCamX = (sunGodBoss.x - 140) - screenW * 0.5;
+                    targetCamY = (sunGodBoss.y - 110) - 675 * 0.5;
+                } else {
+                    targetCamX = (player.x + 140) - screenW * 0.5;
+                    targetCamY = (player.y - 85) - 675 * 0.5;
+                }
+                const autoWait = Math.max(2.6, Math.min(4.2, 1.5 + curLine.text.length * 0.045));
+                if (sunGodIntroCutscene.lineTimer >= autoWait) {
+                    advanceSunGodIntroCutscene();
+                }
+            }
+        } else if (sunGodIntroCutscene.phase === 'IGNITE') {
+            targetCamX = ((player.x + sunGodBoss.x) * 0.5) - screenW * 0.5;
+            targetCamY = (pan.floorY - 105) - 675 * 0.5;
+            if (sunGodIntroCutscene.timer >= 1.15) {
+                finishSunGodIntroCutscene();
+                return;
+            }
+        }
+
+        const minCam = Math.max(0, pan.x - 35);
+        const maxCam = Math.max(minCam, pan.x + pan.w + 35 - screenW);
+        targetCamX = Math.max(minCam, Math.min(maxCam, targetCamX));
+        cameraX += (targetCamX - cameraX) * 0.09;
+        cameraY += (targetCamY - cameraY) * 0.09;
+        cameraY = Math.max(-600, Math.min(60, cameraY));
+    }
+
+    function finishSunGodIntroCutscene() {
+        if (!sunGodIntroCutscene.active) return;
+        sunGodIntroCutscene.active = false;
+        sunGodIntroCutscene.solarFlash = 0;
+        resetCutsceneChapterStyle();
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.add('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = 'Нажмите [Пробел] чтобы пропустить катсцену';
+        }
+        startSunGodFight();
+    }
+
+    function startSunGodFight() {
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        if (!pan) return;
+
+        pan.mirrorTaken = true;
+        playerMirror.equipped = true;
+        playerMirror.activeTimer = 0;
+        playerMirror.cooldown = 0;
+        playerMirror.dir = 1;
+        syncMirrorHudVisibility(true);
+
+        sunGodBoss.active = true;
+        sunGodBoss.introPlayed = true;
+        sunGodBoss.isFallen = false;
+        sunGodBoss.x = pan.bossStartX;
+        sunGodBoss.y = pan.floorY;
+        sunGodBoss.vx = 0;
+        sunGodBoss.hoverOffset = 0;
+        sunGodBoss.facing = -1;
+        sunGodBoss.health = 120;
+        sunGodBoss.maxHealth = 120;
+        sunGodBoss.pose = 'IDLE';
+        sunGodBoss.state = 'IDLE';
+        sunGodBoss.stateTimer = 0;
+        sunGodBoss.attackCooldown = 0.85;
+        sunGodBoss.attackIdx = 0;
+        sunGodBoss.beamActive = false;
+        sunGodBoss.beamWarnProgress = 0;
+        sunGodBoss.beamHitDone = false;
+        sunGodBoss.orbChargeProgress = 0;
+        sunGodBoss.heatOrbs = [];
+        sunGodBoss.fieldWarnProgress = 0;
+        sunGodBoss.fieldActive = false;
+        sunGodBoss.starChargeProgress = 0;
+        sunGodBoss.starStrikeHitPlayer = false;
+        sunGodBoss.thermalSpikes = [];
+        sunGodBoss.floatingTexts = [];
+        sunGodBoss.arenaLeft = pan.arenaLeft;
+        sunGodBoss.arenaRight = pan.arenaRight;
+        sunGodBoss.pantheonX = pan.x;
+        sunGodBoss.pantheonW = pan.w;
+
+        player.x = Math.max(pan.arenaLeft + 55, Math.min(pan.arenaRight - 220, player.x < pan.arenaLeft ? pan.mirrorPedestalX : player.x));
+        player.y = pan.floorY;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.damageCooldown = 0;
+        player.isBossMode = false;
+        player.facing = 1;
+        player.state = 'IDLE';
+
+        currentState = STATES.PLAYING;
+        if (hudOverlay) hudOverlay.classList.remove('hidden');
+        if (healthHud) {
+            healthHud.classList.remove('hidden');
+            updateHealthHud();
+        }
+        if (bossHud) {
+            bossHud.classList.remove('hidden');
+            updateSunGodBossHud();
+        }
+    }
+
+    // --- MIRROR ACTIVATION & REFLECTION ---
+    function tryReflectOrbsWithMirror() {
+        if (!playerMirror.equipped || playerMirror.activeTimer <= 0 || !sunGodBoss.active || sunGodBoss.isFallen) return;
+
+        const dir = playerMirror.dir || player.facing || 1;
+        const mirrorCenterX = player.x + dir * 30;
+        const mMinX = Math.min(player.x - 10, mirrorCenterX + dir * 34);
+        const mMaxX = Math.max(player.x + 10, mirrorCenterX + dir * 34);
+        const mTopY = player.y - 102;
+        const mBotY = player.y + 12;
+
+        for (const orb of sunGodBoss.heatOrbs) {
+            if (orb.reflected) continue;
+            if (orb.x + orb.r >= mMinX && orb.x - orb.r <= mMaxX && orb.y + orb.r >= mTopY && orb.y - orb.r <= mBotY) {
+                orb.reflected = true;
+                const targetX = sunGodBoss.x;
+                const targetY = (sunGodBoss.y + sunGodBoss.hoverOffset) - 54;
+                const dx = targetX - orb.x;
+                const dy = targetY - orb.y;
+                const dist = Math.max(1, Math.hypot(dx, dy));
+                const speed = 15.0;
+                orb.vx = (dx / dist) * speed;
+                orb.vy = (dy / dist) * speed;
+
+                playerMirror.reflectFlash = 0.35;
+                playerMirror.cooldown = 0.12;
+                playSound('mirrorReflect');
+                screenShake = 8;
+                vfx()?.mirrorFlash({ x: mirrorCenterX, y: orb.y, dir, reflected: true });
+                spawnSunGodPopup(mirrorCenterX, orb.y - 28, '🪞 ОТРАЖЕНО!', '#67e8f9', true);
+
+                for (let p = 0; p < 18; p++) {
+                    particles.push({
+                        x: orb.x,
+                        y: orb.y,
+                        vx: (Math.random() - 0.3) * dir * 8,
+                        vy: (Math.random() - 0.5) * 7,
+                        size: 3 + Math.random() * 4,
+                        color: p % 2 === 0 ? '#67e8f9' : '#fde047',
+                        life: 0.55,
+                        decay: 0.032
+                    });
+                }
+            }
+        }
+    }
+
+    function activatePlayerMirror() {
+        if (currentState !== STATES.PLAYING || currentLevelIndex !== 120 || !sunGodBoss.active || sunGodBoss.isFallen || player.state === 'DEFEAT') return;
+        if (!playerMirror.equipped) playerMirror.equipped = true;
+        if (playerMirror.activeTimer > 0 || playerMirror.cooldown > 0) return;
+
+        // Orient mirror toward the Sun God so reflecting is intuitive even while kiting
+        const dirToBoss = (sunGodBoss.x >= player.x) ? 1 : -1;
+        playerMirror.dir = dirToBoss;
+        player.facing = dirToBoss;
+        playerMirror.activeTimer = playerMirror.maxActive;
+        playerMirror.cooldown = playerMirror.maxCooldown;
+
+        playSound('mirrorRaise');
+        vfx()?.mirrorFlash({ x: player.x + dirToBoss * 28, y: player.y - 44, dir: dirToBoss, reflected: false });
+        player.setSquash(1.08, 0.94);
+        tryReflectOrbsWithMirror();
+    }
+
+    function damageSunGodBoss(amount) {
+        if (!sunGodBoss.active || sunGodBoss.isFallen || sunGodBoss.health <= 0) return;
+
+        sunGodBoss.health = Math.max(0, Math.round((sunGodBoss.health - amount) * 100) / 100);
+        sunGodBoss.hitFlashTimer = 0.22;
+        updateSunGodBossHud();
+
+        playSound('slam');
+        screenShake = Math.max(screenShake, 10);
+        vfx()?.explosion({ x: sunGodBoss.x, y: (sunGodBoss.y + sunGodBoss.hoverOffset) - 54, preset: 'solar', scale: 1.3 });
+        spawnSunGodPopup(sunGodBoss.x, (sunGodBoss.y + sunGodBoss.hoverOffset) - 108, `-${amount} ☀️`, '#fde047', true);
+
+        for (let p = 0; p < 22; p++) {
+            particles.push({
+                x: sunGodBoss.x + (Math.random() - 0.5) * 36,
+                y: (sunGodBoss.y + sunGodBoss.hoverOffset) - 56 + (Math.random() - 0.5) * 44,
+                vx: (Math.random() - 0.5) * 9,
+                vy: (Math.random() - 0.5) * 8 - 1.5,
+                size: 3 + Math.random() * 4.5,
+                color: p % 3 === 0 ? '#67e8f9' : (p % 2 === 0 ? '#fde047' : '#f97316'),
+                life: 0.65,
+                decay: 0.03
+            });
+        }
+
+        if (sunGodBoss.health <= 0) {
+            startSunGodDefeatCutscene();
+        }
+    }
+
+    // --- SUN GOD DEFEAT CUTSCENE ---
+    function startSunGodDefeatCutscene() {
+        sunGodBoss.active = false;
+        sunGodBoss.isFallen = true;
+        sunGodBoss.health = 0;
+        sunGodBoss.vx = 0;
+        sunGodBoss.hoverOffset = 0;
+        sunGodBoss.pose = 'KNEEL';
+        sunGodBoss.state = 'DEFEATED';
+        sunGodBoss.beamActive = false;
+        sunGodBoss.beamWarnProgress = 0;
+        sunGodBoss.heatOrbs = [];
+        sunGodBoss.fieldActive = false;
+        sunGodBoss.fieldWarnProgress = 0;
+        sunGodBoss.thermalSpikes = [];
+        updateSunGodBossHud();
+
+        playerMirror.activeTimer = 0;
+        syncMirrorHudVisibility(false);
+
+        currentState = STATES.CUTSCENE;
+        sunGodDefeatCutscene.active = true;
+        sunGodDefeatCutscene.phase = 'DIALOGUE';
+        sunGodDefeatCutscene.timer = 0;
+        sunGodDefeatCutscene.lineIndex = 0;
+        sunGodDefeatCutscene.lineTimer = 0;
+        sunGodDefeatCutscene.kneelProgress = 0.4;
+
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        const floorY = pan ? pan.floorY : 540;
+        player.vx = 0;
+        player.vy = 0;
+        player.y = floorY;
+        player.grounded = true;
+        player.isCrouching = false;
+        player.height = 76;
+        player.facing = (sunGodBoss.x >= player.x) ? 1 : -1;
+        player.state = 'IDLE';
+
+        playSound('slam');
+        screenShake = 12;
+
+        if (bossHud) bossHud.classList.add('hidden');
+        if (hudOverlay) hudOverlay.classList.add('hidden');
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.remove('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = '[Пробел / Клик] — далее   •   [Esc] — завершить';
+        }
+        showSunGodDialogueLine(SUN_GOD_DEFEAT_LINES[0]);
+    }
+
+    function advanceSunGodDefeatCutscene() {
+        if (!sunGodDefeatCutscene.active) return;
+        if (sunGodDefeatCutscene.phase === 'DIALOGUE') {
+            sunGodDefeatCutscene.lineIndex++;
+            sunGodDefeatCutscene.lineTimer = 0;
+            if (sunGodDefeatCutscene.lineIndex < SUN_GOD_DEFEAT_LINES.length) {
+                showSunGodDialogueLine(SUN_GOD_DEFEAT_LINES[sunGodDefeatCutscene.lineIndex]);
+                playSound('jump');
+            } else {
+                sunGodDefeatCutscene.phase = 'KNEEL';
+                sunGodDefeatCutscene.timer = 0;
+                playSound('skyAscend');
+                resetCutsceneChapterStyle();
+                if (cutsceneChapter) {
+                    cutsceneChapter.textContent = '☀️ ПАНТЕОН ПОКОРЁН';
+                    cutsceneChapter.style.color = '#fde047';
+                }
+                if (cutsceneText) {
+                    cutsceneText.textContent = 'Слепящая буря стихает, и золотые лучи озаряют победителя Пантеона...';
+                }
+            }
+        } else {
+            finishSunGodDefeatCutscene();
+        }
+    }
+
+    function updateSunGodDefeatCutscene() {
+        if (!sunGodDefeatCutscene.active) return;
+        const pan = currentLevelData && currentLevelData.pantheonArena;
+        const scale = canvas.height / 675 || 1;
+        const screenW = canvas.width / scale;
+
+        sunGodDefeatCutscene.timer += 0.016;
+        sunGodDefeatCutscene.kneelProgress = Math.min(1, sunGodDefeatCutscene.kneelProgress + 0.02);
+
+        let targetCamX = ((player.x + sunGodBoss.x) * 0.5) - screenW * 0.5;
+        let targetCamY = ((pan ? pan.floorY : 540) - 95) - 675 * 0.5;
+
+        if (sunGodDefeatCutscene.phase === 'DIALOGUE') {
+            const cur = SUN_GOD_DEFEAT_LINES[sunGodDefeatCutscene.lineIndex];
+            sunGodDefeatCutscene.lineTimer += 0.016;
+            if (cur) {
+                targetCamX = (cur.speaker === 'SUN_GOD' ? sunGodBoss.x - 110 : player.x + 110) - screenW * 0.5;
+                const waitDur = Math.max(2.6, Math.min(4.2, 1.5 + cur.text.length * 0.045));
+                if (sunGodDefeatCutscene.lineTimer >= waitDur) {
+                    advanceSunGodDefeatCutscene();
+                }
+            }
+        } else {
+            if (sunGodDefeatCutscene.timer >= 1.35) {
+                finishSunGodDefeatCutscene();
+                return;
+            }
+        }
+
+        if (pan) {
+            const minCam = Math.max(0, pan.x - 35);
+            const maxCam = Math.max(minCam, pan.x + pan.w + 35 - screenW);
+            targetCamX = Math.max(minCam, Math.min(maxCam, targetCamX));
+        }
+        cameraX += (targetCamX - cameraX) * 0.08;
+        cameraY += (targetCamY - cameraY) * 0.08;
+        cameraY = Math.max(-600, Math.min(60, cameraY));
+    }
+
+    function finishSunGodDefeatCutscene() {
+        if (!sunGodDefeatCutscene.active) return;
+        sunGodDefeatCutscene.active = false;
+        resetCutsceneChapterStyle();
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.add('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = 'Нажмите [Пробел] чтобы пропустить катсцену';
+        }
+        syncMirrorHudVisibility(false);
+        if (bossHud) bossHud.classList.add('hidden');
+
+        clearSunGodBossCheckpoint();
+        checkLevelCompleteAchievements(120);
+
+        playSound('victory');
+        spawnConfetti(player.x, player.y - 80);
+
+        if (victoryTitle) victoryTitle.textContent = '🏆 УРОВЕНЬ 120 ПРОЙДЕН!';
+        if (victorySubtext) {
+            victorySubtext.textContent = 'ЛЕГЕНДАРНАЯ ПОБЕДА В ПАНТЕОНЕ! Вы отразили мощь Бога Солнца зеркалом и покорили все 120 уровней и Небесные острова!';
+        }
+        if (btnNextLevel) {
+            if (levelsData[121]) {
+                btnNextLevel.classList.remove('hidden');
+                btnNextLevel.innerHTML = '<span class="btn-icon">➡️</span> Следующий уровень';
+            } else {
+                btnNextLevel.classList.add('hidden');
+            }
+        }
+        if (btnReplay) btnReplay.innerHTML = '<span class="btn-icon">🔄</span> Пройти снова';
+        if (btnToMenu) btnToMenu.innerHTML = '<span class="btn-icon">📋</span> К уровням';
+
+        currentState = STATES.VICTORY;
+        player.state = 'VICTORY_IDLE';
+        if (victoryScreen) {
+            victoryScreen.classList.remove('hidden');
+            victoryScreen.classList.add('screen-active');
+        }
+    }
+
+    // --- SUN GOD BOSS AI & 4 SOLAR ATTACKS UPDATE ---
+    function updateSunGodBoss() {
+        for (let i = sunGodBoss.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = sunGodBoss.floatingTexts[i];
+            ft.y += ft.vy;
+            ft.life -= 0.016;
+            if (ft.life <= 0) sunGodBoss.floatingTexts.splice(i, 1);
+        }
+
+        if (!sunGodBoss.active || sunGodBoss.isFallen || player.state === 'DEFEAT') return;
+
+        // Tick player mirror timers
+        if (playerMirror.reflectFlash > 0) {
+            playerMirror.reflectFlash = Math.max(0, playerMirror.reflectFlash - 0.016);
+        }
+        if (playerMirror.activeTimer > 0) {
+            playerMirror.activeTimer = Math.max(0, playerMirror.activeTimer - 0.016);
+            tryReflectOrbsWithMirror();
+        } else if (playerMirror.cooldown > 0) {
+            playerMirror.cooldown = Math.max(0, playerMirror.cooldown - 0.016);
+        }
+
+        if (sunGodBoss.hitFlashTimer > 0) {
+            sunGodBoss.hitFlashTimer = Math.max(0, sunGodBoss.hitFlashTimer - 0.016);
+        }
+
+        const groundY = currentLevelData.groundY || 540;
+        const pLeft = player.x - 12;
+        const pRight = player.x + 12;
+        const pTop = player.y - player.height;
+        const pBottom = player.y;
+
+        // Update active Heat Orbs (Сгустки тепла)
+        for (let i = sunGodBoss.heatOrbs.length - 1; i >= 0; i--) {
+            const orb = sunGodBoss.heatOrbs[i];
+            orb.x += orb.vx;
+            orb.y += orb.vy;
+            orb.age += 0.016;
+
+            if (Math.random() < 0.6) {
+                particles.push({
+                    x: orb.x + (Math.random() - 0.5) * orb.r,
+                    y: orb.y + (Math.random() - 0.5) * orb.r,
+                    vx: -orb.vx * 0.18 + (Math.random() - 0.5) * 1.6,
+                    vy: (Math.random() - 0.5) * 2.0,
+                    size: 2.5 + Math.random() * 3.2,
+                    color: orb.reflected ? '#67e8f9' : (Math.random() < 0.5 ? '#fde047' : '#f97316'),
+                    life: 0.35,
+                    decay: 0.04
+                });
+            }
+
+            if (!orb.reflected && playerMirror.activeTimer > 0) {
+                tryReflectOrbsWithMirror();
+            }
+
+            if (orb.reflected) {
+                // Homing adjustment toward Sun God's chest so reflected orbs reliably connect
+                const tx = sunGodBoss.x;
+                const ty = (sunGodBoss.y + sunGodBoss.hoverOffset) - 54;
+                const dx = tx - orb.x;
+                const dy = ty - orb.y;
+                const dist = Math.max(1, Math.hypot(dx, dy));
+                orb.vx = (dx / dist) * 15.2;
+                orb.vy = (dy / dist) * 15.2;
+
+                if (dist < 46) {
+                    sunGodBoss.heatOrbs.splice(i, 1);
+                    // EXACT 20 DAMAGE to Boss when reflected!
+                    damageSunGodBoss(20);
+                    continue;
+                }
+            } else {
+                // Check player collision (EXACT 25 DAMAGE!)
+                const hitR = orb.r * 0.82;
+                if (pRight > orb.x - hitR && pLeft < orb.x + hitR && pBottom > orb.y - hitR && pTop < orb.y + hitR) {
+                    sunGodBoss.heatOrbs.splice(i, 1);
+                    if (player.damageCooldown <= 0) {
+                        playerTakeDamage(25, 'sunHeatOrb');
+                        spawnSunGodPopup(player.x, player.y - 88, '-25 ☀️ СГУСТОК ТЕПЛА!', '#f97316', false);
+                    }
+                    continue;
+                }
+            }
+
+            if (orb.x < sunGodBoss.arenaLeft - 120 || orb.x > sunGodBoss.arenaRight + 120 || orb.age > 5.0) {
+                sunGodBoss.heatOrbs.splice(i, 1);
+            }
+        }
+
+        // Update Thermal Spikes (Тепловые шипы от Удара горящей звезды)
+        for (let i = sunGodBoss.thermalSpikes.length - 1; i >= 0; i--) {
+            const sp = sunGodBoss.thermalSpikes[i];
+            if (sp.delay > 0) {
+                sp.delay -= 0.016;
+                if (sp.delay <= 0) {
+                    // Erupt spark!
+                    for (let p = 0; p < 5; p++) {
+                        particles.push({
+                            x: sp.x + (Math.random() - 0.5) * 16,
+                            y: groundY - 4,
+                            vx: (Math.random() - 0.5) * 3,
+                            vy: -(2 + Math.random() * 4),
+                            size: 2.5 + Math.random() * 2.5,
+                            color: '#fde047',
+                            life: 0.4,
+                            decay: 0.04
+                        });
+                    }
+                }
+                continue;
+            }
+
+            sp.timer += 0.016;
+            if (sp.timer < 0.12) {
+                sp.curH = (sp.timer / 0.12) * sp.maxH;
+            } else if (sp.timer < 0.44) {
+                sp.curH = sp.maxH;
+            } else {
+                sp.curH = Math.max(0, (1 - (sp.timer - 0.44) / 0.16) * sp.maxH);
+            }
+
+            // Check spike collision (EXACT 25 DAMAGE per spike!)
+            if (!sunGodBoss.starStrikeHitPlayer && sp.curH > 22 && player.damageCooldown <= 0) {
+                const spLeft = sp.x - sp.w * 0.38;
+                const spRight = sp.x + sp.w * 0.38;
+                const spTop = groundY - sp.curH;
+                if (pRight > spLeft && pLeft < spRight && pBottom > spTop && pTop < groundY) {
+                    sunGodBoss.starStrikeHitPlayer = true;
+                    playerTakeDamage(25, 'sunStarSpike');
+                    spawnSunGodPopup(player.x, player.y - 88, '-25 🔥 ТЕПЛОВОЙ ШИП!', '#fb923c', false);
+                }
+            }
+
+            if (sp.timer >= 0.60) {
+                sunGodBoss.thermalSpikes.splice(i, 1);
+            }
+        }
+
+        // Boss State Machine
+        const isEnraged = sunGodBoss.health <= 60;
+        sunGodBoss.stateTimer += 0.016;
+
+        if (sunGodBoss.state === 'IDLE') {
+            sunGodBoss.facing = (player.x < sunGodBoss.x) ? -1 : 1;
+            sunGodBoss.hoverOffset = Math.sin(Date.now() * 0.004) * 5;
+            sunGodBoss.pose = 'IDLE';
+
+            // Maintain tactical Pantheon spacing
+            const dist = Math.abs(player.x - sunGodBoss.x);
+            const nextAtk = SUN_GOD_ATTACK_ORDER[sunGodBoss.attackIdx % SUN_GOD_ATTACK_ORDER.length];
+            const idealDist = (nextAtk === 'HEAT_FIELD' || nextAtk === 'STAR_STRIKE') ? 210 : 460;
+
+            if (dist > idealDist + 55) {
+                sunGodBoss.vx = sunGodBoss.facing * 3.8;
+                sunGodBoss.pose = 'GLIDE';
+            } else if (dist < idealDist - 75) {
+                sunGodBoss.vx = -sunGodBoss.facing * 3.2;
+                sunGodBoss.pose = 'GLIDE';
+            } else {
+                sunGodBoss.vx *= 0.8;
+            }
+            sunGodBoss.x = Math.max(sunGodBoss.arenaLeft + 95, Math.min(sunGodBoss.arenaRight - 95, sunGodBoss.x + sunGodBoss.vx));
+
+            sunGodBoss.attackCooldown -= 0.016;
+            if (sunGodBoss.attackCooldown <= 0) {
+                const chosen = SUN_GOD_ATTACK_ORDER[sunGodBoss.attackIdx % SUN_GOD_ATTACK_ORDER.length];
+                sunGodBoss.attackIdx++;
+                sunGodBoss.vx = 0;
+                sunGodBoss.stateTimer = 0;
+                sunGodBoss.facing = (player.x < sunGodBoss.x) ? -1 : 1;
+
+                if (chosen === 'SUN_RAYS') {
+                    // 1. ЛУЧИ СОЛНЦА: 1.0s warning overhead beam -> crouch to dodge, 10 dmg
+                    sunGodBoss.state = 'SUN_RAYS_WARN';
+                    sunGodBoss.pose = 'RAYS_CAST';
+                    sunGodBoss.beamWarnProgress = 0;
+                    sunGodBoss.beamActive = false;
+                    sunGodBoss.beamHitDone = false;
+                    sunGodBoss.beamTop = groundY - 96;
+                    sunGodBoss.beamBottom = groundY - 48;
+                    playSound('sunBeamWarn');
+                    spawnSunGodPopup(sunGodBoss.x, sunGodBoss.y - 125, '☀️ ЛУЧИ СОЛНЦА!', '#fde047', false);
+                } else if (chosen === 'HEAT_ORB') {
+                    // 2. СГУСТОК ТЕПЛА: mini-sun sphere -> reflect with Mirror (20 boss dmg) or dodge (25 player dmg)
+                    sunGodBoss.state = 'HEAT_ORB_CHARGE';
+                    sunGodBoss.pose = 'ORB_CHARGE';
+                    sunGodBoss.orbChargeProgress = 0;
+                    playSound('warning');
+                    spawnSunGodPopup(sunGodBoss.x, sunGodBoss.y - 125, '🔥 СГУСТОК ТЕПЛА!', '#fb923c', false);
+                } else if (chosen === 'HEAT_FIELD') {
+                    // 3. ПОЛЕ ЖАРЫ: scorching aura around boss -> 5 dmg per touch
+                    sunGodBoss.state = 'HEAT_FIELD_CHARGE';
+                    sunGodBoss.pose = 'FIELD_CAST';
+                    sunGodBoss.fieldWarnProgress = 0;
+                    sunGodBoss.fieldActive = false;
+                    playSound('heatFieldPulse');
+                    spawnSunGodPopup(sunGodBoss.x, sunGodBoss.y - 125, '🔆 ПОЛЕ ЖАРЫ!', '#f59e0b', false);
+                } else if (chosen === 'STAR_STRIKE') {
+                    // 4. УДАР ГОРЯЩЕЙ ЗВЕЗДЫ: charged fist slam + thermal spikes -> jump! (25 spike / 50 fist+spike)
+                    sunGodBoss.state = 'STAR_STRIKE_CHARGE';
+                    sunGodBoss.pose = 'STAR_CHARGE';
+                    sunGodBoss.starChargeProgress = 0;
+                    sunGodBoss.starStrikeHitPlayer = false;
+                    playSound('warning');
+                    spawnSunGodPopup(sunGodBoss.x, sunGodBoss.y - 125, '💥 УДАР ГОРЯЩЕЙ ЗВЕЗДЫ!', '#fef08a', false);
+                }
+            }
+        }
+        // --- 1. ЛУЧИ СОЛНЦА (1.0s telegraph -> overhead beam, crouch to dodge, 10 damage) ---
+        else if (sunGodBoss.state === 'SUN_RAYS_WARN') {
+            sunGodBoss.hoverOffset = -16;
+            // EXACT 1.0 SECOND WARNING!
+            sunGodBoss.beamWarnProgress = Math.min(1, sunGodBoss.stateTimer / 1.0);
+            if (sunGodBoss.stateTimer >= 1.0) {
+                sunGodBoss.state = 'SUN_RAYS_FIRE';
+                sunGodBoss.stateTimer = 0;
+                sunGodBoss.beamActive = true;
+                sunGodBoss.beamHitDone = false;
+                playSound('sunBeamFire');
+                screenShake = 6;
+                vfx()?.beamFlash({
+                    x1: sunGodBoss.arenaLeft,
+                    x2: sunGodBoss.arenaRight,
+                    y: (sunGodBoss.beamTop + sunGodBoss.beamBottom) * 0.5,
+                    h: sunGodBoss.beamBottom - sunGodBoss.beamTop,
+                    color: 0xfde047,
+                    duration: 0.42
+                });
+            }
+        } else if (sunGodBoss.state === 'SUN_RAYS_FIRE') {
+            sunGodBoss.hoverOffset = -16;
+            // Standing/jumping player has pTop <= 464 (< beamBottom 492), crouching player has pTop = 502 (> 492)!
+            if (!sunGodBoss.beamHitDone && player.damageCooldown <= 0) {
+                if (pBottom > sunGodBoss.beamTop && pTop < sunGodBoss.beamBottom) {
+                    sunGodBoss.beamHitDone = true;
+                    playerTakeDamage(10, 'sunRays');
+                    spawnSunGodPopup(player.x, player.y - 88, '-10 ☀️ ЛУЧИ СОЛНЦА!', '#fde047', false);
+                }
+            }
+            if (sunGodBoss.stateTimer >= 0.62) {
+                sunGodBoss.beamActive = false;
+                sunGodBoss.beamWarnProgress = 0;
+                sunGodBoss.hoverOffset = 0;
+                sunGodBoss.state = 'IDLE';
+                sunGodBoss.pose = 'IDLE';
+                sunGodBoss.attackCooldown = isEnraged ? 0.62 : 0.88;
+            }
+        }
+        // --- 2. СГУСТОК ТЕПЛА (mini-sun orb aimed based on whether player is airborne or grounded) ---
+        else if (sunGodBoss.state === 'HEAT_ORB_CHARGE') {
+            sunGodBoss.facing = (player.x < sunGodBoss.x) ? -1 : 1;
+            sunGodBoss.hoverOffset = Math.sin(Date.now() * 0.008) * 4 - 6;
+            const chargeDur = isEnraged ? 0.48 : 0.56;
+            sunGodBoss.orbChargeProgress = Math.min(1, sunGodBoss.stateTimer / chargeDur);
+
+            if (sunGodBoss.stateTimer >= chargeDur) {
+                const dir = sunGodBoss.facing;
+                const playerInAir = !player.grounded && player.y < groundY - 26;
+                // If player is in jump -> fire higher (dodge by landing & crouching); if on ground -> fire low (dodge by jumping)!
+                const spawnY = playerInAir ? (groundY - 68) : (groundY - 32);
+                const orbSpeed = isEnraged ? 9.0 : 8.2;
+
+                sunGodBoss.heatOrbs.push({
+                    x: sunGodBoss.x + dir * 42,
+                    y: spawnY,
+                    vx: dir * orbSpeed,
+                    vy: 0,
+                    r: 21,
+                    aimHigh: playerInAir,
+                    reflected: false,
+                    age: 0
+                });
+
+                playSound('sunOrbThrow');
+                sunGodBoss.orbChargeProgress = 0;
+                sunGodBoss.pose = 'ORB_THROW';
+                sunGodBoss.state = 'HEAT_ORB_RECOVER';
+                sunGodBoss.stateTimer = 0;
+            }
+        } else if (sunGodBoss.state === 'HEAT_ORB_RECOVER') {
+            if (sunGodBoss.stateTimer >= 0.42) {
+                sunGodBoss.state = 'IDLE';
+                sunGodBoss.pose = 'IDLE';
+                sunGodBoss.attackCooldown = isEnraged ? 0.65 : 0.90;
+            }
+        }
+        // --- 3. ПОЛЕ ЖАРЫ (scorching aura around boss -> 5 damage per touch) ---
+        else if (sunGodBoss.state === 'HEAT_FIELD_CHARGE') {
+            sunGodBoss.facing = (player.x < sunGodBoss.x) ? -1 : 1;
+            // Glide slightly closer so the field threatens melee/mid-range space
+            if (Math.abs(player.x - sunGodBoss.x) > 175) {
+                sunGodBoss.x = Math.max(sunGodBoss.arenaLeft + 95, Math.min(sunGodBoss.arenaRight - 95, sunGodBoss.x + sunGodBoss.facing * 3.4));
+            }
+            sunGodBoss.fieldWarnProgress = Math.min(1, sunGodBoss.stateTimer / 0.55);
+            if (sunGodBoss.stateTimer >= 0.55) {
+                sunGodBoss.state = 'HEAT_FIELD_ACTIVE';
+                sunGodBoss.stateTimer = 0;
+                sunGodBoss.fieldActive = true;
+                playSound('heatFieldPulse');
+                screenShake = 5;
+                vfx()?.explosion({ x: sunGodBoss.x, y: (sunGodBoss.y + sunGodBoss.hoverOffset) - 48, preset: 'solar', scale: 1.05 });
+            }
+        } else if (sunGodBoss.state === 'HEAT_FIELD_ACTIVE') {
+            sunGodBoss.hoverOffset = -8;
+            const centerX = sunGodBoss.x;
+            const centerY = (sunGodBoss.y + sunGodBoss.hoverOffset) - 48;
+            const pMidY = player.y - player.height * 0.5;
+            const distToField = Math.hypot(player.x - centerX, pMidY - centerY);
+
+            if (distToField < sunGodBoss.fieldRadius && player.damageCooldown <= 0) {
+                // EXACT 5 DAMAGE per touch!
+                playerTakeDamage(5, 'sunHeatField');
+                player.damageCooldown = 0.42; // Crisp per-touch cooldown so repeated touches deal 5 each
+                const pushDir = (player.x <= sunGodBoss.x) ? -1 : 1;
+                player.vx = pushDir * 9.5;
+                player.vy = -4.2;
+                player.grounded = false;
+                spawnSunGodPopup(player.x, player.y - 88, '-5 🔆 ПОЛЕ ЖАРЫ', '#fbbf24', false);
+            }
+
+            if (sunGodBoss.stateTimer >= 2.0) {
+                sunGodBoss.fieldActive = false;
+                sunGodBoss.fieldWarnProgress = 0;
+                sunGodBoss.hoverOffset = 0;
+                sunGodBoss.state = 'IDLE';
+                sunGodBoss.pose = 'IDLE';
+                sunGodBoss.attackCooldown = isEnraged ? 0.62 : 0.85;
+            }
+        }
+        // --- 4. УДАР ГОРЯЩЕЙ ЗВЕЗДЫ (charged fist slam + thermal spikes -> jump! 25 spike / 50 fist+spike) ---
+        else if (sunGodBoss.state === 'STAR_STRIKE_CHARGE') {
+            sunGodBoss.facing = (player.x < sunGodBoss.x) ? -1 : 1;
+            sunGodBoss.hoverOffset = -12 * Math.min(1, sunGodBoss.stateTimer / 0.68);
+            if (Math.abs(player.x - sunGodBoss.x) > 150 && sunGodBoss.stateTimer < 0.42) {
+                sunGodBoss.x = Math.max(sunGodBoss.arenaLeft + 95, Math.min(sunGodBoss.arenaRight - 95, sunGodBoss.x + sunGodBoss.facing * 4.2));
+            }
+            const chargeDur = 0.70;
+            sunGodBoss.starChargeProgress = Math.min(1, sunGodBoss.stateTimer / chargeDur);
+
+            if (sunGodBoss.stateTimer >= chargeDur) {
+                sunGodBoss.state = 'STAR_STRIKE_SLAM';
+                sunGodBoss.stateTimer = 0;
+                sunGodBoss.pose = 'STAR_SLAM';
+                sunGodBoss.hoverOffset = 0;
+                sunGodBoss.starChargeProgress = 0;
+
+                playSound('starStrikeSlam');
+                screenShake = 14;
+
+                const fistX = sunGodBoss.x + sunGodBoss.facing * 28;
+                vfx()?.explosion({ x: fistX, y: groundY - 12, preset: 'solar', scale: 1.45 });
+                // Check direct fist + thermal spike hit (EXACT 50 DAMAGE if player didn't jump!)
+                if (Math.abs(player.x - fistX) < 82 && player.y > groundY - 80 && player.damageCooldown <= 0) {
+                    sunGodBoss.starStrikeHitPlayer = true;
+                    playerTakeDamage(50, 'sunStarFist');
+                    spawnSunGodPopup(player.x, player.y - 94, '-50 💥 КУЛАК + ШИП!', '#ef4444', true);
+                }
+
+                // Spawn erupting thermal spikes outward across the Pantheon floor (avoidable by jumping!)
+                const spacing = 68;
+                for (let step = 1; step <= 15; step++) {
+                    const rightX = fistX + step * spacing;
+                    const leftX = fistX - step * spacing;
+                    if (rightX <= sunGodBoss.arenaRight - 24) {
+                        sunGodBoss.thermalSpikes.push({
+                            x: rightX,
+                            w: 34,
+                            maxH: 58,
+                            curH: 0,
+                            delay: (step - 1) * 0.05,
+                            timer: 0
+                        });
+                    }
+                    if (leftX >= sunGodBoss.arenaLeft + 24) {
+                        sunGodBoss.thermalSpikes.push({
+                            x: leftX,
+                            w: 34,
+                            maxH: 58,
+                            curH: 0,
+                            delay: (step - 1) * 0.05,
+                            timer: 0
+                        });
+                    }
+                }
+            }
+        } else if (sunGodBoss.state === 'STAR_STRIKE_SLAM') {
+            if (sunGodBoss.stateTimer >= 0.72) {
+                sunGodBoss.state = 'IDLE';
+                sunGodBoss.pose = 'IDLE';
+                sunGodBoss.attackCooldown = isEnraged ? 0.68 : 0.95;
+            }
+        }
+    }
+
+    // --- DRAW GRAND CELESTIAL PANTHEON ARENA (LEVEL 120) ---
+    function drawPantheonBack(scale) {
+        if (currentLevelIndex !== 120 || !currentLevelData || !currentLevelData.pantheonArena) return;
+        const pan = currentLevelData.pantheonArena;
+        const px = (pan.x - cameraX) * scale;
+        const py = (pan.roofY - cameraY) * scale;
+        const pw = pan.w * scale;
+        const ph = (pan.floorY - pan.roofY) * scale;
+        const floorDrawY = (pan.floorY - cameraY) * scale;
+
+        if (px + pw < -220 * scale || px > canvas.width + 220 * scale) return;
+
+        ctx.save();
+        const t = Date.now() * 0.002;
+
+        // 1. Celestial sunlit marble sanctuary backdrop
+        const backGrad = ctx.createLinearGradient(px, py, px, floorDrawY);
+        backGrad.addColorStop(0, 'rgba(254, 249, 195, 0.94)');
+        backGrad.addColorStop(0.45, 'rgba(255, 251, 235, 0.92)');
+        backGrad.addColorStop(1, 'rgba(241, 245, 249, 0.96)');
+        ctx.fillStyle = backGrad;
+        ctx.fillRect(px, py, pw, ph);
+
+        // Diagonal golden sunlight shafts streaming from the Pantheon oculus
+        for (let r = 0; r < 5; r++) {
+            const rx = px + pw * (0.16 + r * 0.17);
+            const rayGrad = ctx.createLinearGradient(rx, py, rx + 70 * scale, floorDrawY);
+            rayGrad.addColorStop(0, 'rgba(253, 224, 71, 0.30)');
+            rayGrad.addColorStop(1, 'rgba(253, 224, 71, 0.02)');
+            ctx.fillStyle = rayGrad;
+            ctx.beginPath();
+            ctx.moveTo(rx - 28 * scale, py);
+            ctx.lineTo(rx + 28 * scale, py);
+            ctx.lineTo(rx + 95 * scale, floorDrawY);
+            ctx.lineTo(rx + 15 * scale, floorDrawY);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 2. Fluted Classical Marble Columns with Corinthian Gold Capitals
+        const colCount = 9;
+        for (let i = 0; i < colCount; i++) {
+            const cx = px + (i / (colCount - 1)) * (pw - 52 * scale) + 26 * scale;
+            const colW = 30 * scale;
+
+            // Column shaft
+            const colGrad = ctx.createLinearGradient(cx - colW * 0.5, py, cx + colW * 0.5, py);
+            colGrad.addColorStop(0, '#cbd5e1');
+            colGrad.addColorStop(0.35, '#ffffff');
+            colGrad.addColorStop(0.75, '#f8fafc');
+            colGrad.addColorStop(1, '#94a3b8');
+            ctx.fillStyle = colGrad;
+            ctx.fillRect(cx - colW * 0.5, py + 24 * scale, colW, ph - 38 * scale);
+
+            // Vertical flutes
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 1.2 * scale;
+            for (let f = -1; f <= 1; f++) {
+                ctx.beginPath();
+                ctx.moveTo(cx + f * 7 * scale, py + 28 * scale);
+                ctx.lineTo(cx + f * 7 * scale, floorDrawY - 16 * scale);
+                ctx.stroke();
+            }
+
+            // Golden capital & base plinth
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.5 * scale;
+            ctx.fillRect(cx - colW * 0.68, py + 12 * scale, colW * 1.36, 13 * scale);
+            ctx.strokeRect(cx - colW * 0.68, py + 12 * scale, colW * 1.36, 13 * scale);
+
+            ctx.fillRect(cx - colW * 0.72, floorDrawY - 14 * scale, colW * 1.44, 14 * scale);
+            ctx.strokeRect(cx - colW * 0.72, floorDrawY - 14 * scale, colW * 1.44, 14 * scale);
+        }
+
+        // 3. Monumental Classical Triangular Pediment & Golden Dome Crown
+        const architraveH = 26 * scale;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.5 * scale;
+        ctx.fillRect(px - 18 * scale, py - architraveH + 12 * scale, pw + 36 * scale, architraveH);
+        ctx.strokeRect(px - 18 * scale, py - architraveH + 12 * scale, pw + 36 * scale, architraveH);
+
+        // Triangular Pediment
+        const pedPeakY = py - 98 * scale;
+        const pedGrad = ctx.createLinearGradient(px, pedPeakY, px, py);
+        pedGrad.addColorStop(0, '#fef9c3');
+        pedGrad.addColorStop(1, '#fde68a');
+        ctx.fillStyle = pedGrad;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(px - 32 * scale, py - architraveH + 12 * scale);
+        ctx.lineTo(px + pw * 0.5, pedPeakY);
+        ctx.lineTo(px + pw + 32 * scale, py - architraveH + 12 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Blazing Solar Emblem at the center of the Pantheon Pediment
+        const sunEmbX = px + pw * 0.5;
+        const sunEmbY = py - 46 * scale;
+        ctx.fillStyle = '#f59e0b';
+        for (let r = 0; r < 12; r++) {
+            const ang = (r / 12) * Math.PI * 2 + t * 0.25;
+            ctx.beginPath();
+            ctx.moveTo(sunEmbX + Math.cos(ang - 0.12) * 14 * scale, sunEmbY + Math.sin(ang - 0.12) * 14 * scale);
+            ctx.lineTo(sunEmbX + Math.cos(ang) * 28 * scale, sunEmbY + Math.sin(ang) * 28 * scale);
+            ctx.lineTo(sunEmbX + Math.cos(ang + 0.12) * 14 * scale, sunEmbY + Math.sin(ang + 0.12) * 14 * scale);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.arc(sunEmbX, sunEmbY, 14 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 4. Sacred Sun Altar behind the Boss
+        const altarX = (pan.bossStartX + 75 - cameraX) * scale;
+        ctx.fillStyle = '#fffbeb';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2 * scale;
+        ctx.fillRect(altarX - 48 * scale, floorDrawY - 46 * scale, 96 * scale, 46 * scale);
+        ctx.strokeRect(altarX - 48 * scale, floorDrawY - 46 * scale, 96 * scale, 46 * scale);
+        // Eternal solar brazier flame
+        const flameGrad = ctx.createRadialGradient(altarX, floorDrawY - 64 * scale, 4 * scale, altarX, floorDrawY - 64 * scale, 34 * scale);
+        flameGrad.addColorStop(0, '#ffffff');
+        flameGrad.addColorStop(0.45, '#fde047');
+        flameGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = flameGrad;
+        ctx.beginPath();
+        ctx.arc(altarX, floorDrawY - 64 * scale, (26 + Math.sin(t * 3) * 4) * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. Celestial Mirror Pedestal near Pantheon entrance
+        const pedX = (pan.mirrorPedestalX - cameraX) * scale;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8 * scale;
+        ctx.fillRect(pedX - 18 * scale, floorDrawY - 34 * scale, 36 * scale, 34 * scale);
+        ctx.strokeRect(pedX - 18 * scale, floorDrawY - 34 * scale, 36 * scale, 34 * scale);
+
+        if (!pan.mirrorTaken) {
+            const hoverY = floorDrawY - 62 * scale + Math.sin(t * 2.5) * 5 * scale;
+            const mGlow = ctx.createRadialGradient(pedX, hoverY, 2 * scale, pedX, hoverY, 28 * scale);
+            mGlow.addColorStop(0, 'rgba(186, 230, 253, 0.95)');
+            mGlow.addColorStop(0.55, 'rgba(253, 224, 71, 0.5)');
+            mGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = mGlow;
+            ctx.beginPath();
+            ctx.arc(pedX, hoverY, 28 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#bae6fd';
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3 * scale;
+            ctx.beginPath();
+            ctx.ellipse(pedX, hoverY, 10 * scale, 18 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Golden marble floor trim
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(px, floorDrawY - 4 * scale, pw, 5 * scale);
+
+        ctx.restore();
+    }
+
+    // --- DRAW SUN GOD BOSS (БОГ СОЛНЦА: RADIANT SOLAR DEITY STICKMAN) ---
+    function drawSunGodBoss(scale) {
+        if (currentLevelIndex !== 120 || !currentLevelData || !currentLevelData.pantheonArena) return;
+        const bx = (sunGodBoss.x - cameraX) * scale;
+        const by = (sunGodBoss.y + sunGodBoss.hoverOffset - cameraY) * scale;
+        if (bx < -220 * scale || bx > canvas.width + 220 * scale) return;
+
+        const bs = scale * 1.36; // Majestic taller solar deity!
+        const facing = sunGodBoss.facing || -1;
+        const isFlashing = sunGodBoss.hitFlashTimer > 0 && Math.floor(Date.now() / 45) % 2 === 0;
+        const t = Date.now() * 0.004;
+        const sgRm = MOTION.rmScale();
+        const isPhase2 = sunGodBoss.health <= 60;
+
+        ctx.save();
+        ctx.translate(bx, by);
+
+        // Ground solar shadow
+        const shadowY = (-sunGodBoss.hoverOffset) * scale;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, shadowY, 30 * bs, 7 * bs, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const kneelDrop = sunGodBoss.isFallen ? (sunGodDefeatCutscene.kneelProgress || 1) * 20 * bs : 0;
+        const poseTilt = sunGodBoss.pose === 'ORB_CHARGE'
+            ? -facing * 0.06 * sgRm
+            : (sunGodBoss.pose === 'STAR_SLAM' ? facing * 0.08 * sgRm : 0);
+        ctx.translate(0, kneelDrop);
+        if (poseTilt !== 0) ctx.rotate(poseTilt);
+        if (sunGodBoss.pose === 'STAR_SLAM') {
+            ctx.scale(1.06, 0.94);
+        }
+
+        // Radiant divine aura behind the Sun God
+        const auraR = (isPhase2 ? 78 : 62) * bs;
+        const auraGrad = ctx.createRadialGradient(0, -48 * bs, 6 * bs, 0, -48 * bs, auraR);
+        auraGrad.addColorStop(0, sunGodBoss.isFallen ? 'rgba(254, 240, 138, 0.35)' : 'rgba(254, 249, 195, 0.68)');
+        auraGrad.addColorStop(0.55, sunGodBoss.isFallen ? 'rgba(245, 158, 11, 0.14)' : 'rgba(251, 191, 36, 0.32)');
+        auraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(0, -48 * bs, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Multi-Layered Billowing Sunlit Chlamys / Solar Cape with Golden Trim
+        const capeWave = Math.sin(t * 1.8) * 7 * sgRm * bs;
+        const capeWave2 = Math.cos(t * 2.2) * 5 * sgRm * bs;
+        const capeGrad = ctx.createLinearGradient(0, -64 * bs, -facing * 42 * bs, -4 * bs);
+        capeGrad.addColorStop(0, isFlashing ? '#ffffff' : '#fef08a');
+        capeGrad.addColorStop(0.55, isFlashing ? '#ffffff' : '#f59e0b');
+        capeGrad.addColorStop(1, isFlashing ? '#ffffff' : '#ea580c');
+        ctx.fillStyle = capeGrad;
+        ctx.beginPath();
+        ctx.moveTo(-facing * 6 * bs, -62 * bs);
+        ctx.quadraticCurveTo(-facing * 36 * bs + capeWave, -36 * bs, -facing * 44 * bs + capeWave, -4 * bs);
+        ctx.quadraticCurveTo(-facing * 26 * bs + capeWave2, -11 * bs, -facing * 10 * bs, -10 * bs);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5 * bs;
+        ctx.stroke();
+
+        // Dual Counter-Rotating Celestial Mandala Halo + 6 Orbiting Solar Spheres
+        const headY = -72 * bs;
+        ctx.save();
+        ctx.translate(0, headY);
+        ctx.save();
+        ctx.rotate(-t * (isPhase2 ? 0.65 : 0.3) * sgRm);
+        ctx.strokeStyle = isFlashing ? '#ffffff' : 'rgba(254, 240, 138, 0.72)';
+        ctx.lineWidth = 1.6 * bs;
+        ctx.setLineDash([5 * bs, 6 * bs]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 32 * bs, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let orb = 0; orb < 6; orb++) {
+            const oa = (orb / 6) * Math.PI * 2;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(Math.cos(oa) * 32 * bs, Math.sin(oa) * 32 * bs, (isPhase2 ? 2.8 : 2.1) * bs, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.rotate(t * (isPhase2 ? 0.9 : 0.45) * sgRm);
+        ctx.strokeStyle = isFlashing ? '#ffffff' : '#fde047';
+        ctx.lineWidth = 2.2 * bs;
+        ctx.beginPath();
+        ctx.arc(0, 0, 19 * bs, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let r = 0; r < 12; r++) {
+            const ang = (r / 12) * Math.PI * 2;
+            const len = (r % 2 === 0 ? 29 : 23) * bs;
+            ctx.fillStyle = isFlashing ? '#ffffff' : (r % 2 === 0 ? '#fde047' : '#f59e0b');
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang - 0.1) * 18 * bs, Math.sin(ang - 0.1) * 18 * bs);
+            ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+            ctx.lineTo(Math.cos(ang + 0.1) * 18 * bs, Math.sin(ang + 0.1) * 18 * bs);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Articulated Golden-White Stickman Limbs & Armor
+        const bodyStroke = isFlashing ? '#ffffff' : '#fef9c3';
+        const goldArmor = isFlashing ? '#ffffff' : '#f59e0b';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Legs
+        ctx.strokeStyle = bodyStroke;
+        ctx.lineWidth = 5.2 * bs;
+        if (sunGodBoss.isFallen) {
+            ctx.beginPath();
+            ctx.moveTo(0, -30 * bs);
+            ctx.lineTo(facing * 12 * bs, -14 * bs);
+            ctx.lineTo(facing * 10 * bs, -12 * bs);
+            ctx.moveTo(0, -30 * bs);
+            ctx.lineTo(-facing * 14 * bs, -12 * bs);
+            ctx.stroke();
+        } else {
+            const stride = sunGodBoss.pose === 'GLIDE' ? Math.sin(t * 3) * 8 * bs : 5 * bs;
+            ctx.beginPath();
+            ctx.moveTo(0, -30 * bs);
+            ctx.lineTo(-stride, 0);
+            ctx.moveTo(0, -30 * bs);
+            ctx.lineTo(stride + facing * 4 * bs, -2 * bs);
+            ctx.stroke();
+
+            // Golden Greaves
+            ctx.strokeStyle = goldArmor;
+            ctx.lineWidth = 6.2 * bs;
+            ctx.beginPath();
+            ctx.moveTo(-stride * 0.55, -14 * bs);
+            ctx.lineTo(-stride, 0);
+            ctx.moveTo((stride + facing * 4 * bs) * 0.55, -15 * bs);
+            ctx.lineTo(stride + facing * 4 * bs, -2 * bs);
+            ctx.stroke();
+        }
+
+        // Torso & Solar Cuirass
+        ctx.strokeStyle = bodyStroke;
+        ctx.lineWidth = 6 * bs;
+        ctx.beginPath();
+        ctx.moveTo(0, -30 * bs);
+        ctx.lineTo(0, -61 * bs);
+        ctx.stroke();
+
+        ctx.fillStyle = goldArmor;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6 * bs;
+        ctx.beginPath();
+        ctx.moveTo(-11 * bs, -60 * bs);
+        ctx.lineTo(11 * bs, -60 * bs);
+        ctx.lineTo(8 * bs, -34 * bs);
+        ctx.lineTo(-8 * bs, -34 * bs);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing miniature sun core on chest
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -49 * bs, 4.2 * bs, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Arms according to attack pose
+        ctx.strokeStyle = bodyStroke;
+        ctx.lineWidth = 4.8 * bs;
+        let handX = facing * 22 * bs;
+        let handY = -48 * bs;
+
+        if (sunGodBoss.pose === 'RAYS_CAST') {
+            handX = facing * 24 * bs;
+            handY = -66 * bs;
+            ctx.beginPath();
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(facing * 14 * bs, -68 * bs);
+            ctx.lineTo(handX, handY);
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(-facing * 14 * bs, -72 * bs);
+            ctx.stroke();
+            // Twin glowing golden focal rings around outstretched hands
+            ctx.save();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 2 * bs;
+            [ [handX, handY], [-facing * 14 * bs, -72 * bs] ].forEach(([rx, ry]) => {
+                ctx.beginPath();
+                ctx.arc(rx, ry, (7 + Math.sin(t * 4) * 2 * sgRm) * bs, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.restore();
+        } else if (sunGodBoss.pose === 'ORB_CHARGE' || sunGodBoss.pose === 'ORB_THROW') {
+            handX = facing * 26 * bs;
+            handY = -48 * bs;
+            ctx.beginPath();
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(facing * 15 * bs, -53 * bs);
+            ctx.lineTo(handX, handY);
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(facing * 15 * bs, -43 * bs);
+            ctx.lineTo(handX, handY);
+            ctx.stroke();
+
+            // Charging mini-sun sphere between hands + converging rings!
+            if (sunGodBoss.orbChargeProgress > 0) {
+                const cr = (6 + sunGodBoss.orbChargeProgress * 16) * scale;
+                const cg = ctx.createRadialGradient(handX, handY, 2 * scale, handX, handY, cr * 1.5);
+                cg.addColorStop(0, '#ffffff');
+                cg.addColorStop(0.45, '#fde047');
+                cg.addColorStop(0.8, '#f97316');
+                cg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                ctx.fillStyle = cg;
+                ctx.beginPath();
+                ctx.arc(handX, handY, cr * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(254, 240, 138, 0.72)';
+                ctx.lineWidth = 1.6 * bs;
+                ctx.beginPath();
+                ctx.arc(handX, handY, cr * (1.7 - (sunGodBoss.orbChargeProgress % 1) * 0.6), t * 3, t * 3 + Math.PI * 1.3);
+                ctx.stroke();
+                ctx.restore();
+            }
+        } else if (sunGodBoss.pose === 'STAR_CHARGE') {
+            handX = facing * 12 * bs;
+            handY = -88 * bs;
+            ctx.beginPath();
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(facing * 8 * bs, -74 * bs);
+            ctx.lineTo(handX, handY);
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(-facing * 14 * bs, -44 * bs);
+            ctx.stroke();
+
+            // Blazing burning-star fist charge + orbiting flame arcs!
+            const starR = (10 + sunGodBoss.starChargeProgress * 16) * scale;
+            const sg = ctx.createRadialGradient(handX, handY, 2 * scale, handX, handY, starR * 1.6);
+            sg.addColorStop(0, '#ffffff');
+            sg.addColorStop(0.45, '#fef08a');
+            sg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.arc(handX, handY, starR * 1.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.strokeStyle = '#fb923c';
+            ctx.lineWidth = 2 * bs;
+            ctx.beginPath();
+            ctx.arc(handX, handY, starR * 1.3, t * 4.5, t * 4.5 + Math.PI * 1.2);
+            ctx.stroke();
+            ctx.restore();
+        } else if (sunGodBoss.pose === 'STAR_SLAM') {
+            handX = facing * 20 * bs;
+            handY = -4 * bs;
+            ctx.beginPath();
+            ctx.moveTo(0, -55 * bs);
+            ctx.lineTo(facing * 16 * bs, -26 * bs);
+            ctx.lineTo(handX, handY);
+            ctx.moveTo(0, -55 * bs);
+            ctx.lineTo(-facing * 16 * bs, -42 * bs);
+            ctx.stroke();
+
+            // Radiant golden shockwave ring beneath slammed fist
+            ctx.save();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 2.6 * bs;
+            ctx.beginPath();
+            ctx.ellipse(handX, 0, 26 * bs, 7 * bs, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(facing * 16 * bs, -44 * bs);
+            ctx.lineTo(facing * 22 * bs, -48 * bs);
+            ctx.moveTo(0, -57 * bs);
+            ctx.lineTo(-facing * 15 * bs, -42 * bs);
+            ctx.stroke();
+        }
+
+        // Head & Solar Crown
+        ctx.fillStyle = isFlashing ? '#ffffff' : '#fef9c3';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.4 * bs;
+        ctx.beginPath();
+        ctx.arc(0, headY, 11.5 * bs, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Solar Eyes
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.arc(facing * 4.2 * bs, headY - 1 * bs, 2.3 * bs, 0, Math.PI * 2);
+        ctx.arc(facing * 8.2 * bs, headY - 1 * bs, 2.0 * bs, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5-Spire Golden Diadem Crown
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.1 * bs;
+        ctx.beginPath();
+        ctx.moveTo(-10 * bs, headY - 7 * bs);
+        ctx.lineTo(-8 * bs, headY - 17 * bs);
+        ctx.lineTo(-3 * bs, headY - 10 * bs);
+        ctx.lineTo(0, headY - 22 * bs);
+        ctx.lineTo(3 * bs, headY - 10 * bs);
+        ctx.lineTo(8 * bs, headY - 17 * bs);
+        ctx.lineTo(10 * bs, headY - 7 * bs);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    // --- DRAW SUN GOD 4 ATTACKS VFX + PLAYER CELESTIAL MIRROR + HUD PROMPT ---
+    function drawSunGodCombatVfx(scale) {
+        if (currentLevelIndex !== 120) return;
+        const t = Date.now() * 0.005;
+        const groundY = currentLevelData.groundY || 540;
+        const floorDrawY = (groundY - cameraY) * scale;
+
+        ctx.save();
+
+        // 1. ЛУЧИ СОЛНЦА (1s warning laser + blazing upper beam)
+        if (sunGodBoss.state === 'SUN_RAYS_WARN' || sunGodBoss.beamActive) {
+            const leftX = (sunGodBoss.arenaLeft - cameraX) * scale;
+            const rightX = (sunGodBoss.arenaRight - cameraX) * scale;
+            const topY = (sunGodBoss.beamTop - cameraY) * scale;
+            const botY = (sunGodBoss.beamBottom - cameraY) * scale;
+            const beamH = botY - topY;
+            const midY = (topY + botY) * 0.5;
+
+            if (sunGodBoss.state === 'SUN_RAYS_WARN') {
+                const prog = sunGodBoss.beamWarnProgress;
+                ctx.fillStyle = `rgba(251, 191, 36, ${0.12 + prog * 0.22})`;
+                ctx.fillRect(leftX, topY, rightX - leftX, beamH);
+
+                ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 + Math.sin(t * 6) * 0.3})`;
+                ctx.lineWidth = 2.2 * scale;
+                ctx.setLineDash([12 * scale, 8 * scale]);
+                ctx.beginPath();
+                ctx.moveTo(leftX, topY);
+                ctx.lineTo(rightX, topY);
+                ctx.moveTo(leftX, botY);
+                ctx.lineTo(rightX, botY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Warning label centered on screen inside the beam zone
+                const labelX = Math.max(leftX + 180 * scale, Math.min(rightX - 180 * scale, canvas.width * 0.5));
+                ctx.font = `800 ${Math.round(14 * scale)}px Outfit, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fef08a';
+                ctx.shadowColor = 'rgba(0,0,0,0.85)';
+                ctx.shadowBlur = 6 * scale;
+                const remSec = Math.max(0, 1.0 - sunGodBoss.stateTimer).toFixed(1);
+                ctx.fillText(`⚠️ ЛУЧИ СОЛНЦА (${remSec}с) — ПРИГНИТЕСЬ [CTRL / C / S]!`, labelX, topY - 8 * scale);
+                ctx.shadowBlur = 0;
+            } else if (sunGodBoss.beamActive) {
+                const beamGrad = ctx.createLinearGradient(0, topY, 0, botY);
+                beamGrad.addColorStop(0, 'rgba(249, 115, 22, 0.85)');
+                beamGrad.addColorStop(0.25, '#fde047');
+                beamGrad.addColorStop(0.5, '#ffffff');
+                beamGrad.addColorStop(0.75, '#fde047');
+                beamGrad.addColorStop(1, 'rgba(249, 115, 22, 0.85)');
+                ctx.fillStyle = beamGrad;
+                ctx.shadowColor = '#f59e0b';
+                ctx.shadowBlur = 24 * scale;
+                ctx.fillRect(leftX, topY, rightX - leftX, beamH);
+                ctx.shadowBlur = 0;
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4 * scale;
+                ctx.beginPath();
+                ctx.moveTo(leftX, midY);
+                ctx.lineTo(rightX, midY);
+                ctx.stroke();
+            }
+        }
+
+        // 2. ПОЛЕ ЖАРЫ (Warning ring & active scorching solar barrier around Boss)
+        if (sunGodBoss.state === 'HEAT_FIELD_CHARGE' || sunGodBoss.fieldActive) {
+            const cx = (sunGodBoss.x - cameraX) * scale;
+            const cy = ((sunGodBoss.y + sunGodBoss.hoverOffset - 48) - cameraY) * scale;
+            const r = sunGodBoss.fieldRadius * scale;
+
+            if (sunGodBoss.state === 'HEAT_FIELD_CHARGE') {
+                ctx.strokeStyle = `rgba(251, 191, 36, ${0.45 + sunGodBoss.fieldWarnProgress * 0.5})`;
+                ctx.lineWidth = 3 * scale;
+                ctx.setLineDash([10 * scale, 7 * scale]);
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * (0.45 + sunGodBoss.fieldWarnProgress * 0.55), 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (sunGodBoss.fieldActive) {
+                const fg = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
+                fg.addColorStop(0, 'rgba(254, 240, 138, 0.18)');
+                fg.addColorStop(0.65, 'rgba(251, 146, 60, 0.36)');
+                fg.addColorStop(0.92, 'rgba(239, 68, 68, 0.62)');
+                fg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 3 * scale;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r * (0.96 + Math.sin(t * 5) * 0.03), 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // 3. УДАР ГОРЯЩЕЙ ЗВЕЗДЫ — Floor Warning & Erupting Thermal Spikes (Тепловые шипы)
+        if (sunGodBoss.state === 'STAR_STRIKE_CHARGE') {
+            const leftX = (sunGodBoss.arenaLeft - cameraX) * scale;
+            const rightX = (sunGodBoss.arenaRight - cameraX) * scale;
+            ctx.fillStyle = `rgba(249, 115, 22, ${0.15 + sunGodBoss.starChargeProgress * 0.35})`;
+            ctx.fillRect(leftX, floorDrawY - 8 * scale, rightX - leftX, 8 * scale);
+        }
+
+        for (const sp of sunGodBoss.thermalSpikes) {
+            const sx = (sp.x - cameraX) * scale;
+            if (sp.delay > 0) {
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+                ctx.fillRect(sx - 10 * scale, floorDrawY - 4 * scale, 20 * scale, 4 * scale);
+                continue;
+            }
+            if (sp.curH <= 1) continue;
+            const sh = sp.curH * scale;
+            const sw = sp.w * scale;
+
+            const spGrad = ctx.createLinearGradient(sx, floorDrawY - sh, sx, floorDrawY);
+            spGrad.addColorStop(0, '#ffffff');
+            spGrad.addColorStop(0.35, '#fde047');
+            spGrad.addColorStop(0.75, '#f97316');
+            spGrad.addColorStop(1, '#b91c1c');
+
+            ctx.fillStyle = spGrad;
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.6 * scale;
+            ctx.beginPath();
+            ctx.moveTo(sx - sw * 0.45, floorDrawY);
+            ctx.lineTo(sx, floorDrawY - sh);
+            ctx.lineTo(sx + sw * 0.45, floorDrawY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 4. СГУСТКИ ТЕПЛА (Mini-Sun Orbs — Golden-Orange incoming, Cyan-Gold when reflected!)
+        for (const orb of sunGodBoss.heatOrbs) {
+            const ox = (orb.x - cameraX) * scale;
+            const oy = (orb.y - cameraY) * scale;
+            const or = orb.r * scale;
+
+            const og = ctx.createRadialGradient(ox, oy, or * 0.15, ox, oy, or * 1.55);
+            if (orb.reflected) {
+                og.addColorStop(0, '#ffffff');
+                og.addColorStop(0.45, '#67e8f9');
+                og.addColorStop(0.8, '#fde047');
+                og.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            } else {
+                og.addColorStop(0, '#ffffff');
+                og.addColorStop(0.4, '#fef08a');
+                og.addColorStop(0.75, '#f97316');
+                og.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            }
+            ctx.fillStyle = og;
+            ctx.beginPath();
+            ctx.arc(ox, oy, or * 1.55, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rotating solar flare prongs around the mini-sun
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(t * (orb.reflected ? -2.4 : 1.8));
+            ctx.strokeStyle = orb.reflected ? '#bae6fd' : '#fde047';
+            ctx.lineWidth = 2 * scale;
+            for (let k = 0; k < 8; k++) {
+                const a = (k / 8) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * or * 0.85, Math.sin(a) * or * 0.85);
+                ctx.lineTo(Math.cos(a) * or * 1.32, Math.sin(a) * or * 1.32);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 5. PLAYER CELESTIAL MIRROR (Held passively at side, or gleaming reflective shield in front when active!)
+        if (playerMirror.equipped && player.state !== 'DEFEAT') {
+            const px = (player.x - cameraX) * scale;
+            const py = (player.y - cameraY) * scale;
+            const dir = playerMirror.activeTimer > 0 ? (playerMirror.dir || player.facing) : player.facing;
+
+            if (playerMirror.activeTimer > 0) {
+                const mx = px + dir * 28 * scale;
+                const my = py - (player.isCrouching ? 24 : 44) * scale;
+                const shieldH = 54 * scale;
+
+                // Prismatic reflection arc
+                const sg = ctx.createRadialGradient(mx, my, 4 * scale, mx, my, 42 * scale);
+                sg.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+                sg.addColorStop(0.5, 'rgba(125, 211, 252, 0.55)');
+                sg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.fillStyle = sg;
+                ctx.beginPath();
+                ctx.arc(mx, my, 42 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ornate golden-framed Celestial Mirror surface
+                const glassGrad = ctx.createLinearGradient(mx - 6 * scale, my - shieldH * 0.5, mx + 6 * scale, my + shieldH * 0.5);
+                glassGrad.addColorStop(0, '#ffffff');
+                glassGrad.addColorStop(0.5, '#bae6fd');
+                glassGrad.addColorStop(1, '#38bdf8');
+                ctx.fillStyle = glassGrad;
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 3.2 * scale;
+                ctx.beginPath();
+                ctx.ellipse(mx, my, 9 * scale, shieldH * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                // Compact golden mirror carried at stickman's side
+                const mx = px - dir * 11 * scale;
+                const my = py - (player.isCrouching ? 20 : 36) * scale;
+                ctx.fillStyle = '#bae6fd';
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2.2 * scale;
+                ctx.beginPath();
+                ctx.ellipse(mx, my, 5.5 * scale, 12 * scale, -dir * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        // 6. Cutscene solar ignition flash
+        if (sunGodIntroCutscene.active && sunGodIntroCutscene.solarFlash > 0) {
+            ctx.fillStyle = `rgba(254, 249, 195, ${sunGodIntroCutscene.solarFlash * 0.65})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 7. Bottom-center Mirror HUD Widget during the Sun God fight
+        if (sunGodBoss.active && !sunGodBoss.isFallen && currentState === STATES.PLAYING) {
+            const hudW = 285 * scale;
+            const hudH = 44 * scale;
+            const hudX = canvas.width * 0.5 - hudW * 0.5;
+            const hudY = canvas.height - 62 * scale;
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+            ctx.strokeStyle = playerMirror.activeTimer > 0
+                ? '#67e8f9'
+                : (playerMirror.cooldown > 0 ? 'rgba(148, 163, 184, 0.55)' : 'rgba(250, 204, 21, 0.85)');
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.roundRect(hudX, hudY, hudW, hudH, 12 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = `800 ${Math.round(13.5 * scale)}px Outfit, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (playerMirror.activeTimer > 0) {
+                ctx.fillStyle = '#67e8f9';
+                ctx.fillText('🪞 ЗЕРКАЛО АКТИВНО — ОТРАЖЕНИЕ!', canvas.width * 0.5, hudY + hudH * 0.5);
+            } else if (playerMirror.cooldown > 0) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillText(`🪞 Перезарядка зеркала (${playerMirror.cooldown.toFixed(1)}с)`, canvas.width * 0.5, hudY + hudH * 0.5);
+            } else {
+                ctx.fillStyle = '#fde047';
+                ctx.fillText('🪞 [ЛКМ / E] — Отразить Сгусток тепла (20 ур.)', canvas.width * 0.5, hudY + hudH * 0.5);
+            }
+        }
+
+        // 8. Floating Combat Popups
+        for (const ft of sunGodBoss.floatingTexts) {
+            const fx = (ft.x - cameraX) * scale;
+            const fy = (ft.y - cameraY) * scale;
+            const alpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.45)));
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = `${ft.big ? 900 : 800} ${Math.round((ft.big ? 19 : 14.5) * scale)}px Outfit, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = 6 * scale;
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, fx, fy);
+            ctx.restore();
+        }
+
+        ctx.restore();
     }
 
     // --- AMBIENT SNOW PARTICLES (BLIZZARD FLAKES) ---
@@ -34697,10 +37550,20 @@
         katanaSlashTimer: 0,
         katanaCooldown: 0,
         katanaCombo: 1,
+        scarfNodes: null,
+        blinkTimer: 3.4,
+        blinkDuration: 0,
         thirst: 100,
         animTime: 0,
         victoryTimer: 0,
         victoryLandY: null,
+        squashX: 1,
+        squashY: 1,
+        runStepTimer: 0,
+        setSquash(sx, sy) {
+            this.squashX = sx;
+            this.squashY = sy;
+        },
 
         reset() {
             this.x = currentLevelData.playerStartX || 180;
@@ -34752,6 +37615,9 @@
             this.katanaCooldown = 0;
             this.katanaCombo = 1;
             this.thirst = 100;
+            this.squashX = 1;
+            this.squashY = 1;
+            this.runStepTimer = 0;
             cameraX = 0;
             cameraY = 0;
 
@@ -34851,6 +37717,12 @@
     // Physics Engine & State Logic
     function updatePlayer() {
         player.animTime += 0.15;
+        // Spring-recover squash & stretch smoothly each frame
+        player.squashX += (1 - (player.squashX || 1)) * 0.22;
+        player.squashY += (1 - (player.squashY || 1)) * 0.22;
+        if (Math.abs(player.squashX - 1) < 0.004) player.squashX = 1;
+        if (Math.abs(player.squashY - 1) < 0.004) player.squashY = 1;
+        if (player.runStepTimer > 0) player.runStepTimer = Math.max(0, player.runStepTimer - 0.016);
         if (player.lastTurnikCooldown > 0) player.lastTurnikCooldown--;
         if (player.lastRopeCooldown > 0) player.lastRopeCooldown--;
         if (player.turnikBoostTimer > 0) player.turnikBoostTimer--;
@@ -34915,6 +37787,19 @@
                     return;
                 } else if (!samuraiBoss.active && samuraiBoss.introPlayed) {
                     startSamuraiFight();
+                }
+            }
+        }
+
+        // Check boss arena intro trigger on Level 120 (enters Celestial Pantheon after 60 sky objects!)
+        if (currentLevelIndex === 120 && currentLevelData && currentLevelData.pantheonArena && typeof sunGodBoss !== 'undefined' && !sunGodBoss.active && !sunGodBoss.isFallen && player.state !== 'DEFEAT') {
+            const pan = currentLevelData.pantheonArena;
+            if (player.x >= pan.triggerX) {
+                if (!sunGodBoss.introPlayed && (!sunGodIntroCutscene || !sunGodIntroCutscene.active)) {
+                    startSunGodIntroCutscene();
+                    return;
+                } else if (!sunGodBoss.active && sunGodBoss.introPlayed) {
+                    startSunGodFight();
                 }
             }
         }
@@ -35085,7 +37970,7 @@
                     generateLevelsGrid();
                     if (victorySubtext) {
                         if (currentLevelIndex === 119) {
-                            victorySubtext.textContent = 'НЕВЕРОЯТНО! Все 119 уровней пройдены! Вы достигли Преддверия Солнечного Трона на вершине Небесных островов!';
+                            victorySubtext.textContent = 'НЕВЕРОЯТНО! 119 уровень пройден! Впереди 120 уровень — Пантеон Бога Солнца!';
                         } else {
                             victorySubtext.textContent = `Невероятный полёт! Уровень ${currentLevelIndex} среди Небесных островов пройден!`;
                         }
@@ -35152,7 +38037,9 @@
                                         ? '<span class="btn-icon">💧</span> Пустынный колодец: Уровень 62'
                                         : (nextLevelNum === 100)
                                             ? '<span class="btn-icon">👹</span> К БОССУ: БАГРОВЫЙ САМУРАЙ (100)'
-                                            : '<span class="btn-icon">➡️</span> Следующий уровень';
+                                            : (nextLevelNum === 120)
+                                                ? '<span class="btn-icon">☀️</span> К БОССУ: БОГ СОЛНЦА (120)'
+                                                : '<span class="btn-icon">➡️</span> Следующий уровень';
                 } else {
                     btnNextLevel.classList.add('hidden');
                 }
@@ -35542,8 +38429,10 @@
                 player.vx = player.facing * 10.5;
                 player.isCrouching = true;
                 player.height = 38;
+                player.setSquash(1.14, 0.85);
                 playSound('climb');
                 spawnDust(player.x, player.y);
+                vfx()?.roll({ x: player.x, y: player.y, facing: player.facing, biome: getCurrentBiomeName(), burst: true });
                 keys.shiftPressedThisFrame = false;
             } else if (triggerDash && player.dashCooldown === 0 && player.state !== 'DASH') {
                 player.state = 'DASH';
@@ -35553,13 +38442,14 @@
                 if (keys.right) player.facing = 1;
                 player.vx = player.facing * 18;
                 player.vy = 0;
+                player.setSquash(1.20, 0.86);
                 playSound('airBoost');
                 spawnAirPushEffect(player.x, player.y, player.facing, 'horizontal');
                 keys.shiftPressedThisFrame = false;
             }
         }
 
-        let wantsCrouch = keys.crouch && player.grounded;
+        let wantsCrouch = (keys.crouch || (currentLevelIndex === 120 && keys.down && player.state !== 'LADDER')) && player.grounded;
         if (!wantsCrouch && player.isCrouching && isCeilingAbove(player.x, player.y)) {
             wantsCrouch = true; // force crouch while under box
         }
@@ -35583,6 +38473,9 @@
             player.isCrouching = false;
             player.vy = 0; // Maintain horizontal dash line
             player.vx = player.facing * 18;
+            if (player.dashTimer % 3 === 0) {
+                vfx()?.dashGhost({ x: player.x, y: player.y, facing: player.facing, color: 0x38bdf8 });
+            }
 
             if (Math.random() < 0.6) {
                 particles.push({
@@ -35609,6 +38502,7 @@
 
             if (player.grounded && Math.random() < 0.4) {
                 spawnDust(player.x, player.y);
+                vfx()?.roll({ x: player.x, y: player.y, facing: player.facing, biome: getCurrentBiomeName() });
             }
 
             if (player.rollTimer <= 0) {
@@ -35692,6 +38586,7 @@
                     player.lastTurnikId = null;
                     player.lastTurnikCooldown = 0;
                     playSound('grab');
+                    vfx()?.grab({ x: player.x, y: player.y - 55, kind: 'turnik' });
                     keys.jumpPressedThisFrame = false;
                     return;
                 }
@@ -35734,6 +38629,7 @@
                     player.y = gripY + 58;
 
                     playSound('grab');
+                    vfx()?.grab({ x: gripX, y: gripY, kind: 'rope' });
                     keys.jumpPressedThisFrame = false;
                     return;
                 }
@@ -35764,6 +38660,7 @@
                     player.grounded = false;
                     player.canDoubleJump = true;
                     playSound('grab');
+                    vfx()?.grab({ x: leftCorner.x, y: leftCorner.y, kind: 'ledge' });
                     keys.jumpPressedThisFrame = false;
                     return;
                 } else if (player.vx <= 0 && grabDistRightX < 32 && grabDistY < 48) {
@@ -35777,6 +38674,7 @@
                     player.grounded = false;
                     player.canDoubleJump = true;
                     playSound('grab');
+                    vfx()?.grab({ x: rightCorner.x, y: rightCorner.y, kind: 'ledge' });
                     keys.jumpPressedThisFrame = false;
                     return;
                 }
@@ -35806,6 +38704,11 @@
                 const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
 
                 if (minOverlap === overlapTop && player.vy >= 0) {
+                    if (player.vy > 3.5) {
+                        const sq = Math.min(0.20, player.vy * 0.011);
+                        player.setSquash(1 + sq, 1 - sq * 0.8);
+                        vfx()?.land({ x: nextX, y: bTop, impactVy: player.vy, biome: getCurrentBiomeName() });
+                    }
                     nextY = bTop;
                     player.vy = 0;
                     player.grounded = true;
@@ -36022,7 +38925,10 @@
                 }
             } else {
                 if (!player.grounded && player.vy > 4) {
+                    const sq = Math.min(0.22, player.vy * 0.012);
+                    player.setSquash(1 + sq, 1 - sq * 0.8);
                     spawnDust(nextX, currentLevelData.groundY);
+                    vfx()?.land({ x: nextX, y: currentLevelData.groundY, impactVy: player.vy, biome: getCurrentBiomeName() });
                 }
                 nextY = currentLevelData.groundY;
                 player.vy = 0;
@@ -36047,7 +38953,9 @@
                     player.canDoubleJump = true;
                     player.state = 'JUMP';
                     cloud.squishTimer = 0.36;
+                    player.setSquash(0.78, 1.24);
                     playSound('cloudBounce');
+                    vfx()?.cloudBounce({ x: nextX, y: cloudTop });
                     // Burst of fluffy sunlit cloud puffs!
                     for (let p = 0; p < 12; p++) {
                         particles.push({
@@ -36072,6 +38980,10 @@
         // Level 100: Keep player inside the Crimson Samurai Dojo Arena during the duel
         if (currentLevelIndex === 100 && typeof samuraiBoss !== 'undefined' && samuraiBoss.active && !samuraiBoss.isFallen) {
             player.x = Math.max(samuraiBoss.arenaLeft + 18, Math.min(samuraiBoss.arenaRight - 18, player.x));
+        }
+        // Level 120: Keep player inside the Celestial Pantheon Arena during the Sun God duel
+        if (currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && sunGodBoss.active && !sunGodBoss.isFallen) {
+            player.x = Math.max(sunGodBoss.arenaLeft + 18, Math.min(sunGodBoss.arenaRight - 18, player.x));
         }
 
         // Damage invulnerability timer
@@ -36185,12 +39097,15 @@
             if (player.grounded) {
                 player.vy = jumpForce;
                 player.grounded = false;
+                player.setSquash(0.84, 1.18);
                 playSound('jump');
                 spawnDust(player.x, player.y);
+                vfx()?.jump({ x: player.x, y: player.y, biome: getCurrentBiomeName() });
             } else if (player.canDoubleJump && (player.state === 'JUMP' || !player.grounded)) {
                 // Double Jump / Air Push ("Оттолкнуться от воздуха только вверх")
                 player.canDoubleJump = false;
                 player.vy = jumpForce;              // Pure vertical upward jump force
+                player.setSquash(0.86, 1.16);
                 playSound('airBoost');
                 spawnAirPushEffect(player.x, player.y, player.facing, 'vertical');
             }
@@ -36207,6 +39122,10 @@
             player.state = 'JUMP';
         } else if (Math.abs(player.vx) > 0.5) {
             player.state = 'RUN';
+            if (Math.abs(player.vx) > 2.8 && !player.isCrouching && player.runStepTimer <= 0) {
+                player.runStepTimer = 0.16;
+                vfx()?.runStep({ x: player.x, y: player.y, facing: player.facing, biome: getCurrentBiomeName() });
+            }
         } else {
             player.state = 'IDLE';
         }
@@ -36263,6 +39182,14 @@
                 cameraX += (targetCamX - cameraX) * 0.08;
                 const minCam = Math.max(0, samuraiBoss.dojoX - 25);
                 const maxCam = Math.max(minCam, samuraiBoss.dojoX + samuraiBoss.dojoW + 25 - screenW);
+                cameraX = Math.max(minCam, Math.min(maxCam, cameraX));
+            } else if (currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && (sunGodBoss.active || sunGodBoss.isFallen)) {
+                // Boss Sun God Pantheon camera: smoothly frame the player and Sun God inside the Pantheon!
+                const targetMidX = (player.x + sunGodBoss.x) * 0.5;
+                const targetCamX = targetMidX - screenW * 0.5;
+                cameraX += (targetCamX - cameraX) * 0.08;
+                const minCam = Math.max(0, sunGodBoss.pantheonX - 25);
+                const maxCam = Math.max(minCam, sunGodBoss.pantheonX + sunGodBoss.pantheonW + 25 - screenW);
                 cameraX = Math.max(minCam, Math.min(maxCam, cameraX));
             } else {
                 const targetCamX = player.x - screenW * 0.35;
@@ -36485,6 +39412,39 @@
                 ctx.fill();
                 ctx.restore();
 
+                // Traditional 5-Tier Japanese Pagoda Silhouette beside Mt. Fuji
+                const pagX = fujiX + 245 * scale;
+                const pagBaseY = 408 * scale;
+                ctx.save();
+                for (let tier = 0; tier < 5; tier++) {
+                    const tw = (52 - tier * 7.5) * scale;
+                    const ty = pagBaseY - tier * 20 * scale;
+                    ctx.fillStyle = 'rgba(49, 46, 129, 0.62)';
+                    ctx.fillRect(pagX - tw * 0.36, ty - 14 * scale, tw * 0.72, 14 * scale);
+                    // Curved pagoda eaves
+                    ctx.fillStyle = 'rgba(30, 27, 75, 0.78)';
+                    ctx.beginPath();
+                    ctx.moveTo(pagX - tw * 0.62, ty - 10 * scale);
+                    ctx.quadraticCurveTo(pagX, ty - 22 * scale, pagX + tw * 0.62, ty - 10 * scale);
+                    ctx.lineTo(pagX + tw * 0.46, ty - 15 * scale);
+                    ctx.lineTo(pagX - tw * 0.46, ty - 15 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Warm lantern window glow
+                    if (tier < 3) {
+                        ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+                        ctx.fillRect(pagX - 3 * scale, ty - 10 * scale, 6 * scale, 6 * scale);
+                    }
+                }
+                // Pagoda finial spire (Sorin)
+                ctx.strokeStyle = 'rgba(30, 27, 75, 0.78)';
+                ctx.lineWidth = 2.4 * scale;
+                ctx.beginPath();
+                ctx.moveTo(pagX, pagBaseY - 98 * scale);
+                ctx.lineTo(pagX, pagBaseY - 118 * scale);
+                ctx.stroke();
+                ctx.restore();
+
                 // Distant Rolling Cherry-Blossom Hills (Parallax 2)
                 ctx.save();
                 ctx.fillStyle = 'rgba(131, 24, 67, 0.28)';
@@ -36500,25 +39460,57 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Parallax Background Blossoming Sakura Trees Everywhere along the Horizon
+                // Parallax Background Blossoming Sakura Trees with Gentle Canopy Sway
+                const sakT = Date.now() * 0.0018;
+                const sakRm = MOTION.rmScale();
                 ctx.save();
                 const bgTreeStep = 210 * scale;
                 const bgTreeOffset = -(cameraX * 0.22 * scale) % bgTreeStep;
                 const horizonY = (currentLevelData.groundY - cameraY) * scale;
                 for (let tx = bgTreeOffset - bgTreeStep; tx < canvas.width + bgTreeStep; tx += bgTreeStep) {
+                    const tIdx = Math.round((tx - bgTreeOffset) / bgTreeStep);
+                    const swayX = Math.sin(sakT + tIdx * 1.7) * 3.5 * sakRm * scale;
                     // Tree trunk
                     ctx.fillStyle = 'rgba(69, 26, 3, 0.65)';
                     ctx.fillRect(tx - 5 * scale, horizonY - 105 * scale, 10 * scale, 105 * scale);
                     // Pink sakura blossom canopy
                     ctx.fillStyle = 'rgba(244, 114, 182, 0.72)';
                     ctx.beginPath();
-                    ctx.arc(tx, horizonY - 118 * scale, 42 * scale, 0, Math.PI * 2);
-                    ctx.arc(tx - 28 * scale, horizonY - 102 * scale, 30 * scale, 0, Math.PI * 2);
-                    ctx.arc(tx + 28 * scale, horizonY - 102 * scale, 30 * scale, 0, Math.PI * 2);
+                    ctx.arc(tx + swayX, horizonY - 118 * scale, 42 * scale, 0, Math.PI * 2);
+                    ctx.arc(tx - 28 * scale + swayX * 0.8, horizonY - 102 * scale, 30 * scale, 0, Math.PI * 2);
+                    ctx.arc(tx + 28 * scale + swayX * 0.8, horizonY - 102 * scale, 30 * scale, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.fillStyle = 'rgba(251, 207, 232, 0.8)';
                     ctx.beginPath();
-                    ctx.arc(tx, horizonY - 125 * scale, 28 * scale, 0, Math.PI * 2);
+                    ctx.arc(tx + swayX * 1.1, horizonY - 125 * scale, 28 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Gently Bobbing Warm Paper Lanterns (Chochin) in Mid-Background
+                ctx.save();
+                const lanternStep = 290 * scale;
+                const lanternOff = -(cameraX * 0.18 * scale) % lanternStep;
+                for (let lx = lanternOff - lanternStep; lx < canvas.width + lanternStep; lx += lanternStep) {
+                    const lIdx = Math.round((lx - lanternOff) / lanternStep);
+                    const bobY = Math.sin(sakT * 1.15 + lIdx * 2.3) * 8 * sakRm * scale;
+                    const ly = (210 + (Math.abs(lIdx) % 3) * 42) * scale + bobY;
+                    const lGlow = ctx.createRadialGradient(lx, ly, 2 * scale, lx, ly, 28 * scale);
+                    lGlow.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+                    lGlow.addColorStop(0.45, 'rgba(251, 146, 60, 0.25)');
+                    lGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+                    ctx.fillStyle = lGlow;
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, 28 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fb923c';
+                    ctx.beginPath();
+                    ctx.ellipse(lx, ly, 7 * scale, 10 * scale, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.ellipse(lx, ly, 3.5 * scale, 6 * scale, 0, 0, Math.PI * 2);
                     ctx.fill();
                 }
                 ctx.restore();
@@ -36539,10 +39531,27 @@
                 ctx.fillStyle = desertSky;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Blazing Desert Sun with shimmering heat haze corona
+                // Blazing Desert Sun with Rotating Heat Corona
                 const dSunX = canvas.width - 200 * scale;
                 const dSunY = 110 * scale;
                 const dSunR = 46 * scale;
+                const desT = Date.now() * 0.0012;
+                const desRm = MOTION.rmScale();
+                ctx.save();
+                ctx.translate(dSunX, dSunY);
+                ctx.rotate(desT * 0.09 * desRm);
+                for (let sr = 0; sr < 8; sr++) {
+                    const ang = (sr / 8) * Math.PI * 2;
+                    ctx.fillStyle = 'rgba(254, 240, 138, 0.11)';
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(ang - 0.09) * 190 * scale, Math.sin(ang - 0.09) * 190 * scale);
+                    ctx.lineTo(Math.cos(ang + 0.09) * 190 * scale, Math.sin(ang + 0.09) * 190 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
                 const dSunGrad = ctx.createRadialGradient(dSunX, dSunY, 4 * scale, dSunX, dSunY, dSunR * 2.8);
                 dSunGrad.addColorStop(0, '#ffffff');
                 dSunGrad.addColorStop(0.25, '#fef08a');
@@ -36553,6 +39562,62 @@
                 ctx.beginPath();
                 ctx.arc(dSunX, dSunY, dSunR * 2.8, 0, Math.PI * 2);
                 ctx.fill();
+
+                // Parallax Ancient Great Pyramids Silhouette
+                ctx.save();
+                const pyrStep = 640 * scale;
+                const pyrOff = -(cameraX * 0.075 * scale) % pyrStep;
+                for (let px = pyrOff - pyrStep; px < canvas.width + pyrStep; px += pyrStep) {
+                    const baseY = 395 * scale;
+                    // Large main pyramid (sunlit left + shaded right face)
+                    ctx.fillStyle = '#c2410c';
+                    ctx.beginPath();
+                    ctx.moveTo(px + 60 * scale, baseY);
+                    ctx.lineTo(px + 175 * scale, 225 * scale);
+                    ctx.lineTo(px + 290 * scale, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#7c2d12';
+                    ctx.beginPath();
+                    ctx.moveTo(px + 175 * scale, 225 * scale);
+                    ctx.lineTo(px + 290 * scale, baseY);
+                    ctx.lineTo(px + 195 * scale, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Companion secondary pyramid
+                    ctx.fillStyle = '#d97706';
+                    ctx.beginPath();
+                    ctx.moveTo(px + 245 * scale, baseY);
+                    ctx.lineTo(px + 325 * scale, 275 * scale);
+                    ctx.lineTo(px + 405 * scale, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = '#9a3412';
+                    ctx.beginPath();
+                    ctx.moveTo(px + 325 * scale, 275 * scale);
+                    ctx.lineTo(px + 405 * scale, baseY);
+                    ctx.lineTo(px + 340 * scale, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Subtle Shimmering Heat-Haze Ripples above Dunes
+                ctx.save();
+                ctx.strokeStyle = 'rgba(254, 240, 138, 0.22)';
+                ctx.lineWidth = 2 * scale;
+                for (let hw = 0; hw < 4; hw++) {
+                    const hy = (325 + hw * 22) * scale;
+                    ctx.beginPath();
+                    for (let hx = 0; hx <= canvas.width; hx += 36 * scale) {
+                        const waveY = hy + Math.sin(hx * 0.02 + desT * 3.1 + hw * 1.4) * 2.5 * desRm * scale;
+                        if (hx === 0) ctx.moveTo(hx, waveY);
+                        else ctx.lineTo(hx, waveY);
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
 
                 // Distant Canyon Mesas & Flat-topped Mountains (Parallax 1)
                 ctx.save();
@@ -36607,6 +39672,40 @@
                 winterSky.addColorStop(1, '#64748b');
                 ctx.fillStyle = winterSky;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Twinkling Stars & Undulating Aurora Borealis Ribbon Curtains (Northern Lights)
+                const snowT = Date.now() * 0.0011;
+                const snowRm = MOTION.rmScale();
+                ctx.save();
+                for (let st = 0; st < 22; st++) {
+                    const sx = (((st * 137) - cameraX * 0.015) % (canvas.width / scale) + (canvas.width / scale)) % (canvas.width / scale) * scale;
+                    const sy = (22 + (st * 41) % 135) * scale;
+                    const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(snowT * (1.8 + (st % 5) * 0.4) + st));
+                    ctx.fillStyle = `rgba(224, 242, 254, ${tw.toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, (st % 3 === 0 ? 1.8 : 1.1) * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Aurora curtains (emerald -> cyan -> violet, ambient <= 20% visual weight)
+                for (let band = 0; band < 2; band++) {
+                    const aurGrad = ctx.createLinearGradient(0, 45 * scale, 0, 195 * scale);
+                    aurGrad.addColorStop(0, band === 0 ? 'rgba(52, 211, 153, 0)' : 'rgba(167, 139, 250, 0)');
+                    aurGrad.addColorStop(0.45, band === 0 ? 'rgba(52, 211, 153, 0.16)' : 'rgba(56, 189, 248, 0.13)');
+                    aurGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                    ctx.fillStyle = aurGrad;
+                    ctx.beginPath();
+                    const baseY = (75 + band * 28) * scale;
+                    ctx.moveTo(0, baseY + 75 * scale);
+                    for (let ax = 0; ax <= canvas.width; ax += 42 * scale) {
+                        const wy = baseY + (Math.sin(ax * 0.008 + snowT * (0.9 + band * 0.35) + band * 2) * 24 + Math.cos(ax * 0.015 - snowT * 0.7) * 10) * snowRm * scale;
+                        ctx.lineTo(ax, wy);
+                    }
+                    ctx.lineTo(canvas.width, baseY + 85 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
 
                 // Pale Cold Winter Sun with Ice Halo
                 const sunX = canvas.width - 240 * scale;
@@ -36665,7 +39764,19 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Ambient Blizzard Snowfall
+                // Ambient Blizzard Snowfall & Drifting Icy Wind Streaks
+                ctx.save();
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.14)';
+                ctx.lineWidth = 2 * scale;
+                for (let w = 0; w < 4; w++) {
+                    const wy = (260 + w * 48) * scale;
+                    const wx = ((((snowT * (95 + w * 25) + w * 310) - cameraX * 0.18) % (canvas.width / scale + 260)) - 130) * scale;
+                    ctx.beginPath();
+                    ctx.moveTo(wx, wy);
+                    ctx.quadraticCurveTo(wx + 65 * scale, wy - 6 * snowRm * scale, wx + 130 * scale, wy);
+                    ctx.stroke();
+                }
+                ctx.restore();
                 drawSnowfall(scale);
 
             } else if (isNature) {
@@ -36680,10 +39791,31 @@
                 ctx.fillStyle = skyGrad;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Radiant Sun & Sunbeams
+                // Radiant Sun & Volumetric Animated Sunbeams
                 const sunX = canvas.width - 220 * scale;
                 const sunY = 120 * scale;
                 const sunR = 48 * scale;
+                const natT = Date.now() * 0.001;
+                const natRm = MOTION.rmScale();
+
+                ctx.save();
+                for (let beam = 0; beam < 4; beam++) {
+                    const angShift = Math.sin(natT * (0.45 + beam * 0.13) + beam) * 28 * natRm * scale;
+                    const bxEnd = sunX - (260 + beam * 155) * scale + angShift;
+                    const beamGrad = ctx.createLinearGradient(sunX, sunY, bxEnd, canvas.height);
+                    beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.12)');
+                    beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                    ctx.fillStyle = beamGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(sunX - 18 * scale, sunY);
+                    ctx.lineTo(sunX + 22 * scale, sunY);
+                    ctx.lineTo(bxEnd + 95 * scale, canvas.height);
+                    ctx.lineTo(bxEnd - 45 * scale, canvas.height);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
                 const sunGrad = ctx.createRadialGradient(sunX, sunY, 4 * scale, sunX, sunY, sunR * 2.2);
                 sunGrad.addColorStop(0, '#ffffff');
                 sunGrad.addColorStop(0.3, 'rgba(254, 240, 138, 0.75)');
@@ -36693,6 +39825,24 @@
                 ctx.beginPath();
                 ctx.arc(sunX, sunY, sunR * 2.2, 0, Math.PI * 2);
                 ctx.fill();
+
+                // Silhouetted Gliding Sky Birds
+                ctx.save();
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.36)';
+                ctx.lineWidth = 1.6 * scale;
+                ctx.lineCap = 'round';
+                for (let nb = 0; nb < 4; nb++) {
+                    const bSpan = canvas.width / scale + 140;
+                    const bx = (((natT * (20 + nb * 5) + nb * 270 - cameraX * 0.04) % bSpan + bSpan) % bSpan - 70) * scale;
+                    const by = (78 + (nb % 3) * 34 + Math.sin(natT * 1.2 + nb * 1.8) * 10 * natRm) * scale;
+                    const wing = Math.sin(natT * 5.8 + nb * 1.5) * 4 * natRm * scale;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 7 * scale, by - wing);
+                    ctx.quadraticCurveTo(bx - 3 * scale, by - 2.5 * scale, bx, by);
+                    ctx.quadraticCurveTo(bx + 3 * scale, by - 2.5 * scale, bx + 7 * scale, by - wing);
+                    ctx.stroke();
+                }
+                ctx.restore();
 
                 // Distant Mountains Silhouette (Parallax 1)
                 ctx.save();
@@ -36711,7 +39861,7 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Rolling Forest Hills Silhouette (Parallax 2)
+                // Rolling Forest Hills Silhouette & Swaying Parallax Pine Trees (Parallax 2)
                 ctx.save();
                 ctx.fillStyle = 'rgba(22, 101, 52, 0.42)';
                 ctx.beginPath();
@@ -36724,6 +39874,23 @@
                 ctx.lineTo(canvas.width, canvas.height);
                 ctx.closePath();
                 ctx.fill();
+
+                const pineStep = 190 * scale;
+                const pineOff = -(cameraX * 0.18 * scale) % pineStep;
+                const pineBaseY = (currentLevelData.groundY - cameraY) * scale;
+                for (let px = pineOff - pineStep; px < canvas.width + pineStep; px += pineStep) {
+                    const pIdx = Math.round((px - pineOff) / pineStep);
+                    const sway = Math.sin(natT * 1.4 + pIdx * 1.3) * 2.8 * natRm * scale;
+                    const pH = (68 + (Math.abs(pIdx) % 3) * 16) * scale;
+                    ctx.fillStyle = 'rgba(20, 83, 45, 0.52)';
+                    ctx.beginPath();
+                    ctx.moveTo(px + sway, pineBaseY - pH);
+                    ctx.lineTo(px - 22 * scale, pineBaseY - 12 * scale);
+                    ctx.lineTo(px + 22 * scale, pineBaseY - 12 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillRect(px - 3 * scale, pineBaseY - 14 * scale, 6 * scale, 14 * scale);
+                }
                 ctx.restore();
 
                 // Ambient Leaves Drifting in the Wind
@@ -36775,7 +39942,9 @@
                 ctx.fillStyle = levelGrad;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Clean Urban Parkour Grid Pattern
+                // Clean Urban Parkour Grid Pattern & Neon Architectural Pillars (Lab Page 1)
+                const labT = Date.now() * 0.0012;
+                const labRm = MOTION.rmScale();
                 ctx.save();
                 ctx.strokeStyle = 'rgba(56, 189, 248, 0.04)';
                 ctx.lineWidth = 1;
@@ -36793,6 +39962,43 @@
                     ctx.moveTo(0, y);
                     ctx.lineTo(canvas.width, y);
                     ctx.stroke();
+                }
+
+                // Parallax Tech Pillars + Pulsing Cyan Light Strips + Sweeping Spotlight Cones
+                const pillarStep = 340 * scale;
+                const pillarOff = -(cameraX * 0.16 * scale) % pillarStep;
+                for (let px = pillarOff - pillarStep; px < canvas.width + pillarStep; px += pillarStep) {
+                    const pIdx = Math.round((px - pillarOff) / pillarStep);
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+                    ctx.fillRect(px - 18 * scale, 0, 36 * scale, canvas.height);
+
+                    const pulse = 0.18 + 0.16 * Math.sin(labT * 2.1 + pIdx * 1.9);
+                    ctx.fillStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
+                    ctx.fillRect(px - 2 * scale, 24 * scale, 4 * scale, canvas.height - 48 * scale);
+
+                    // Volumetric ceiling spotlight cone gently sweeping
+                    const swayCone = Math.sin(labT * (0.65 + (Math.abs(pIdx) % 3) * 0.19) + pIdx) * 48 * labRm * scale;
+                    const coneGrad = ctx.createLinearGradient(px, 0, px + swayCone, canvas.height * 0.85);
+                    coneGrad.addColorStop(0, pIdx % 2 === 0 ? 'rgba(56, 189, 248, 0.075)' : 'rgba(168, 85, 247, 0.065)');
+                    coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                    ctx.fillStyle = coneGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(px - 16 * scale, 0);
+                    ctx.lineTo(px + 16 * scale, 0);
+                    ctx.lineTo(px + 115 * scale + swayCone, canvas.height * 0.85);
+                    ctx.lineTo(px - 95 * scale + swayCone, canvas.height * 0.85);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Subtle Floating Dust Motes in Lab Lights
+                for (let dm = 0; dm < 14; dm++) {
+                    const dx = (((dm * 193 + labT * 14 - cameraX * 0.22) % (canvas.width / scale) + (canvas.width / scale)) % (canvas.width / scale)) * scale;
+                    const dy = (80 + (dm * 67) % 480 + Math.sin(labT * 1.4 + dm * 2.1) * 14 * labRm) * scale;
+                    ctx.fillStyle = dm % 2 === 0 ? 'rgba(186, 230, 253, 0.28)' : 'rgba(216, 180, 254, 0.24)';
+                    ctx.beginPath();
+                    ctx.arc(dx, dy, 1.6 * scale, 0, Math.PI * 2);
+                    ctx.fill();
                 }
                 ctx.restore();
             }
@@ -36880,119 +40086,119 @@
                         ctx.stroke();
                     }
                 } else if (isSnow) {
-                // Frozen Rock Ground Platform with thick snow blanket & hanging icicles
-                const rockGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
-                rockGrad.addColorStop(0, '#334155');
-                rockGrad.addColorStop(0.35, '#1e293b');
-                rockGrad.addColorStop(1, '#0f172a');
-                ctx.fillStyle = rockGrad;
-                ctx.fillRect(drawX, drawY, drawW, drawH);
+                    // Frozen Rock Ground Platform with thick snow blanket & hanging icicles
+                    const rockGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
+                    rockGrad.addColorStop(0, '#334155');
+                    rockGrad.addColorStop(0.35, '#1e293b');
+                    rockGrad.addColorStop(1, '#0f172a');
+                    ctx.fillStyle = rockGrad;
+                    ctx.fillRect(drawX, drawY, drawW, drawH);
 
-                // Thick fluffy snow blanket on platform surface
-                ctx.fillStyle = '#f8fafc';
-                ctx.beginPath();
-                ctx.moveTo(drawX, drawY + 14 * scale);
-                ctx.lineTo(drawX, drawY + 4 * scale);
-                const moundStep = 24 * scale;
-                for (let sx = drawX; sx <= drawX + drawW; sx += moundStep) {
-                    const moundH = Math.sin((sx + cameraX * scale) * 0.05) * 4 * scale;
-                    ctx.lineTo(sx, drawY - 2 * scale + moundH);
-                }
-                ctx.lineTo(drawX + drawW, drawY + 14 * scale);
-                ctx.closePath();
-                ctx.fill();
-
-                // Soft bluish snow shadow rim
-                ctx.fillStyle = '#e2e8f0';
-                ctx.fillRect(drawX, drawY + 10 * scale, drawW, 3 * scale);
-
-                // Hanging icicles along bottom edge of snow blanket
-                ctx.fillStyle = '#bae6fd';
-                const icicleStep = 32 * scale;
-                for (let ix = drawX + 12 * scale; ix < drawX + drawW - 12 * scale; ix += icicleStep) {
-                    const seed = Math.sin((ix + cameraX) * 0.2);
-                    const icicleH = (7 + Math.abs(seed) * 11) * scale;
+                    // Thick fluffy snow blanket on platform surface
+                    ctx.fillStyle = '#f8fafc';
                     ctx.beginPath();
-                    ctx.moveTo(ix - 3 * scale, drawY + 13 * scale);
-                    ctx.lineTo(ix, drawY + 13 * scale + icicleH);
-                    ctx.lineTo(ix + 3 * scale, drawY + 13 * scale);
-                    ctx.fill();
-                }
-            } else if (isNature) {
-                // Nature Earth Ground Platform
-                const soilGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
-                soilGrad.addColorStop(0, '#78350f'); // rich brown top soil
-                soilGrad.addColorStop(0.35, '#451a03');
-                soilGrad.addColorStop(1, '#271003');
-                ctx.fillStyle = soilGrad;
-                ctx.fillRect(drawX, drawY, drawW, drawH);
-
-                // Lush Green Grass Carpet Surface
-                ctx.fillStyle = '#22c55e';
-                ctx.fillRect(drawX, drawY, drawW, 8 * scale);
-                ctx.fillStyle = '#16a34a';
-                ctx.fillRect(drawX, drawY + 8 * scale, drawW, 4 * scale);
-
-                // Immovable, static grass tufts & wildflowers anchored directly in world coordinates
-                const tuftStep = 20; // 20 world units step
-                const visibleWorldMin = Math.max(plat.x, Math.floor((cameraX - 50) / tuftStep) * tuftStep);
-                const visibleWorldMax = Math.min(plat.x + plat.w, Math.ceil((cameraX + canvas.width / scale + 50) / tuftStep) * tuftStep);
-
-                for (let wx = visibleWorldMin; wx <= visibleWorldMax; wx += tuftStep) {
-                    const gx = (wx - cameraX) * scale;
-                    // Deterministic pseudorandom values based on world coordinate wx
-                    const seed = Math.sin(wx * 0.123);
-                    const bladeH = (6 + Math.abs(seed) * 5) * scale;
-                    const lean = seed * 3 * scale;
-
-                    // Grass blade cluster (completely frozen in place on the floor)
-                    ctx.fillStyle = '#4ade80';
-                    ctx.beginPath();
-                    ctx.moveTo(gx - 2 * scale, drawY);
-                    ctx.lineTo(gx + lean, drawY - bladeH);
-                    ctx.lineTo(gx + 3 * scale, drawY);
+                    ctx.moveTo(drawX, drawY + 14 * scale);
+                    ctx.lineTo(drawX, drawY + 4 * scale);
+                    const moundStep = 24 * scale;
+                    for (let sx = drawX; sx <= drawX + drawW; sx += moundStep) {
+                        const moundH = Math.sin((sx + cameraX * scale) * 0.05) * 4 * scale;
+                        ctx.lineTo(sx, drawY - 2 * scale + moundH);
+                    }
+                    ctx.lineTo(drawX + drawW, drawY + 14 * scale);
+                    ctx.closePath();
                     ctx.fill();
 
-                    // Second smaller blade in the tuft
+                    // Soft bluish snow shadow rim
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fillRect(drawX, drawY + 10 * scale, drawW, 3 * scale);
+
+                    // Hanging icicles along bottom edge of snow blanket
+                    ctx.fillStyle = '#bae6fd';
+                    const icicleStep = 32 * scale;
+                    for (let ix = drawX + 12 * scale; ix < drawX + drawW - 12 * scale; ix += icicleStep) {
+                        const seed = Math.sin((ix + cameraX) * 0.2);
+                        const icicleH = (7 + Math.abs(seed) * 11) * scale;
+                        ctx.beginPath();
+                        ctx.moveTo(ix - 3 * scale, drawY + 13 * scale);
+                        ctx.lineTo(ix, drawY + 13 * scale + icicleH);
+                        ctx.lineTo(ix + 3 * scale, drawY + 13 * scale);
+                        ctx.fill();
+                    }
+                } else if (isNature) {
+                    // Nature Earth Ground Platform
+                    const soilGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
+                    soilGrad.addColorStop(0, '#78350f'); // rich brown top soil
+                    soilGrad.addColorStop(0.35, '#451a03');
+                    soilGrad.addColorStop(1, '#271003');
+                    ctx.fillStyle = soilGrad;
+                    ctx.fillRect(drawX, drawY, drawW, drawH);
+
+                    // Lush Green Grass Carpet Surface
                     ctx.fillStyle = '#22c55e';
-                    ctx.beginPath();
-                    ctx.moveTo(gx + 1 * scale, drawY);
-                    ctx.lineTo(gx + 4 * scale - lean * 0.5, drawY - bladeH * 0.7);
-                    ctx.lineTo(gx + 5 * scale, drawY);
-                    ctx.fill();
+                    ctx.fillRect(drawX, drawY, drawW, 8 * scale);
+                    ctx.fillStyle = '#16a34a';
+                    ctx.fillRect(drawX, drawY + 8 * scale, drawW, 4 * scale);
 
-                    // Wildflower based on world coordinate wx
-                    if (Math.sin(wx * 0.357) > 0.65) {
-                        const flowerColor = Math.sin(wx * 0.8) > 0 ? '#facc15' : '#f472b6';
-                        ctx.fillStyle = flowerColor;
-                        ctx.beginPath();
-                        ctx.arc(gx + lean * 0.8, drawY - bladeH - 1 * scale, 2.5 * scale, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = '#ffffff';
-                        ctx.beginPath();
-                        ctx.arc(gx + lean * 0.8, drawY - bladeH - 1 * scale, 1 * scale, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
+                    // Immovable, static grass tufts & wildflowers anchored directly in world coordinates
+                    const tuftStep = 20; // 20 world units step
+                    const visibleWorldMin = Math.max(plat.x, Math.floor((cameraX - 50) / tuftStep) * tuftStep);
+                    const visibleWorldMax = Math.min(plat.x + plat.w, Math.ceil((cameraX + canvas.width / scale + 50) / tuftStep) * tuftStep);
 
-                    // Occasional ground pebble / stone embedded in the soil
-                    if (Math.cos(wx * 0.491) > 0.82) {
-                        ctx.fillStyle = '#64748b';
+                    for (let wx = visibleWorldMin; wx <= visibleWorldMax; wx += tuftStep) {
+                        const gx = (wx - cameraX) * scale;
+                        // Deterministic pseudorandom values based on world coordinate wx
+                        const seed = Math.sin(wx * 0.123);
+                        const bladeH = (6 + Math.abs(seed) * 5) * scale;
+                        const lean = seed * 3 * scale;
+
+                        // Grass blade cluster (completely frozen in place on the floor)
+                        ctx.fillStyle = '#4ade80';
                         ctx.beginPath();
-                        ctx.ellipse(gx + 7 * scale, drawY + 2 * scale, 4 * scale, 2 * scale, 0, 0, Math.PI * 2);
+                        ctx.moveTo(gx - 2 * scale, drawY);
+                        ctx.lineTo(gx + lean, drawY - bladeH);
+                        ctx.lineTo(gx + 3 * scale, drawY);
                         ctx.fill();
+
+                        // Second smaller blade in the tuft
+                        ctx.fillStyle = '#22c55e';
+                        ctx.beginPath();
+                        ctx.moveTo(gx + 1 * scale, drawY);
+                        ctx.lineTo(gx + 4 * scale - lean * 0.5, drawY - bladeH * 0.7);
+                        ctx.lineTo(gx + 5 * scale, drawY);
+                        ctx.fill();
+
+                        // Wildflower based on world coordinate wx
+                        if (Math.sin(wx * 0.357) > 0.65) {
+                            const flowerColor = Math.sin(wx * 0.8) > 0 ? '#facc15' : '#f472b6';
+                            ctx.fillStyle = flowerColor;
+                            ctx.beginPath();
+                            ctx.arc(gx + lean * 0.8, drawY - bladeH - 1 * scale, 2.5 * scale, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.fillStyle = '#ffffff';
+                            ctx.beginPath();
+                            ctx.arc(gx + lean * 0.8, drawY - bladeH - 1 * scale, 1 * scale, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+
+                        // Occasional ground pebble / stone embedded in the soil
+                        if (Math.cos(wx * 0.491) > 0.82) {
+                            ctx.fillStyle = '#64748b';
+                            ctx.beginPath();
+                            ctx.ellipse(gx + 7 * scale, drawY + 2 * scale, 4 * scale, 2 * scale, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
                     }
+                } else {
+                    const platGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
+                    platGrad.addColorStop(0, '#1e293b');
+                    platGrad.addColorStop(1, '#0f172a');
+                    ctx.fillStyle = platGrad;
+                    ctx.fillRect(drawX, drawY, drawW, drawH);
+
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(drawX, drawY, drawW, 4 * scale);
                 }
-            } else {
-                const platGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
-                platGrad.addColorStop(0, '#1e293b');
-                platGrad.addColorStop(1, '#0f172a');
-                ctx.fillStyle = platGrad;
-                ctx.fillRect(drawX, drawY, drawW, drawH);
-
-                ctx.fillStyle = '#38bdf8';
-                ctx.fillRect(drawX, drawY, drawW, 4 * scale);
-            }
-        });
+            });
         }
 
         // Box / Stone Obstacles / Desert Buildings / Japanese Buildings & Shrines / Celestial Sky Buildings
@@ -37330,6 +40536,8 @@
 
         // Draw Level 100 Crimson Samurai Dojo Building (behind fighters)
         if (typeof drawSamuraiDojoBack === 'function') drawSamuraiDojoBack(scale);
+        // Draw Level 120 Celestial Pantheon Arena (behind fighters)
+        if (typeof drawPantheonBack === 'function') drawPantheonBack(scale);
 
         // Render Particles
         drawParticles();
@@ -37356,6 +40564,10 @@
         if (typeof drawSamuraiBoss === 'function') drawSamuraiBoss(scale);
         if (typeof drawSamuraiCombatVfx === 'function') drawSamuraiCombatVfx(scale);
 
+        // Draw Level 120 Sun God Boss & Solar / Mirror Combat VFX
+        if (typeof drawSunGodBoss === 'function') drawSunGodBoss(scale);
+        if (typeof drawSunGodCombatVfx === 'function') drawSunGodCombatVfx(scale);
+
         // Draw Snowy Biome & Cold Breath
         drawSnowyBiome(scale);
 
@@ -37381,6 +40593,9 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.restore();
         }
+
+        // Sync & render WebGL PixiJS 2D VFX overlay in lockstep with game camera
+        vfx()?.syncAndRender(cameraX, cameraY, scale, 0.016);
     }
 
     // Procedural Stickman Animator
@@ -37392,25 +40607,80 @@
         ctx.save();
         ctx.translate(screenX, screenY);
 
+        // Dynamic Ground Contact Shadow (Disney Principle 11: Solid Drawing)
+        if (player.state !== 'FREEZE') {
+            const floorY = (typeof getSolidFloorY === 'function') ? getSolidFloorY(player.x, player.y) : (currentLevelData ? currentLevelData.groundY : 9999);
+            const hAbove = Math.max(0, floorY - player.y);
+            if (hAbove < 260 && floorY < 9000) {
+                const hRatio = MOTION.easeOutCubic(MOTION.clamp(hAbove / 260, 0, 1));
+                const shRx = MOTION.lerp(16, 6, hRatio) * scale;
+                const shRy = MOTION.lerp(4.4, 1.8, hRatio) * scale;
+                const shAlpha = MOTION.lerp(0.34, 0.04, hRatio);
+                ctx.fillStyle = `rgba(2, 6, 23, ${shAlpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.ellipse(0, hAbove * scale, shRx, shRy, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        const rmDampen = vfx()?.isReducedMotion?.() ? 0.35 : 1;
+        const sqX = 1 + ((player.squashX || 1) - 1) * rmDampen;
+        const sqY = 1 + ((player.squashY || 1) - 1) * rmDampen;
+        ctx.scale(sqX, sqY);
+
         const facing = player.facing;
         const time = player.animTime;
         const cold = player.cold || 0;
+        const skinCfg = STICKMAN_SKINS[stickmanStyle.body] || STICKMAN_SKINS.classic;
+        const scarfCfg = STICKMAN_SCARVES[stickmanStyle.scarf] || STICKMAN_SCARVES.cyan;
 
         // Frozen color shift in FREEZE state or damage flicker
-        let stickColor = '#020617';
+        let stickColor = skinCfg.color || '#020617';
+        let isHurtOrFrozen = false;
         if (player.damageCooldown > 0) {
             // Rapid damage flicker / red tint when hurt by cactus
             if (Math.floor(Date.now() / 65) % 2 === 0) {
                 stickColor = '#ef4444';
                 ctx.globalAlpha = 0.65;
+                isHurtOrFrozen = true;
             }
         } else if (player.state === 'FREEZE') {
+            isHurtOrFrozen = true;
             const fTime = player.freezeTimer || 0;
             if (fTime > 0.8) {
                 stickColor = '#7dd3fc'; // Frost cyan
             } else if (fTime > 0.3) {
                 stickColor = '#0284c7'; // Chilled blue
             }
+        }
+
+        // Subtle ambient aura motes around customized stickman (<= 20% visual energy)
+        if (!isHurtOrFrozen && stickmanStyle.aura !== 'off') {
+            const biomeName = getCurrentBiomeName();
+            let auraCol = skinCfg.rim || '#38bdf8';
+            if (stickmanStyle.aura === 'sparks') auraCol = '#f59e0b';
+            else if (stickmanStyle.aura === 'frost') auraCol = '#7dd3fc';
+            else if (stickmanStyle.aura === 'solar') auraCol = '#fde047';
+            else if (biomeName === 'sakura') auraCol = '#f472b6';
+            else if (biomeName === 'sky') auraCol = '#fef08a';
+            else if (biomeName === 'snow') auraCol = '#7dd3fc';
+            else if (biomeName === 'desert') auraCol = '#fbbf24';
+            else if (biomeName === 'nature') auraCol = '#4ade80';
+
+            const auraT = Date.now() * 0.0028;
+            const auraRm = MOTION.rmScale();
+            ctx.save();
+            ctx.fillStyle = auraCol;
+            for (let a = 0; a < 3; a++) {
+                const ang = auraT * (0.9 + a * 0.29) + a * 2.09;
+                const ax = Math.cos(ang) * (17 + a * 3) * auraRm * scale;
+                const ay = (-42 + Math.sin(ang * 1.37) * 15 * auraRm) * scale;
+                ctx.globalAlpha = 0.36;
+                ctx.beginPath();
+                ctx.arc(ax, ay, 1.8 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
         }
 
         ctx.strokeStyle = stickColor;
@@ -37746,10 +41016,16 @@
             rightHand = { x: facing * 16, y: -48 };
 
         } else if (player.state === 'IDLE') {
-            const breath = Math.sin(time * 0.8) * 1.5;
+            const rm = MOTION.rmScale();
+            const breath = Math.sin(time * 0.75) * 1.7 * rm;
+            const sway = Math.sin(time * 0.38) * 1.1 * rm;
+            const armFollow = Math.sin(time * 0.75 - 0.55) * 1.6 * rm;
+            hip.x += sway * 0.4;
+            shoulder.x += sway * 0.7;
+            head.x += sway * 0.9;
             head.y += breath;
-            shoulder.y += breath * 0.8;
-            hip.y += breath * 0.5;
+            shoulder.y += breath * 0.85;
+            hip.y += breath * 0.45;
 
             if (cold >= 50) {
                 // 50% и 75% холода: игрок берётся руками что бы согреть себя
@@ -37770,18 +41046,19 @@
                 leftKnee = { x: -7 * facing + shiverKnee, y: -17 };
                 rightKnee = { x: 5 * facing - shiverKnee, y: -17 };
             } else {
-                leftHand = { x: -12 * facing, y: -38 + breath };
-                rightHand = { x: 12 * facing, y: -38 + breath };
+                leftHand = { x: -12 * facing + sway, y: -38 + armFollow };
+                rightHand = { x: 12 * facing + sway, y: -38 + armFollow };
                 leftFoot = { x: -8 * facing, y: 0 };
                 rightFoot = { x: 8 * facing, y: 0 };
-                leftKnee = { x: -10 * facing, y: -18 };
-                rightKnee = { x: 6 * facing, y: -18 };
+                leftKnee = { x: -9.5 * facing + sway * 0.3, y: -18 };
+                rightKnee = { x: 6.5 * facing + sway * 0.3, y: -18 };
             }
 
         } else if (player.state === 'RUN') {
             const isBoss = player.isBossMode;
             const runSpeed = isBoss ? 4.2 : 3.4;
             const cycle = time * runSpeed;
+            const speedFactor = MOTION.clamp(Math.abs(player.vx || 6) / 6.8, 0.55, 1.25);
 
             // Vertical bounce (2 natural steps per stride cycle)
             const bob = Math.abs(Math.sin(cycle)) * (isBoss ? 4.5 : 3.6);
@@ -37789,10 +41066,10 @@
             shoulder.y = -54 + bob * 0.8;
             head.y = shoulder.y - 14;
 
-            // Natural athletic forward lean
-            const lean = isBoss ? 11 : 6.5;
+            // Natural athletic forward lean scaled smoothly by horizontal speed
+            const lean = (isBoss ? 11 : 7.0) * speedFactor;
             hip.x = -facing * (lean * 0.25);
-            shoulder.x = facing * (lean * 0.7);
+            shoulder.x = facing * (lean * 0.72);
             head.x = facing * lean;
 
             const stride = isBoss ? 21 : 16;
@@ -37836,8 +41113,8 @@
                 leftHand = { x: facing * 6 + armSwing * 2, y: -46 + rubRun };
                 rightHand = { x: -facing * 4 - armSwing * 2, y: -45 - rubRun };
             } else {
-                leftHand = { x: -armSwing * armRange * facing, y: -43 - Math.abs(armSwing) * 3 };
-                rightHand = { x: armSwing * armRange * facing, y: -43 - Math.abs(armSwing) * 3 };
+                leftHand = { x: -armSwing * armRange * facing, y: -43 - Math.abs(armSwing) * 3.5 };
+                rightHand = { x: armSwing * armRange * facing, y: -43 - Math.abs(armSwing) * 3.5 };
             }
 
         } else if (player.state === 'WALK') {
@@ -37889,39 +41166,73 @@
             }
 
         } else if (player.state === 'JUMP') {
-            hip.y = -36;
-            shoulder.y = -52;
-            head.y = -66;
-            head.x = facing * 3;
-
-            if (cold >= 50) {
-                leftHand = { x: facing * 5, y: -48 };
-                rightHand = { x: -facing * 4, y: -46 };
+            const vy = player.vy || 0;
+            const airSway = Math.sin(time * 2.2) * 1.4 * MOTION.rmScale();
+            if (vy < -3.5) {
+                // Phase 1 — Ascent: athletic upward drive, tucked lead knee, trailing extension
+                hip = { x: -facing * 1.5, y: -37 };
+                shoulder = { x: facing * 2.5, y: -53 };
+                head = { x: facing * 4, y: -67 };
+                if (cold >= 50) {
+                    leftHand = { x: facing * 5, y: -48 };
+                    rightHand = { x: -facing * 4, y: -46 };
+                } else {
+                    rightHand = { x: facing * 13, y: -65 };
+                    leftHand = { x: -facing * 14, y: -56 };
+                }
+                rightKnee = { x: facing * 16, y: -34 };
+                rightFoot = { x: facing * 10, y: -19 };
+                leftKnee = { x: -facing * 7, y: -20 };
+                leftFoot = { x: -facing * 12, y: -3 };
+            } else if (vy <= 3.5) {
+                // Phase 2 — Apex: suspended hang-time balance
+                hip = { x: 0, y: -36 + airSway * 0.4 };
+                shoulder = { x: facing * 3, y: -52 + airSway * 0.5 };
+                head = { x: facing * 4.5, y: -66 + airSway * 0.5 };
+                if (cold >= 50) {
+                    leftHand = { x: facing * 5, y: -48 };
+                    rightHand = { x: -facing * 4, y: -46 };
+                } else {
+                    rightHand = { x: facing * 17, y: -50 + airSway };
+                    leftHand = { x: -facing * 16, y: -46 - airSway };
+                }
+                leftFoot = { x: -facing * 11, y: -13 };
+                leftKnee = { x: -facing * 14, y: -27 };
+                rightFoot = { x: facing * 13, y: -20 };
+                rightKnee = { x: facing * 17, y: -35 };
             } else {
-                rightHand = { x: facing * 16, y: -46 };
-                leftHand = { x: -facing * 16, y: -42 };
+                // Phase 3 — Descent: landing anticipation, legs reaching down, arms up for balance
+                hip = { x: -facing * 1, y: -37 };
+                shoulder = { x: facing * 4.5, y: -53 };
+                head = { x: facing * 6, y: -66 };
+                if (cold >= 50) {
+                    leftHand = { x: facing * 5, y: -48 };
+                    rightHand = { x: -facing * 4, y: -46 };
+                } else {
+                    rightHand = { x: facing * 15, y: -43 };
+                    leftHand = { x: -facing * 15, y: -60 };
+                }
+                leftKnee = { x: facing * 2, y: -18 };
+                leftFoot = { x: -facing * 6, y: -1 };
+                rightKnee = { x: facing * 11, y: -21 };
+                rightFoot = { x: facing * 9, y: -3 };
             }
 
-            leftFoot = { x: -facing * 10, y: -12 };
-            leftKnee = { x: -facing * 16, y: -28 };
-
-            rightFoot = { x: facing * 12, y: -22 };
-            rightKnee = { x: facing * 18, y: -38 };
-
         } else if (player.state === 'VICTORY' || player.state === 'VICTORY_IDLE') {
-            hip.y = -36;
-            shoulder.y = -52;
-            head.y = -66;
-            head.x = facing * 2;
+            const rm = MOTION.rmScale();
+            const cheer = Math.abs(Math.sin(time * 2.5)) * rm;
+            hip = { x: 0, y: -37 - cheer * 3.5 };
+            shoulder = { x: facing * 1.5, y: -53 - cheer * 4 };
+            head = { x: facing * 2.5, y: -67 - cheer * 4.5 };
 
-            rightHand = { x: facing * 10, y: -90 };
-            leftHand = { x: -facing * 18, y: -38 };
+            rightHand = { x: facing * (10 + cheer * 2), y: -84 - cheer * 10 };
+            leftHand = { x: -facing * 16, y: -38 - cheer * 3 };
 
-            leftFoot = { x: -facing * 10, y: -12 };
-            leftKnee = { x: -facing * 16, y: -28 };
+            leftFoot = { x: -facing * 9, y: -cheer * 2 };
+            leftKnee = { x: -facing * 12, y: -18 - cheer * 2.5 };
 
-            rightFoot = { x: facing * 12, y: -22 };
-            rightKnee = { x: facing * 18, y: -38 };
+            rightFoot = { x: facing * 11, y: -8 - cheer * 6 };
+            rightKnee = { x: facing * 16, y: -26 - cheer * 5 };
 
         } else if (player.state === 'HANG') {
             hip = { x: -facing * 8, y: -30 };
@@ -37956,33 +41267,19 @@
             rightKnee = { x: 14, y: -18 + footCycle * 6 };
 
         } else if (player.state === 'CLIMB') {
-            const t = player.climbProgress;
+            const e = MOTION.easeOutCubic(MOTION.clamp(player.climbProgress, 0, 1));
+            hip = { x: MOTION.lerp(facing * 8, 0, e), y: MOTION.lerp(-45, -38, e) };
+            shoulder = { x: MOTION.lerp(facing * 14, 0, e), y: MOTION.lerp(-58, -54, e) };
+            head = { x: MOTION.lerp(facing * 16, 0, e), y: MOTION.lerp(-70, -68, e) };
 
-            if (t < 0.5) {
-                hip = { x: facing * 8, y: -45 };
-                shoulder = { x: facing * 14, y: -58 };
-                head = { x: facing * 16, y: -70 };
+            leftHand = { x: MOTION.lerp(facing * 20, -10 * facing, e), y: MOTION.lerp(-60, -40, e) };
+            rightHand = { x: MOTION.lerp(facing * 22, 10 * facing, e), y: MOTION.lerp(-60, -40, e) };
 
-                leftHand = { x: facing * 20, y: -60 };
-                rightHand = { x: facing * 22, y: -60 };
+            rightFoot = { x: MOTION.lerp(facing * 18, 8 * facing, e), y: MOTION.lerp(-48, 0, e) };
+            rightKnee = { x: MOTION.lerp(facing * 22, 6 * facing, e), y: MOTION.lerp(-54, -18, e) };
 
-                rightFoot = { x: facing * 18, y: -48 };
-                rightKnee = { x: facing * 22, y: -54 };
-
-                leftFoot = { x: -facing * 4, y: -15 };
-                leftKnee = { x: 0, y: -25 };
-            } else {
-                hip = { x: 0, y: -38 };
-                shoulder = { x: 0, y: -54 };
-                head = { x: 0, y: -68 };
-
-                leftHand = { x: -10 * facing, y: -40 };
-                rightHand = { x: 10 * facing, y: -40 };
-                leftFoot = { x: -8 * facing, y: 0 };
-                rightFoot = { x: 8 * facing, y: 0 };
-                leftKnee = { x: -10 * facing, y: -18 };
-                rightKnee = { x: 6 * facing, y: -18 };
-            }
+            leftFoot = { x: MOTION.lerp(-facing * 4, -8 * facing, e), y: MOTION.lerp(-15, 0, e) };
+            leftKnee = { x: MOTION.lerp(0, -10 * facing, e), y: MOTION.lerp(-25, -18, e) };
         } else if (player.state === 'COLD_SHIVER') {
             // Rapid trembling & shivering from intense freezing cold
             const shiverX = Math.sin(time * 38) * 2.2;
@@ -38070,7 +41367,26 @@
             head.x += facing * 3 * Math.sin(katanaSlashProgress * Math.PI);
         }
 
+        // Trailing Physics Scarf / Headband Ribbon (Disney Follow-Through & Overlapping Action)
+        if (!player.hasSamuraiOutfit && !isHurtOrFrozen && scarfCfg && scarfCfg.color) {
+            if (!player.scarfNodes || player.scarfNodes.length !== 5) {
+                player.scarfNodes = [
+                    { x: shoulder.x, y: shoulder.y + 1 },
+                    { x: shoulder.x - facing * 5, y: shoulder.y + 2 },
+                    { x: shoulder.x - facing * 10, y: shoulder.y + 4 },
+                    { x: shoulder.x - facing * 15, y: shoulder.y + 6 },
+                    { x: shoulder.x - facing * 20, y: shoulder.y + 8 }
+                ];
+            }
+            drawTrailingScarfNodes(ctx, shoulder.x - facing * 1, shoulder.y + 1, player.scarfNodes, scale, facing, player.vx || 0, player.vy || 0, scarfCfg, Date.now());
+        }
+
         // Draw Skeleton Lines
+        ctx.save();
+        if (!isHurtOrFrozen && skinCfg.glow) {
+            ctx.shadowColor = skinCfg.glow;
+            ctx.shadowBlur = 9 * scale;
+        }
         ctx.beginPath();
         ctx.moveTo(hip.x * scale, hip.y * scale);
         ctx.lineTo(shoulder.x * scale, shoulder.y * scale);
@@ -38081,17 +41397,31 @@
         ctx.lineTo(head.x * scale, head.y * scale);
         ctx.stroke();
 
+        const pHeadX = head.x * scale;
+        const pHeadY = head.y * scale - 4 * scale;
         ctx.beginPath();
-        ctx.arc(head.x * scale, head.y * scale - 4 * scale, 9 * scale, 0, Math.PI * 2);
+        ctx.arc(pHeadX, pHeadY, 9 * scale, 0, Math.PI * 2);
         ctx.fill();
+        if (!isHurtOrFrozen && skinCfg.rim && skinCfg.id !== 'classic') {
+            ctx.save();
+            ctx.strokeStyle = skinCfg.rim;
+            ctx.lineWidth = 1.4 * scale;
+            ctx.stroke();
+            ctx.restore();
+        }
 
+        // Articulated 2-segment arms with natural elbow bends
+        const lElbow = computeElbow(shoulder, leftHand, facing, player.state === 'LADDER' ? 0.5 : 1);
+        const rElbow = computeElbow(shoulder, rightHand, facing, player.state === 'LADDER' ? 0.5 : 1);
         ctx.beginPath();
         ctx.moveTo(shoulder.x * scale, shoulder.y * scale);
+        ctx.lineTo(lElbow.x * scale, lElbow.y * scale);
         ctx.lineTo(leftHand.x * scale, leftHand.y * scale);
         ctx.stroke();
 
         ctx.beginPath();
         ctx.moveTo(shoulder.x * scale, shoulder.y * scale);
+        ctx.lineTo(rElbow.x * scale, rElbow.y * scale);
         ctx.lineTo(rightHand.x * scale, rightHand.y * scale);
         ctx.stroke();
 
@@ -38106,6 +41436,16 @@
         ctx.lineTo(rightKnee.x * scale, rightKnee.y * scale);
         ctx.lineTo(rightFoot.x * scale, rightFoot.y * scale);
         ctx.stroke();
+        ctx.restore();
+
+        // Expressive Blinking / Combat Eyes on Stickman Head
+        if (player.state !== 'FREEZE') {
+            const blinkCycle = Date.now() % 3900;
+            const blinkY = blinkCycle < 130 ? Math.max(0.14, Math.abs(blinkCycle - 65) / 65) : 1;
+            const isNarrowed = (player.state === 'RUN' || player.state === 'DASH' || player.isBossMode || isKatanaSlashing);
+            const eyeHue = player.hasSamuraiOutfit ? '#fef08a' : ((scarfCfg && scarfCfg.stripe) ? scarfCfg.stripe : (skinCfg.rim || '#38bdf8'));
+            drawStickmanEyes(ctx, pHeadX, pHeadY, facing, scale, eyeHue, blinkY, isNarrowed);
+        }
 
         // --- TRADITIONAL JAPANESE SAMURAI CLOTHING & WAIST KATANA (PAGE 5: ЦВЕТЕНИЕ САКУРЫ) ---
         if (player.hasSamuraiOutfit) {
@@ -38209,8 +41549,11 @@
             ctx.lineTo(hX + 9 * scale, hY);
             ctx.stroke();
 
-            // 4. Crimson Hachimaki Headband with fluttering tails
-            const hbWave = Math.sin(Date.now() * 0.012 + player.x * 0.08) * 4 * scale;
+            // 4. Crimson Hachimaki Headband with velocity-lag fluttering tails
+            const rmHachi = MOTION.rmScale();
+            const hbLagX = MOTION.clamp(-(player.vx || 0) * 1.15, -9, 9) * scale;
+            const hbLagY = MOTION.clamp(-(player.vy || 0) * 0.65, -7, 7) * scale;
+            const hbWave = Math.sin(Date.now() * 0.013 + player.x * 0.08) * 4.2 * rmHachi * scale;
             ctx.strokeStyle = '#dc2626';
             ctx.lineWidth = 3.5 * scale;
             ctx.beginPath();
@@ -38218,13 +41561,23 @@
             ctx.lineTo(hdX + 9 * scale, hdY - 2 * scale);
             ctx.stroke();
 
-            // Fluttering headband ribbons trailing behind the head
+            // Fluttering headband ribbons trailing with overlapping action
             ctx.lineWidth = 2.5 * scale;
             ctx.beginPath();
             ctx.moveTo(hdX - facing * 8 * scale, hdY - 2 * scale);
-            ctx.quadraticCurveTo(hdX - facing * 17 * scale, hdY - 5 * scale + hbWave, hdX - facing * 24 * scale, hdY - 1 * scale + hbWave);
+            ctx.quadraticCurveTo(
+                hdX - facing * 17 * scale + hbLagX * 0.5,
+                hdY - 5 * scale + hbWave + hbLagY * 0.5,
+                hdX - facing * 26 * scale + hbLagX,
+                hdY - 1 * scale + hbWave * 1.25 + hbLagY
+            );
             ctx.moveTo(hdX - facing * 8 * scale, hdY - 1 * scale);
-            ctx.quadraticCurveTo(hdX - facing * 15 * scale, hdY + 3 * scale - hbWave * 0.6, hdX - facing * 21 * scale, hdY + 6 * scale - hbWave * 0.6);
+            ctx.quadraticCurveTo(
+                hdX - facing * 15 * scale + hbLagX * 0.4,
+                hdY + 3 * scale - hbWave * 0.6 + hbLagY * 0.4,
+                hdX - facing * 23 * scale + hbLagX * 0.85,
+                hdY + 6 * scale - hbWave * 0.8 + hbLagY * 0.85
+            );
             ctx.stroke();
 
             // Golden sun disk emblem on forehead headband
@@ -38684,21 +42037,27 @@
                 updateSamuraiIntroCutscene();
             } else if (typeof samuraiDefeatCutscene !== 'undefined' && samuraiDefeatCutscene && samuraiDefeatCutscene.active) {
                 updateSamuraiDefeatCutscene();
+            } else if (typeof sunGodIntroCutscene !== 'undefined' && sunGodIntroCutscene && sunGodIntroCutscene.active) {
+                updateSunGodIntroCutscene();
+            } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) {
+                updateSunGodDefeatCutscene();
             } else {
                 updateCutscene();
             }
             updateParticles();
             if (!((typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active) ||
-                  (typeof cutsceneIntro81 !== 'undefined' && cutsceneIntro81 && cutsceneIntro81.active) ||
-                  (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) ||
-                  (typeof samuraiIntroCutscene !== 'undefined' && samuraiIntroCutscene && samuraiIntroCutscene.active) ||
-                  (typeof samuraiDefeatCutscene !== 'undefined' && samuraiDefeatCutscene && samuraiDefeatCutscene.active) ||
-                  (typeof mummyIntroCutscene !== 'undefined' && mummyIntroCutscene && mummyIntroCutscene.active) ||
-                  (typeof mummyDefeatCutscene !== 'undefined' && mummyDefeatCutscene && mummyDefeatCutscene.active) ||
-                  (typeof yetiIntroCutscene !== 'undefined' && yetiIntroCutscene && yetiIntroCutscene.active) || 
-                  (typeof yetiDefeatCutscene !== 'undefined' && yetiDefeatCutscene && yetiDefeatCutscene.active) ||
-                  (typeof golemIntroCutscene !== 'undefined' && golemIntroCutscene && golemIntroCutscene.active) ||
-                  (typeof golemCutscene !== 'undefined' && golemCutscene && golemCutscene.active))) {
+                (typeof cutsceneIntro81 !== 'undefined' && cutsceneIntro81 && cutsceneIntro81.active) ||
+                (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) ||
+                (typeof sunGodIntroCutscene !== 'undefined' && sunGodIntroCutscene && sunGodIntroCutscene.active) ||
+                (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) ||
+                (typeof samuraiIntroCutscene !== 'undefined' && samuraiIntroCutscene && samuraiIntroCutscene.active) ||
+                (typeof samuraiDefeatCutscene !== 'undefined' && samuraiDefeatCutscene && samuraiDefeatCutscene.active) ||
+                (typeof mummyIntroCutscene !== 'undefined' && mummyIntroCutscene && mummyIntroCutscene.active) ||
+                (typeof mummyDefeatCutscene !== 'undefined' && mummyDefeatCutscene && mummyDefeatCutscene.active) ||
+                (typeof yetiIntroCutscene !== 'undefined' && yetiIntroCutscene && yetiIntroCutscene.active) ||
+                (typeof yetiDefeatCutscene !== 'undefined' && yetiDefeatCutscene && yetiDefeatCutscene.active) ||
+                (typeof golemIntroCutscene !== 'undefined' && golemIntroCutscene && golemIntroCutscene.active) ||
+                (typeof golemCutscene !== 'undefined' && golemCutscene && golemCutscene.active))) {
                 updateCamera();
             }
         } else if (currentState === STATES.MENU || currentState === STATES.LEVEL_SELECT) {
@@ -38882,6 +42241,8 @@
                 player.reset();
                 if (currentLevelIndex === 100 && hasSamuraiBossCheckpoint()) {
                     startSamuraiQuickRematchCutscene();
+                } else if (currentLevelIndex === 120 && typeof hasSunGodBossCheckpoint === 'function' && hasSunGodBossCheckpoint()) {
+                    startSunGodQuickRematchCutscene();
                 } else {
                     currentState = STATES.PLAYING;
                 }
@@ -38899,12 +42260,12 @@
             triggerFadeTransition(() => {
                 player.reset();
                 if (currentLevelIndex >= 101) {
-                currentSelectPage = 6;
-                generateLevelsGrid();
-                levelSelectScreen.classList.remove('hidden');
-                levelSelectScreen.classList.add('screen-active');
-                currentState = STATES.LEVEL_SELECT;
-            } else if (currentLevelIndex >= 81) {
+                    currentSelectPage = 6;
+                    generateLevelsGrid();
+                    levelSelectScreen.classList.remove('hidden');
+                    levelSelectScreen.classList.add('screen-active');
+                    currentState = STATES.LEVEL_SELECT;
+                } else if (currentLevelIndex >= 81) {
                     currentSelectPage = 5;
                 } else if (currentLevelIndex >= 61) {
                     currentSelectPage = 4;
@@ -38932,6 +42293,8 @@
                 player.reset();
                 if (currentLevelIndex === 100 && hasSamuraiBossCheckpoint()) {
                     startSamuraiQuickRematchCutscene();
+                } else if (currentLevelIndex === 120 && typeof hasSunGodBossCheckpoint === 'function' && hasSunGodBossCheckpoint()) {
+                    startSunGodQuickRematchCutscene();
                 } else {
                     currentState = STATES.PLAYING;
                 }
@@ -38950,12 +42313,12 @@
             triggerFadeTransition(() => {
                 player.reset();
                 if (currentLevelIndex >= 101) {
-                currentSelectPage = 6;
-                generateLevelsGrid();
-                levelSelectScreen.classList.remove('hidden');
-                levelSelectScreen.classList.add('screen-active');
-                currentState = STATES.LEVEL_SELECT;
-            } else if (currentLevelIndex >= 81) {
+                    currentSelectPage = 6;
+                    generateLevelsGrid();
+                    levelSelectScreen.classList.remove('hidden');
+                    levelSelectScreen.classList.add('screen-active');
+                    currentState = STATES.LEVEL_SELECT;
+                } else if (currentLevelIndex >= 81) {
                     currentSelectPage = 5;
                 } else if (currentLevelIndex >= 61) {
                     currentSelectPage = 4;
@@ -39542,10 +42905,418 @@
         }
     }
 
+    // --- STICKMAN CUSTOMIZATION MODAL & ANIMATED PREVIEW ---
+    let previewPose = 'RUN';
+    let previewRafId = null;
+
+    function computeElbow(sh, ha, facingDir, bendFactor) {
+        const dx = ha.x - sh.x;
+        const dy = ha.y - sh.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = dx / len;
+        const ny = dy / len;
+        // Bend elbows backward naturally relative to facing direction
+        let px = -ny;
+        let py = nx;
+        if (px * facingDir > 0) {
+            px = -px;
+            py = -py;
+        }
+        const bend = Math.min(7.5, len * 0.34) * (bendFactor !== undefined ? bendFactor : 1);
+        return {
+            x: (sh.x + ha.x) * 0.5 + px * bend,
+            y: (sh.y + ha.y) * 0.5 + py * bend
+        };
+    }
+
+    function drawStickmanEyes(targetCtx, headX, headY, facingDir, scaleVal, eyeColor, blinkYScale, narrowed) {
+        const styleId = stickmanStyle.eyes;
+        if (styleId === 'classic') return;
+
+        targetCtx.save();
+        const eyeH = Math.max(0.25, blinkYScale) * (narrowed ? 0.72 : 1);
+        targetCtx.fillStyle = eyeColor;
+        targetCtx.shadowColor = eyeColor;
+        targetCtx.shadowBlur = 7 * scaleVal;
+
+        if (styleId === 'visor') {
+            targetCtx.fillStyle = eyeColor;
+            targetCtx.beginPath();
+            targetCtx.roundRect(
+                headX + (facingDir > 0 ? -1.5 : -9.5) * scaleVal,
+                headY - 2.6 * scaleVal,
+                11 * scaleVal,
+                4.2 * scaleVal * Math.max(0.4, blinkYScale),
+                2 * scaleVal
+            );
+            targetCtx.fill();
+            // Animated visor scan highlight
+            const scanOff = (Math.sin(Date.now() * 0.005) * 0.5 + 0.5) * 6 * scaleVal;
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.fillRect(headX + (facingDir > 0 ? -0.5 : -8.5) * scaleVal + scanOff, headY - 2 * scaleVal, 2.2 * scaleVal, 2.8 * scaleVal);
+        } else if (styleId === 'fierce') {
+            const frontX = headX + facingDir * 4.5 * scaleVal;
+            const backX = headX + facingDir * 1.2 * scaleVal;
+            targetCtx.beginPath();
+            targetCtx.moveTo(backX - facingDir * 1.5 * scaleVal, headY - 2.5 * scaleVal * eyeH);
+            targetCtx.lineTo(frontX + facingDir * 3.5 * scaleVal, headY - 0.5 * scaleVal);
+            targetCtx.lineTo(backX, headY + 1.8 * scaleVal * eyeH);
+            targetCtx.closePath();
+            targetCtx.fill();
+        } else {
+            // 'glow' twin expressive eyes
+            targetCtx.beginPath();
+            targetCtx.ellipse(headX + facingDir * 2.2 * scaleVal, headY - 0.8 * scaleVal, 1.65 * scaleVal, 2.3 * scaleVal * eyeH, 0, 0, Math.PI * 2);
+            targetCtx.ellipse(headX + facingDir * 6.0 * scaleVal, headY - 0.8 * scaleVal, 1.45 * scaleVal, 2.1 * scaleVal * eyeH, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+        }
+        targetCtx.restore();
+    }
+
+    function drawTrailingScarfNodes(targetCtx, anchorX, anchorY, nodes, scaleVal, facingDir, velX, velY, scarfCfg, nowMs) {
+        if (!scarfCfg || !scarfCfg.color) return;
+        const rm = MOTION.rmScale();
+        const segLen = 5.5;
+        if (!nodes || nodes.length !== 5) {
+            return;
+        }
+        nodes[0].x = anchorX;
+        nodes[0].y = anchorY;
+        const windX = -facingDir * 2.2 - MOTION.clamp(velX * 0.48, -6, 6);
+        const windY = 1.15 - MOTION.clamp(velY * 0.22, -3.5, 3.5);
+        for (let i = 1; i < nodes.length; i++) {
+            const prev = nodes[i - 1];
+            const cur = nodes[i];
+            const wave = Math.sin(nowMs * 0.011 + i * 1.05) * 1.6 * rm;
+            const tx = cur.x + windX + wave * 0.35;
+            const ty = cur.y + windY + wave;
+            const dx = tx - prev.x;
+            const dy = ty - prev.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            cur.x = prev.x + (dx / dist) * segLen;
+            cur.y = prev.y + (dy / dist) * segLen;
+        }
+
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.strokeStyle = scarfCfg.color;
+        targetCtx.lineWidth = 4.2 * scaleVal;
+        targetCtx.beginPath();
+        targetCtx.moveTo(nodes[0].x * scaleVal, nodes[0].y * scaleVal);
+        for (let i = 1; i < nodes.length - 1; i++) {
+            const xc = ((nodes[i].x + nodes[i + 1].x) * 0.5) * scaleVal;
+            const yc = ((nodes[i].y + nodes[i + 1].y) * 0.5) * scaleVal;
+            targetCtx.quadraticCurveTo(nodes[i].x * scaleVal, nodes[i].y * scaleVal, xc, yc);
+        }
+        const last = nodes[nodes.length - 1];
+        targetCtx.lineTo(last.x * scaleVal, last.y * scaleVal);
+        targetCtx.stroke();
+
+        // Inner highlight stripe
+        targetCtx.strokeStyle = scarfCfg.stripe;
+        targetCtx.lineWidth = 1.4 * scaleVal;
+        targetCtx.stroke();
+
+        // Neck wrap collar ring
+        targetCtx.strokeStyle = scarfCfg.color;
+        targetCtx.lineWidth = 4.5 * scaleVal;
+        targetCtx.beginPath();
+        targetCtx.moveTo((anchorX - 5) * scaleVal, anchorY * scaleVal);
+        targetCtx.lineTo((anchorX + 5) * scaleVal, anchorY * scaleVal);
+        targetCtx.stroke();
+        targetCtx.restore();
+    }
+
+    const previewScarfNodes = [
+        { x: 0, y: -56 },
+        { x: -5, y: -55 },
+        { x: -10, y: -53 },
+        { x: -15, y: -51 },
+        { x: -20, y: -49 }
+    ];
+
+    function renderStickmanPreview() {
+        if (!stickmanPreviewCanvas) return;
+        const pCtx = stickmanPreviewCanvas.getContext('2d');
+        if (!pCtx) return;
+
+        const w = stickmanPreviewCanvas.width;
+        const h = stickmanPreviewCanvas.height;
+        pCtx.clearRect(0, 0, w, h);
+
+        const nowMs = Date.now();
+        const t = nowMs * 0.004;
+        const rm = MOTION.rmScale();
+        const skin = STICKMAN_SKINS[stickmanStyle.body] || STICKMAN_SKINS.classic;
+        const scarfCfg = STICKMAN_SCARVES[stickmanStyle.scarf] || STICKMAN_SCARVES.cyan;
+        const facing = 1;
+        const scale = 1.65;
+
+        pCtx.save();
+        pCtx.translate(w * 0.5, h * 0.84);
+
+        // Floor contact shadow
+        let liftY = 0;
+        let simVx = 0;
+        let simVy = 0;
+        if (previewPose === 'JUMP') {
+            const jumpPhase = (nowMs * 0.0024) % (Math.PI * 2);
+            const sinJ = Math.sin(jumpPhase);
+            liftY = Math.max(0, sinJ) * 32 * rm;
+            simVy = -Math.cos(jumpPhase) * 10;
+            simVx = 3.5;
+        } else if (previewPose === 'RUN') {
+            simVx = 6.5;
+        }
+
+        const shadowRatio = MOTION.clamp(liftY / 45, 0, 1);
+        pCtx.fillStyle = `rgba(2, 6, 23, ${0.42 * (1 - shadowRatio * 0.65)})`;
+        pCtx.beginPath();
+        pCtx.ellipse(0, 4, (24 * (1 - shadowRatio * 0.45)), 6, 0, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // Ambient Aura motes in preview
+        if (stickmanStyle.aura !== 'off') {
+            const auraColor = stickmanStyle.aura === 'frost' ? '#7dd3fc'
+                : (stickmanStyle.aura === 'solar' ? '#fde047'
+                : (stickmanStyle.aura === 'sparks' ? '#f59e0b' : (skin.rim || '#38bdf8')));
+            for (let a = 0; a < 4; a++) {
+                const ang = t * (0.9 + a * 0.23) + a * 1.57;
+                const ax = Math.cos(ang) * (26 + (a % 2) * 8) * rm;
+                const ay = -56 - liftY * 0.8 + Math.sin(ang * 1.3) * 16 * rm;
+                pCtx.fillStyle = auraColor;
+                pCtx.globalAlpha = 0.55;
+                pCtx.beginPath();
+                pCtx.arc(ax, ay, 2.2, 0, Math.PI * 2);
+                pCtx.fill();
+            }
+            pCtx.globalAlpha = 1;
+        }
+
+        pCtx.translate(0, -liftY);
+
+        let hip = { x: 0, y: -38 };
+        let shoulder = { x: 0, y: -54 };
+        let head = { x: 0, y: -68 };
+        let leftHand = { x: -12, y: -38 };
+        let rightHand = { x: 12, y: -38 };
+        let leftKnee = { x: -8, y: -18 };
+        let rightKnee = { x: 8, y: -18 };
+        let leftFoot = { x: -8, y: 0 };
+        let rightFoot = { x: 8, y: 0 };
+
+        if (previewPose === 'RUN') {
+            const cyc = t * 3.2 * rm;
+            const bob = Math.abs(Math.sin(cyc)) * 3.4;
+            hip = { x: -1.6, y: -38 + bob };
+            shoulder = { x: 4.8, y: -54 + bob * 0.8 };
+            head = { x: 6.5, y: -68 + bob * 0.8 };
+            const sL = Math.sin(cyc);
+            const sR = Math.sin(cyc + Math.PI);
+            leftFoot = { x: sL * 16, y: sL > 0 ? -sL * 9 : 0 };
+            rightFoot = { x: sR * 16, y: sR > 0 ? -sR * 9 : 0 };
+            leftKnee = { x: (hip.x + leftFoot.x) * 0.5 + 6, y: -19 + (sL > 0 ? -6 : 1) };
+            rightKnee = { x: (hip.x + rightFoot.x) * 0.5 + 6, y: -19 + (sR > 0 ? -6 : 1) };
+            const armS = Math.cos(cyc);
+            leftHand = { x: -armS * 15, y: -43 - Math.abs(armS) * 3 };
+            rightHand = { x: armS * 15, y: -43 - Math.abs(armS) * 3 };
+        } else if (previewPose === 'JUMP') {
+            if (simVy < -2) {
+                hip = { x: 0, y: -36 };
+                shoulder = { x: 3, y: -52 };
+                head = { x: 4, y: -66 };
+                rightHand = { x: 14, y: -62 };
+                leftHand = { x: -12, y: -56 };
+                rightKnee = { x: 16, y: -34 };
+                rightFoot = { x: 10, y: -20 };
+                leftKnee = { x: -6, y: -20 };
+                leftFoot = { x: -10, y: -4 };
+            } else {
+                hip = { x: 0, y: -36 };
+                shoulder = { x: 4, y: -52 };
+                head = { x: 5, y: -65 };
+                rightHand = { x: 16, y: -46 };
+                leftHand = { x: -16, y: -46 };
+                rightKnee = { x: 12, y: -22 };
+                rightFoot = { x: 9, y: -4 };
+                leftKnee = { x: -8, y: -22 };
+                leftFoot = { x: -10, y: -4 };
+            }
+        } else {
+            const breath = Math.sin(t * 0.9) * 1.5 * rm;
+            hip.y += breath * 0.5;
+            shoulder.y += breath * 0.8;
+            head.y += breath;
+            leftHand.y += breath;
+            rightHand.y += breath;
+        }
+
+        drawTrailingScarfNodes(pCtx, shoulder.x - 1, shoulder.y + 1, previewScarfNodes, scale, facing, simVx, simVy, scarfCfg, nowMs);
+
+        pCtx.save();
+        if (skin.glow) {
+            pCtx.shadowColor = skin.glow;
+            pCtx.shadowBlur = 10;
+        }
+        pCtx.strokeStyle = skin.color;
+        pCtx.fillStyle = skin.color;
+        pCtx.lineWidth = 4.5 * scale;
+        pCtx.lineCap = 'round';
+        pCtx.lineJoin = 'round';
+
+        pCtx.beginPath();
+        pCtx.moveTo(hip.x * scale, hip.y * scale);
+        pCtx.lineTo(shoulder.x * scale, shoulder.y * scale);
+        pCtx.lineTo(head.x * scale, head.y * scale);
+        pCtx.stroke();
+
+        const lElbow = computeElbow(shoulder, leftHand, facing, 1);
+        const rElbow = computeElbow(shoulder, rightHand, facing, 1);
+        pCtx.beginPath();
+        pCtx.moveTo(shoulder.x * scale, shoulder.y * scale);
+        pCtx.lineTo(lElbow.x * scale, lElbow.y * scale);
+        pCtx.lineTo(leftHand.x * scale, leftHand.y * scale);
+        pCtx.moveTo(shoulder.x * scale, shoulder.y * scale);
+        pCtx.lineTo(rElbow.x * scale, rElbow.y * scale);
+        pCtx.lineTo(rightHand.x * scale, rightHand.y * scale);
+        pCtx.stroke();
+
+        pCtx.beginPath();
+        pCtx.moveTo(hip.x * scale, hip.y * scale);
+        pCtx.lineTo(leftKnee.x * scale, leftKnee.y * scale);
+        pCtx.lineTo(leftFoot.x * scale, leftFoot.y * scale);
+        pCtx.moveTo(hip.x * scale, hip.y * scale);
+        pCtx.lineTo(rightKnee.x * scale, rightKnee.y * scale);
+        pCtx.lineTo(rightFoot.x * scale, rightFoot.y * scale);
+        pCtx.stroke();
+
+        const hdX = head.x * scale;
+        const hdY = head.y * scale - 4 * scale;
+        pCtx.beginPath();
+        pCtx.arc(hdX, hdY, 9 * scale, 0, Math.PI * 2);
+        pCtx.fill();
+
+        if (skin.rim && skin.id !== 'classic') {
+            pCtx.strokeStyle = skin.rim;
+            pCtx.lineWidth = 1.4 * scale;
+            pCtx.stroke();
+        }
+        pCtx.restore();
+
+        const blinkLoop = (nowMs % 3800);
+        const blinkY = blinkLoop < 130 ? Math.max(0.15, Math.abs(blinkLoop - 65) / 65) : 1;
+        const eyeCol = (scarfCfg && scarfCfg.color) ? scarfCfg.stripe : (skin.rim || '#38bdf8');
+        drawStickmanEyes(pCtx, hdX, hdY, facing, scale, eyeCol, blinkY, previewPose === 'RUN');
+
+        pCtx.restore();
+    }
+
+    function startPreviewLoop() {
+        if (previewRafId) return;
+        const step = () => {
+            if (!customizeModal || !customizeModal.open) {
+                previewRafId = null;
+                return;
+            }
+            renderStickmanPreview();
+            previewRafId = requestAnimationFrame(step);
+        };
+        previewRafId = requestAnimationFrame(step);
+    }
+
+    function renderCustomizeOptions() {
+        const buildGroup = (container, registry, keyName) => {
+            if (!container) return;
+            container.innerHTML = '';
+            Object.values(registry).forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'customize-chip' + (stickmanStyle[keyName] === opt.id ? ' active' : '');
+                btn.setAttribute('aria-pressed', stickmanStyle[keyName] === opt.id ? 'true' : 'false');
+                const dot = document.createElement('span');
+                dot.className = 'customize-swatch-dot';
+                dot.style.background = opt.swatch;
+                const label = document.createElement('span');
+                label.textContent = opt.label;
+                btn.appendChild(dot);
+                btn.appendChild(label);
+                btn.addEventListener('click', () => {
+                    stickmanStyle[keyName] = opt.id;
+                    saveStickmanStyle();
+                    renderCustomizeOptions();
+                    renderStickmanPreview();
+                });
+                container.appendChild(btn);
+            });
+        };
+
+        buildGroup(skinOptionsGrid, STICKMAN_SKINS, 'body');
+        buildGroup(scarfOptionsGrid, STICKMAN_SCARVES, 'scarf');
+        buildGroup(eyesOptionsGrid, STICKMAN_EYES, 'eyes');
+        buildGroup(auraOptionsGrid, STICKMAN_AURAS, 'aura');
+    }
+
+    function openCustomizeModal() {
+        if (!customizeModal) return;
+        initAudio();
+        renderCustomizeOptions();
+        renderStickmanPreview();
+        if (typeof customizeModal.showModal === 'function') {
+            if (!customizeModal.open) customizeModal.showModal();
+        } else {
+            customizeModal.setAttribute('open', '');
+        }
+        startPreviewLoop();
+    }
+
+    if (btnCustomize) {
+        btnCustomize.addEventListener('click', openCustomizeModal);
+    }
+    if (btnLevelCustomize) {
+        btnLevelCustomize.addEventListener('click', openCustomizeModal);
+    }
+    if (customizePoseTabs) {
+        customizePoseTabs.querySelectorAll('.customize-pose-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                previewPose = btn.getAttribute('data-preview-pose') || 'RUN';
+                customizePoseTabs.querySelectorAll('.customize-pose-btn').forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                renderStickmanPreview();
+            });
+        });
+    }
+    if (customizeModal) {
+        customizeModal.addEventListener('close', () => {
+            customizeModal.returnValue = '';
+            if (previewRafId) {
+                cancelAnimationFrame(previewRafId);
+                previewRafId = null;
+            }
+        });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+            const isOutsideCustomize = (e, dialog) => {
+                const r = dialog.getBoundingClientRect();
+                return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+            };
+            let pressedOutsideCust = false;
+            customizeModal.addEventListener('pointerdown', (e) => {
+                pressedOutsideCust = isOutsideCustomize(e, customizeModal);
+            });
+            customizeModal.addEventListener('pointerup', (e) => {
+                if (pressedOutsideCust && isOutsideCustomize(e, customizeModal)) {
+                    customizeModal.close();
+                }
+            });
+        }
+    }
+
     loadAchievements();
     updateAchievementCounters();
     renderAchievementsGrid();
 
     requestAnimationFrame(gameLoop);
 })();
-
