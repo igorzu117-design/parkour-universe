@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="55%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="neonRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#nightSky)" stroke="url(#neonRim)" stroke-width="5"/>
+  <!-- Crescent Moon & Stars -->
+  <circle cx="88" cy="34" r="16" fill="#fef08a"/>
+  <circle cx="95" cy="29" r="14" fill="#131538"/>
+  <circle cx="28" cy="26" r="2.2" fill="#e0f2fe"/>
+  <circle cx="48" cy="20" r="1.8" fill="#fef08a"/>
+  <circle cx="36" cy="40" r="1.6" fill="#f9a8d4"/>
+  <!-- Night City Skyline & Cozy Cafe Storefront -->
+  <rect x="18" y="62" width="26" height="46" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="48" y="48" width="32" height="60" rx="3" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+  <rect x="84" y="66" width="26" height="42" rx="3" fill="#0f172a" stroke="#f472b6" stroke-width="2"/>
+  <!-- Warm Glowing Windows & Cafe Awning -->
+  <rect x="24" y="70" width="6" height="8" fill="#fde047"/>
+  <rect x="33" y="70" width="6" height="8" fill="#38bdf8"/>
+  <rect x="54" y="56" width="7" height="9" fill="#fde047"/>
+  <rect x="67" y="56" width="7" height="9" fill="#fde047"/>
+  <rect x="54" y="70" width="7" height="9" fill="#38bdf8"/>
+  <rect x="67" y="70" width="7" height="9" fill="#fde047"/>
+  <rect x="52" y="88" width="24" height="16" rx="2" fill="#fbbf24"/>
+  <rect x="50" y="84" width="28" height="5" rx="2" fill="#ec4899"/>
+  <rect x="90" y="74" width="14" height="7" rx="2" fill="#38bdf8"/>
+  <rect x="90" y="88" width="14" height="15" rx="2" fill="#fde047"/>
+  <!-- Asphalt Boulevard -->
+  <rect x="12" y="106" width="104" height="10" rx="4" fill="#020617"/>
+  <rect x="24" y="110" width="16" height="2.5" fill="#facc15"/>
+  <rect x="56" y="110" width="16" height="2.5" fill="#facc15"/>
+  <rect x="88" y="110" width="16" height="2.5" fill="#facc15"/>
+</svg>
+

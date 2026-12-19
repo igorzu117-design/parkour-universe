@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Russo+One&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=motion_design_v2">
+    <link rel="stylesheet" href="style.css?v=level_140_boss_v1">
 </head>
 <body>
     <div id="app">
@@ -36,7 +36,7 @@
                     <button type="button" id="btnAchievements" class="btn btn-achievements">
                         <span class="btn-icon">🏆</span>
                         <span class="btn-text">Достижения</span>
-                        <span class="ach-btn-badge" id="menuAchCount">0 / 17</span>
+                        <span class="ach-btn-badge" id="menuAchCount">0 / 19</span>
                     </button>
                 </div>
                 <div class="controls-preview">
@@ -80,7 +80,7 @@
                         </button>
                         <button type="button" id="btnLevelAchievements" class="btn-ach-icon" title="Достижения" aria-label="Открыть достижения">
                             <span>🏆</span>
-                            <span id="levelAchCount">0/17</span>
+                            <span id="levelAchCount">0/19</span>
                         </button>
                         <button id="btnBackToMenu" class="btn-close" aria-label="Вернуться в меню">✕</button>
                     </div>
@@ -113,6 +113,7 @@
                     <span class="indicator-dot" id="dotPage4" title="4 Страница: Исохшая земля"></span>
                     <span class="indicator-dot" id="dotPage5" title="5 Страница: Цветение сакуры"></span>
                     <span class="indicator-dot" id="dotPage6" title="6 Страница: Небесные острова"></span>
+                    <span class="indicator-dot" id="dotPage7" title="7 Страница: Ночная Безмятежность"></span>
                 </div>
             </div>
         </div>
@@ -310,7 +311,7 @@
                 <div class="achievements-header">
                     <div class="achievements-title-group">
                         <h2 id="achievementsTitle" class="achievements-title">🏆 Достижения</h2>
-                        <span class="achievements-progress-badge" id="achievementsProgressBadge">0 / 17</span>
+                        <span class="achievements-progress-badge" id="achievementsProgressBadge">0 / 19</span>
                     </div>
                     <form method="dialog">
                         <button type="submit" value="close" class="btn-close" aria-label="Закрыть достижения" autofocus>✕</button>
@@ -325,11 +326,11 @@
                 <div class="achievements-tabs" id="achievementsTabs" role="tablist" aria-label="Группы достижений">
                     <button type="button" class="ach-tab active" role="tab" aria-selected="true" data-group="locations">
                         <span>🗺️ Локации</span>
-                        <span class="ach-tab-count" id="achTabCountLocations">0/6</span>
+                        <span class="ach-tab-count" id="achTabCountLocations">0/7</span>
                     </button>
                     <button type="button" class="ach-tab" role="tab" aria-selected="false" data-group="levels">
                         <span>🏆 Уровни</span>
-                        <span class="ach-tab-count" id="achTabCountLevels">0/5</span>
+                        <span class="ach-tab-count" id="achTabCountLevels">0/6</span>
                     </button>
                     <button type="button" class="ach-tab" role="tab" aria-selected="false" data-group="deaths">
                         <span>💀 Смерти</span>
@@ -387,6 +388,25 @@
             </div>
         </dialog>
 
+        <!-- Developer Command Console Dialog (Opened via Backquote `) -->
+        <dialog id="devConsoleModal" class="dev-console-dialog" closedby="any" aria-labelledby="devConsoleTitle">
+            <div class="dev-console-card glass-panel">
+                <div class="dev-console-header">
+                    <h2 id="devConsoleTitle" class="dev-console-title">⌨️ Поле команды</h2>
+                    <form method="dialog">
+                        <button type="submit" value="close" class="btn-close" aria-label="Закрыть поле команды">✕</button>
+                    </form>
+                </div>
+                <p id="devConsoleNotice" class="dev-console-notice">Если ты это открыл, то лучше нажми обратно и играй дальше. Потому что это только для разработчика, и команды не узнаешь. Проказник.</p>
+                <form id="devConsoleForm" class="dev-console-form" autocomplete="off">
+                    <label for="devConsoleInput" class="inclusively-hidden">Поле команды</label>
+                    <input type="text" id="devConsoleInput" class="dev-console-input" name="command" placeholder="&gt; ..." autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+                    <button type="submit" class="btn-dev-submit">Ввод</button>
+                </form>
+                <p id="devConsoleFeedback" class="dev-console-feedback" aria-live="polite"></p>
+            </div>
+        </dialog>
+
         <!-- Achievement Unlock Toast Region & Screen Reader Live Region Fallback -->
         <div id="achievementToastRegion" class="achievement-toast-region" role="region" aria-label="Уведомления о достижениях"></div>
         <p class="inclusively-hidden">Уведомления о достижениях</p>
@@ -395,6 +415,6 @@
 
     <script src="assets/vendor/pixi.min.js"></script>
     <script src="pixi-vfx.js"></script>
-    <script src="game.js?v=motion_design_v2"></script>
+    <script src="game.js?v=level_140_boss_v1"></script>
 </body>
 </html>

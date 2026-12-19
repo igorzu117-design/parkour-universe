@@ -114,7 +114,7 @@ canvas {
     max-width: 500px;
     width: 90%;
     position: relative;
-    overflow: hidden;
+    overflow: clip;
 }
 
 .glass-panel::before {
@@ -251,24 +251,27 @@ canvas {
 
 /* Level Selection Modal */
 .level-card {
-    max-width: 680px;
-    width: 92%;
-    padding: 36px 40px;
+    max-width: 960px;
+    width: min(960px, 95%);
+    padding: 40px 44px;
 }
 
 .level-header {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: safe center;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 6px;
+    gap: 12px 16px;
+    margin-bottom: 10px;
 }
 
 .level-title {
     font-family: var(--font-heading);
-    font-size: 2.2rem;
+    font-size: clamp(1.65rem, 2.3vw, 2.1rem);
     color: #c084fc;
     text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .level-page-badge {
@@ -282,6 +285,7 @@ canvas {
     padding: 7px 18px;
     border-radius: 99px;
     white-space: nowrap;
+    max-inline-size: 100%;
     text-transform: uppercase;
     display: inline-flex;
     align-items: center;
@@ -319,19 +323,19 @@ canvas {
 .levels-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 14px;
+    gap: 16px;
     position: relative;
     z-index: 2;
 }
 
 .level-tile {
-    height: 65px;
-    border-radius: 14px;
+    height: 74px;
+    border-radius: 15px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 1.35rem;
+    font-size: 1.4rem;
     font-weight: 800;
     transition: all 0.2s ease;
 }
@@ -991,6 +995,41 @@ canvas {
     }
 }
 
+/* Theme 7: Night Serenity (Ночная Безмятежность - Midnight Indigo & Soft Cafe Neon) */
+.level-page-arrow.theme-night:not(.disabled) {
+    border-color: rgba(129, 140, 248, 0.72);
+    color: #e0e7ff;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 16px rgba(99, 102, 241, 0.45);
+}
+
+.level-page-arrow.theme-night:hover:not(.disabled) {
+    background: rgba(30, 27, 75, 0.95);
+    border-color: #38bdf8;
+    color: #ffffff;
+    box-shadow: 0 0 28px rgba(99, 102, 241, 0.95), 0 0 46px rgba(56, 189, 248, 0.5);
+}
+
+.level-page-arrow.theme-night:active:not(.disabled) {
+    background: rgba(49, 46, 129, 0.98);
+}
+
+.level-page-arrow.theme-night.pulse-hint:not(.disabled) {
+    animation: arrowPulseNight 2.4s infinite ease-in-out;
+}
+
+@keyframes arrowPulseNight {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 14px rgba(99, 102, 241, 0.45);
+        border-color: rgba(129, 140, 248, 0.68);
+    }
+    50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 28px rgba(99, 102, 241, 0.9), 0 0 42px rgba(56, 189, 248, 0.45);
+        border-color: #38bdf8;
+    }
+}
+
 /* Pagination Dots */
 .level-pagination-indicator {
     display: flex;
@@ -1054,6 +1093,12 @@ canvas {
     box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
 }
 
+.indicator-dot.active.night {
+    background: linear-gradient(90deg, #312e81, #6366f1, #38bdf8);
+    border-color: #a5b4fc;
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.85);
+}
+
 .level-page-badge.page-building {
     color: #38bdf8;
     background: rgba(14, 165, 233, 0.16);
@@ -1094,6 +1139,13 @@ canvas {
     background: linear-gradient(135deg, rgba(14, 165, 233, 0.28) 0%, rgba(250, 204, 21, 0.18) 100%);
     border-color: rgba(125, 211, 252, 0.72);
     box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+}
+
+.level-page-badge.page-night {
+    color: #e0e7ff;
+    background: linear-gradient(135deg, rgba(30, 27, 75, 0.78) 0%, rgba(49, 46, 129, 0.62) 100%);
+    border-color: rgba(129, 140, 248, 0.72);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.45);
 }
 
 /* Nature Level Tile Style */
@@ -1195,6 +1247,46 @@ canvas {
     background: linear-gradient(135deg, #0369a1 0%, #0ea5e9 45%, #f59e0b 100%) !important;
     border: 2px solid rgba(254, 240, 138, 0.9) !important;
     box-shadow: 0 0 26px rgba(56, 189, 248, 0.7), inset 0 0 16px rgba(254, 240, 138, 0.4) !important;
+}
+
+/* Night Serenity Level Tile Style (Page 7: Ночная Безмятежность) */
+.level-tile.unlocked.night {
+    background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #0284c7 100%);
+    border: 1px solid rgba(165, 180, 252, 0.72);
+    box-shadow: 0 4px 20px rgba(67, 56, 202, 0.55);
+    color: #f8fafc;
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.8);
+}
+
+.level-tile.unlocked.night:hover {
+    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 8px 30px rgba(99, 102, 241, 0.9), 0 0 18px rgba(56, 189, 248, 0.55);
+    background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #38bdf8 100%);
+}
+
+.level-tile.locked.night {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px dashed rgba(129, 140, 248, 0.35);
+    color: rgba(165, 180, 252, 0.45);
+}
+
+.level-tile.unlocked.night.boss-level-140 {
+    background: linear-gradient(135deg, #0f172a 0%, #4c1d95 45%, #be185d 82%, #06b6d4 100%);
+    border: 2px solid rgba(56, 189, 248, 0.92);
+    box-shadow: 0 4px 24px rgba(168, 85, 247, 0.65), 0 0 16px rgba(6, 182, 212, 0.45);
+    color: #ffffff;
+}
+
+.level-tile.unlocked.night.boss-level-140:hover {
+    transform: translateY(-4px) scale(1.07);
+    background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 40%, #e11d48 78%, #22d3ee 100%);
+    box-shadow: 0 8px 34px rgba(217, 70, 239, 0.9), 0 0 22px rgba(34, 211, 238, 0.75);
+}
+
+.level-tile.locked.night.boss-level-140 {
+    background: rgba(30, 27, 75, 0.75);
+    border: 1px dashed rgba(217, 70, 239, 0.5);
+    color: rgba(244, 114, 182, 0.6);
 }
 
 /* Lighter Inventory HUD Badge (Below Controls Hint) */
@@ -1843,6 +1935,19 @@ canvas {
     letter-spacing: 0.5px;
 }
 
+@media (max-width: 880px) {
+    .level-card {
+        padding: 30px 24px;
+        width: 95%;
+    }
+    .level-page-badge {
+        order: 3;
+        flex: 1 1 100%;
+        white-space: normal;
+        text-align: center;
+    }
+}
+
 @media (max-width: 660px) {
     .level-card {
         padding: 24px 14px;
@@ -1853,8 +1958,8 @@ canvas {
     }
     .level-page-badge {
         order: 3;
-        width: 100%;
-        margin-top: 6px;
+        flex: 1 1 100%;
+        margin-top: 4px;
         font-size: 0.8rem;
         padding: 5px 12px;
     }
@@ -1929,8 +2034,10 @@ canvas {
 
 .level-header-actions {
     display: flex;
-    align-items: center;
+    align-items: safe center;
     gap: 10px;
+    flex-shrink: 0;
+    margin-inline-start: auto;
 }
 
 .btn-ach-icon {
@@ -2662,13 +2769,187 @@ canvas {
     .customize-dialog::backdrop,
     .customize-chip,
     .customize-pose-btn,
-    .btn-customize {
+    .btn-customize,
+    .dev-console-dialog,
+    .dev-console-dialog::backdrop,
+    .btn-dev-submit {
         transition: none;
     }
     .customize-chip:hover,
-    .btn-customize:hover {
+    .btn-customize:hover,
+    .btn-dev-submit:hover {
         transform: none;
     }
 }
+
+/* ==========================================
+   DEVELOPER COMMAND CONSOLE (` BACKQUOTE)
+   ========================================== */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.dev-console-dialog {
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    width: min(560px, 92vw);
+    max-width: min(560px, 92vw);
+    overflow: visible;
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+}
+
+.dev-console-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@starting-style {
+    .dev-console-dialog[open] {
+        opacity: 0;
+        transform: translateY(-12px) scale(0.96);
+    }
+}
+
+.dev-console-dialog::backdrop {
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.2s ease, overlay 0.2s allow-discrete, display 0.2s allow-discrete;
+}
+
+.dev-console-dialog[open]::backdrop {
+    opacity: 1;
+}
+
+@starting-style {
+    .dev-console-dialog[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+.dev-console-card {
+    padding: 22px 24px 20px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.96) 0%, rgba(28, 12, 18, 0.96) 100%);
+    border: 1.5px solid rgba(249, 115, 22, 0.45);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 36px rgba(234, 88, 12, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dev-console-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dev-console-title {
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    color: #fdba74;
+    letter-spacing: 0.6px;
+    margin: 0;
+    text-shadow: 0 0 14px rgba(249, 115, 22, 0.4);
+}
+
+.dev-console-notice {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(2, 6, 23, 0.68);
+    border: 1px solid rgba(251, 146, 60, 0.3);
+    color: #fde68a;
+    font-size: 0.94rem;
+    font-weight: 600;
+    line-height: 1.48;
+}
+
+.dev-console-form {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.dev-console-input {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(148, 163, 184, 0.34);
+    background: rgba(2, 6, 23, 0.9);
+    color: #fff7ed;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dev-console-input::placeholder {
+    color: rgba(148, 163, 184, 0.55);
+    letter-spacing: 0.4px;
+}
+
+.dev-console-input:focus-visible {
+    outline: none;
+    border-color: #fb923c;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25), 0 0 18px rgba(249, 115, 22, 0.3);
+}
+
+.btn-dev-submit {
+    padding: 11px 18px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(251, 146, 60, 0.65);
+    background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+    color: #ffffff;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(234, 88, 12, 0.36);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.btn-dev-submit:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 22px rgba(249, 115, 22, 0.55);
+    filter: brightness(1.08);
+}
+
+.btn-dev-submit:focus-visible {
+    outline: 2px solid #fde047;
+    outline-offset: 2px;
+}
+
+.dev-console-feedback {
+    margin: 0;
+    min-height: 1.25em;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #94a3b8;
+}
+
+.dev-console-feedback.is-success {
+    color: #fb923c;
+    text-shadow: 0 0 10px rgba(249, 115, 22, 0.45);
+}
+
+.dev-console-feedback.is-denied {
+    color: #f87171;
+}
+
 
 

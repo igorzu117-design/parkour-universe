@@ -88,11 +88,12 @@
 
     function getCurrentBiomeName() {
         const theme = currentLevelData && currentLevelData.theme;
-        if (theme === 'sky' || currentLevelIndex >= 101) return 'sky';
+        if (theme === 'night' || currentLevelIndex >= 121) return 'night';
+        if (theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120)) return 'sky';
         if (theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100)) return 'sakura';
         if (theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80)) return 'desert';
         if (theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60)) return 'snow';
-        if (theme === 'nature' || (currentLevelIndex >= 21 && currentLevelIndex <= 40)) return 'nature';
+        if (theme === 'nature' || currentLevelIndex >= 21) return 'nature';
         return 'lab';
     }
 
@@ -137,6 +138,7 @@
     const dotPage4 = document.getElementById('dotPage4');
     const dotPage5 = document.getElementById('dotPage5');
     const dotPage6 = document.getElementById('dotPage6');
+    const dotPage7 = document.getElementById('dotPage7');
     const levelPageBadge = document.getElementById('levelPageBadge');
     const cutsceneOverlay = document.getElementById('cutsceneOverlay');
     const cutsceneChapter = document.getElementById('cutsceneChapter');
@@ -177,6 +179,11 @@
     const scarfOptionsGrid = document.getElementById('scarfOptionsGrid');
     const eyesOptionsGrid = document.getElementById('eyesOptionsGrid');
     const auraOptionsGrid = document.getElementById('auraOptionsGrid');
+    const devConsoleModal = document.getElementById('devConsoleModal');
+    const devConsoleForm = document.getElementById('devConsoleForm');
+    const devConsoleInput = document.getElementById('devConsoleInput');
+    const devConsoleFeedback = document.getElementById('devConsoleFeedback');
+    const devConsoleNotice = document.getElementById('devConsoleNotice');
     const menuAchCount = document.getElementById('menuAchCount');
     const levelAchCount = document.getElementById('levelAchCount');
     const achievementsModal = document.getElementById('achievementsModal');
@@ -1166,6 +1173,95 @@
                 gain.connect(audioCtx.destination);
                 osc.start(now);
                 osc.stop(now + 0.56);
+            } else if (type === 'magmaErupt') {
+                // Deep volcanic eruption rumble + blazing fire surge
+                const rumble = audioCtx.createOscillator();
+                const rGain = audioCtx.createGain();
+                rumble.type = 'sawtooth';
+                rumble.frequency.setValueAtTime(110, now);
+                rumble.frequency.exponentialRampToValueAtTime(32, now + 0.72);
+                rGain.gain.setValueAtTime(0.38, now);
+                rGain.gain.exponentialRampToValueAtTime(0.005, now + 0.75);
+                rumble.connect(rGain);
+                rGain.connect(audioCtx.destination);
+                rumble.start(now);
+                rumble.stop(now + 0.78);
+
+                const flare = audioCtx.createOscillator();
+                const fGain = audioCtx.createGain();
+                flare.type = 'triangle';
+                flare.frequency.setValueAtTime(280, now + 0.04);
+                flare.frequency.exponentialRampToValueAtTime(640, now + 0.36);
+                fGain.gain.setValueAtTime(0.22, now + 0.04);
+                fGain.gain.exponentialRampToValueAtTime(0.005, now + 0.42);
+                flare.connect(fGain);
+                fGain.connect(audioCtx.destination);
+                flare.start(now + 0.04);
+                flare.stop(now + 0.44);
+            } else if (type === 'magmaSlice') {
+                // Searing molten blade cleave through solid obstacles
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(460, now);
+                osc.frequency.exponentialRampToValueAtTime(68, now + 0.32);
+                gain.gain.setValueAtTime(0.34, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.34);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            } else if (type === 'beamChargeKey') {
+                // Futuristic resonant synth chime when activating V + T + R + Ctrl beam charge
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'beamFire') {
+                // Massive twin-oscillator plasma beam discharge & collision roar
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'sawtooth';
+                osc1.frequency.setValueAtTime(280, now);
+                osc1.frequency.exponentialRampToValueAtTime(64, now + 0.55);
+                gain1.gain.setValueAtTime(0.36, now);
+                gain1.gain.exponentialRampToValueAtTime(0.005, now + 0.58);
+                osc1.connect(gain1);
+                gain1.connect(audioCtx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.6);
+
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(620, now);
+                osc2.frequency.exponentialRampToValueAtTime(220, now + 0.42);
+                gain2.gain.setValueAtTime(0.22, now);
+                gain2.gain.exponentialRampToValueAtTime(0.004, now + 0.45);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start(now);
+                osc2.stop(now + 0.46);
+            } else if (type === 'beamClashPush') {
+                // Electric plasma surge pulse on matching A / W / S press
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(1040, now + 0.11);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.13);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
             }
         } catch (e) {
             console.error(e);
@@ -1228,7 +1324,14 @@
     }
 
     window.addEventListener('keydown', (e) => {
-        if (achievementsModal && achievementsModal.open) return;
+        if (e.code === 'Backquote' || e.key === '`') {
+            e.preventDefault();
+            toggleDevConsoleModal();
+            return;
+        }
+        if ((devConsoleModal && devConsoleModal.open) || (customizeModal && customizeModal.open) || (achievementsModal && achievementsModal.open)) {
+            return;
+        }
         initAudio();
 
         const isGameKey = [
@@ -1239,7 +1342,13 @@
             'Escape', 'KeyP'
         ].includes(e.code) || e.key === 'Control' || e.key === 'Shift';
 
-        if (isGameKey) {
+        const isLevel140ComboKey = (
+            currentLevelIndex === 140 &&
+            (currentState === STATES.PLAYING || currentState === STATES.CUTSCENE) &&
+            (['KeyV', 'KeyT', 'KeyR', 'ControlLeft', 'ControlRight'].includes(e.code) || e.key === 'Control')
+        );
+
+        if (isGameKey || isLevel140ComboKey) {
             e.preventDefault();
         }
 
@@ -1331,6 +1440,22 @@
                     finishSunGodDefeatCutscene();
                     return;
                 }
+            } else if (typeof nightBossIntroCutscene !== 'undefined' && nightBossIntroCutscene && nightBossIntroCutscene.active) {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    advanceNightBossIntroCutscene();
+                    return;
+                } else if (e.code === 'Escape') {
+                    finishNightBossIntroCutscene();
+                    return;
+                }
+            } else if (typeof nightBossDefeatCutscene !== 'undefined' && nightBossDefeatCutscene && nightBossDefeatCutscene.active) {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    advanceNightBossDefeatCutscene();
+                    return;
+                } else if (e.code === 'Escape') {
+                    finishNightBossDefeatCutscene();
+                    return;
+                }
             }
         }
 
@@ -1361,9 +1486,19 @@
                     playSound('jump');
                     generateLevelsGrid();
                     return;
+                } else if (currentSelectPage === 6) {
+                    currentSelectPage = 7;
+                    playSound('jump');
+                    generateLevelsGrid();
+                    return;
                 }
             } else if (e.code === 'ArrowLeft') {
-                if (currentSelectPage === 6) {
+                if (currentSelectPage === 7) {
+                    currentSelectPage = 6;
+                    playSound('jump');
+                    generateLevelsGrid();
+                    return;
+                } else if (currentSelectPage === 6) {
                     currentSelectPage = 5;
                     playSound('jump');
                     generateLevelsGrid();
@@ -1399,6 +1534,15 @@
 
         if (currentState === STATES.PAUSED) return;
 
+        // Level 140 Single-Ability Boss Duel: route all combat keys exclusively to the Beam Charge & Clash system
+        if (currentState === STATES.PLAYING && currentLevelIndex === 140 && typeof nightBeamBoss !== 'undefined' && nightBeamBoss.active && !nightBeamBoss.isFallen && player.state !== 'DEFEAT') {
+            if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.key === 'Control') {
+                keys.crouch = true;
+            }
+            handleNightBossKeyDown(e);
+            return;
+        }
+
         if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
         if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
         if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
@@ -1421,6 +1565,13 @@
                 }
             } else if (currentState === STATES.PLAYING && currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && sunGodBoss.active && !sunGodBoss.isFallen && player.state !== 'DEFEAT') {
                 activatePlayerMirror();
+            } else if (currentState === STATES.PLAYING && currentLevelData && (currentLevelData.theme === 'night' || currentLevelIndex >= 121) && player.state !== 'DEFEAT') {
+                if (e.code === 'KeyF') {
+                    playerPunch();
+                } else {
+                    const nearLadderNow = currentLevelData.ladders && currentLevelData.ladders.some(lad => Math.abs(player.x - lad.x) < 55 && player.y >= lad.topY - 40 && player.y <= lad.bottomY + 30);
+                    if (!nearLadderNow) playerPunch();
+                }
             }
         }
         if (e.code === 'Space') {
@@ -1452,6 +1603,11 @@
                 }
             } else if (currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && sunGodBoss.active && !sunGodBoss.isFallen) {
                 activatePlayerMirror();
+            } else if (currentLevelIndex === 140 && typeof nightBeamBoss !== 'undefined' && nightBeamBoss.active && !nightBeamBoss.isFallen) {
+                // Single-ability duel on Level 140: punching disabled during beam fight
+                return;
+            } else if (!player.hasSamuraiOutfit && currentLevelData && currentLevelData.theme === 'night') {
+                playerPunch();
             } else if (player.hasSamuraiOutfit || (currentLevelData && currentLevelData.theme === 'sakura') || (currentLevelIndex >= 81 && currentLevelIndex <= 100)) {
                 playerKatanaSlash();
             } else {
@@ -1468,7 +1624,13 @@
             'ShiftLeft', 'ShiftRight'
         ].includes(e.code) || e.key === 'Control' || e.key === 'Shift';
 
-        if (isGameKey) {
+        const isLevel140ComboKey = (
+            currentLevelIndex === 140 &&
+            (currentState === STATES.PLAYING || currentState === STATES.CUTSCENE) &&
+            (['KeyV', 'KeyT', 'KeyR', 'ControlLeft', 'ControlRight'].includes(e.code) || e.key === 'Control')
+        );
+
+        if (isGameKey || isLevel140ComboKey) {
             e.preventDefault();
         }
 
@@ -1489,7 +1651,8 @@
     let unlockedPage4Levels = 80; // 4th Page (Исохшая земля): levels 61-80 unlocked (Boss Level 80)!
     let unlockedPage5Levels = 100; // 5th Page (Цветение сакуры): levels 81-100 unlocked (Boss Level 100)!
     let unlockedPage6Levels = 120; // 6th Page (Небесные острова): levels 101-120 unlocked (Boss Level 120)!
-    let currentSelectPage = 1;    // 1: Building (1-20), 2: Nature (21-40), 3: Eternal Cold (41-60), 4: Dried Earth (61-80), 5: Sakura Blossom (81-100), 6: Sky Islands (101-120)
+    let unlockedPage7Levels = 140; // 7th Page (Ночная Безмятежность): levels 121-140 unlocked (Boss Level 140)!
+    let currentSelectPage = 1;    // 1: Building (1-20), 2: Nature (21-40), 3: Eternal Cold (41-60), 4: Dried Earth (61-80), 5: Sakura Blossom (81-100), 6: Sky Islands (101-120), 7: Night Serenity (121-140)
     let currentLevelIndex = 1;
 
     const levelsData = {
@@ -19287,26 +19450,799 @@
         };
     })();
 
+    // --- LEVEL 121: NIGHT SERENITY (PAGE 7 - НОЧНАЯ БЕЗМЯТЕЖНОСТЬ) ---
+    levelsData[121] = {
+        id: 121,
+        title: "Уровень 121: Ночная Безмятежность",
+        theme: "night",
+        hasThirst: false,
+        worldWidth: 11400,
+        groundY: 540,
+        playerStartX: 160,
+        platforms: [
+            { x: 0, y: 540, w: 11400, h: 200, type: 'ground' }
+        ],
+        // City Buildings (Cafes, 24h Shops, Apartments, Towers) & Parked Night Cars
+        boxes: [
+            // District 1: Cozy Cafe Boulevard (0..2600)
+            { id: "n121_car1", x: 430, y: 492, w: 118, h: 48, isNightCar: true, carStyle: "taxi", carDir: 1, noLedgeGrab: true },
+            { id: "n121_b1", x: 760, y: 390, w: 230, h: 150, isNightBuilding: true, nightStyle: "cafe" },
+            { id: "n121_car2", x: 1110, y: 486, w: 132, h: 54, isNightCar: true, carStyle: "van", carDir: -1, noLedgeGrab: true },
+            { id: "n121_b2", x: 1450, y: 320, w: 250, h: 220, isNightBuilding: true, nightStyle: "shop" },
+            { id: "n121_b3", x: 1840, y: 255, w: 270, h: 285, isNightBuilding: true, nightStyle: "apartment" },
+            { id: "n121_car3", x: 2290, y: 494, w: 114, h: 46, isNightCar: true, carStyle: "sedan", carDir: 1, noLedgeGrab: true },
+
+            // District 2: Night Avenue & 24h Shops (2600..5400)
+            { id: "n121_b4", x: 2660, y: 375, w: 240, h: 165, isNightBuilding: true, nightStyle: "cafe" },
+            { id: "n121_car4", x: 3040, y: 494, w: 116, h: 46, isNightCar: true, carStyle: "sport", carDir: 1, noLedgeGrab: true },
+            { id: "n121_b5", x: 3390, y: 345, w: 240, h: 195, isNightBuilding: true, nightStyle: "shop" },
+            { id: "n121_b6", x: 3790, y: 245, w: 270, h: 295, isNightBuilding: true, nightStyle: "apartment" },
+            { id: "n121_b7", x: 4380, y: 315, w: 260, h: 225, isNightBuilding: true, nightStyle: "cafe" },
+            { id: "n121_car5", x: 4790, y: 486, w: 136, h: 54, isNightCar: true, carStyle: "van", carDir: -1, noLedgeGrab: true },
+            { id: "n121_car6", x: 5050, y: 492, w: 118, h: 48, isNightCar: true, carStyle: "taxi", carDir: 1, noLedgeGrab: true },
+
+            // District 3: Midnight Neon Quarter (5400..8400)
+            { id: "n121_b8", x: 5420, y: 365, w: 250, h: 175, isNightBuilding: true, nightStyle: "shop" },
+            { id: "n121_b9", x: 5830, y: 240, w: 270, h: 300, isNightBuilding: true, nightStyle: "apartment" },
+            { id: "n121_car7", x: 6360, y: 494, w: 116, h: 46, isNightCar: true, carStyle: "sedan", carDir: -1, noLedgeGrab: true },
+            { id: "n121_car8", x: 6600, y: 494, w: 116, h: 46, isNightCar: true, carStyle: "sport", carDir: 1, noLedgeGrab: true },
+            { id: "n121_b10", x: 6960, y: 340, w: 260, h: 200, isNightBuilding: true, nightStyle: "cafe" },
+            { id: "n121_b11", x: 7420, y: 235, w: 280, h: 305, isNightBuilding: true, nightStyle: "apartment" },
+            { id: "n121_b12", x: 7990, y: 330, w: 250, h: 210, isNightBuilding: true, nightStyle: "shop" },
+
+            // District 4: Moonlight Boulevard & Finish Terrace (8400..11400)
+            { id: "n121_car9", x: 8420, y: 492, w: 118, h: 48, isNightCar: true, carStyle: "taxi", carDir: 1, noLedgeGrab: true },
+            { id: "n121_car10", x: 8670, y: 486, w: 134, h: 54, isNightCar: true, carStyle: "van", carDir: 1, noLedgeGrab: true },
+            { id: "n121_b13", x: 9040, y: 350, w: 250, h: 190, isNightBuilding: true, nightStyle: "cafe" },
+            { id: "n121_b14", x: 9470, y: 250, w: 260, h: 290, isNightBuilding: true, nightStyle: "apartment" },
+            { id: "n121_car11", x: 9920, y: 494, w: 116, h: 46, isNightCar: true, carStyle: "sedan", carDir: -1, noLedgeGrab: true },
+            { id: "n121_b15", x: 10240, y: 360, w: 250, h: 180, isNightBuilding: true, nightStyle: "shop" },
+            { id: "n121_b16", x: 10680, y: 250, w: 460, h: 290, isNightBuilding: true, nightStyle: "cafe" }
+        ],
+        ladders: [
+            { id: "n121_lad1", x: 1468, topY: 320, bottomY: 540, w: 40, isNightLadder: true },
+            { id: "n121_lad2", x: 3808, topY: 245, bottomY: 540, w: 40, isNightLadder: true },
+            { id: "n121_lad3", x: 5848, topY: 240, bottomY: 540, w: 40, isNightLadder: true },
+            { id: "n121_lad4", x: 9488, topY: 250, bottomY: 540, w: 40, isNightLadder: true },
+            { id: "n121_lad5", x: 10698, topY: 250, bottomY: 540, w: 40, isNightLadder: true }
+        ],
+        turniks: [
+            { id: "n121_tur1", x: 1765, y: 235, boxBottomY: 540, length: 88, isNightTurnik: true },
+            { id: "n121_tur2", x: 7315, y: 225, boxBottomY: 540, length: 92, isNightTurnik: true }
+        ],
+        ropes: [
+            { id: "n121_rop1", x: 4215, anchorY: 58, length: 185, isNightRope: true },
+            { id: "n121_rop2", x: 7845, anchorY: 58, length: 185, isNightRope: true }
+        ],
+        // Flying Patrol Robots (Head + Arms, NO body/legs): hover in mid-air, block full vertical height (cannot jump over!), push player back until destroyed!
+        nightRobots: [
+            { id: "n121_rob1", x: 650, y: 540, w: 52, h: 52, patrolMinX: 590, patrolMaxX: 720, speed: 1.45, hp: 2, maxHp: 2, spawnFacing: -1 },
+            { id: "n121_rob2", x: 1335, y: 540, w: 52, h: 52, patrolMinX: 1278, patrolMaxX: 1405, speed: 1.6, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob3", x: 2530, y: 540, w: 52, h: 52, patrolMinX: 2440, patrolMaxX: 2620, speed: 1.65, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob4", x: 3260, y: 540, w: 52, h: 52, patrolMinX: 3190, patrolMaxX: 3350, speed: 1.7, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob5", x: 5270, y: 540, w: 52, h: 52, patrolMinX: 5200, patrolMaxX: 5380, speed: 1.75, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob6", x: 6220, y: 540, w: 52, h: 52, patrolMinX: 6140, patrolMaxX: 6320, speed: 1.75, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob7", x: 7600, y: 235, w: 52, h: 52, patrolMinX: 7540, patrolMaxX: 7665, speed: 1.4, hp: 2, maxHp: 2, spawnFacing: -1 },
+            { id: "n121_rob8", x: 8920, y: 540, w: 52, h: 52, patrolMinX: 8842, patrolMaxX: 9000, speed: 1.8, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob9", x: 10135, y: 540, w: 52, h: 52, patrolMinX: 10070, patrolMaxX: 10200, speed: 1.85, hp: 3, maxHp: 3, spawnFacing: -1 },
+            { id: "n121_rob10", x: 10580, y: 540, w: 52, h: 52, patrolMinX: 10520, patrolMaxX: 10645, speed: 1.85, hp: 3, maxHp: 3, spawnFacing: -1 }
+        ],
+        flag: { x: 11020, y: 250, poleHeight: 115, bannerW: 48, bannerH: 34, isNightFlag: true }
+    };
+
+    // --- LEVELS 122-139: NIGHT SERENITY (PAGE 7 - НОЧНАЯ БЕЗМЯТЕЖНОСТЬ) ---
+    (function buildNightSerenityLevels122To139() {
+        const NIGHT_LEVEL_SPECS = [
+            { id: 122, title: "Уровень 122: Огни ночных витрин", districts: 4, connectors: ['jump', 'turnik', 'jump', 'rope'], styleOrder: ['cafe', 'shop', 'apartment'] },
+            { id: 123, title: "Уровень 123: Неоновый перекрёсток", districts: 4, connectors: ['turnik', 'jump', 'rope', 'jump'], styleOrder: ['shop', 'cafe', 'apartment'] },
+            { id: 124, title: "Уровень 124: Квартал полуночных кафе", districts: 4, connectors: ['jump', 'rope', 'jump', 'turnik'], styleOrder: ['cafe', 'apartment', 'cafe', 'shop'] },
+            { id: 125, title: "Уровень 125: Проспект лунного света", districts: 4, connectors: ['turnik', 'rope', 'jump', 'turnik'], styleOrder: ['shop', 'apartment', 'cafe'] },
+            { id: 126, title: "Уровень 126: Тихий таксопарк", districts: 4, connectors: ['jump', 'turnik', 'rope', 'jump'], styleOrder: ['cafe', 'shop', 'apartment', 'shop'] },
+            { id: 127, title: "Уровень 127: Крыши спящего города", districts: 4, connectors: ['rope', 'jump', 'turnik', 'rope'], styleOrder: ['apartment', 'cafe', 'shop'] },
+            { id: 128, title: "Уровень 128: Переулок тёплых фонарей", districts: 5, connectors: ['jump', 'turnik', 'jump', 'rope'], styleOrder: ['cafe', 'shop', 'cafe', 'apartment'] },
+            { id: 129, title: "Уровень 129: Терраса ночного экспресса", districts: 5, connectors: ['turnik', 'jump', 'rope', 'turnik'], styleOrder: ['shop', 'apartment', 'cafe'] },
+            { id: 130, title: "Уровень 130: Бульвар синих вывесок", districts: 5, connectors: ['rope', 'turnik', 'jump', 'rope'], styleOrder: ['shop', 'cafe', 'apartment', 'shop'] },
+            { id: 131, title: "Уровень 131: Высотки над автострадой", districts: 5, connectors: ['turnik', 'rope', 'turnik', 'jump'], styleOrder: ['apartment', 'shop', 'cafe'] },
+            { id: 132, title: "Уровень 132: Патруль полуночных дронов", districts: 5, connectors: ['jump', 'rope', 'turnik', 'rope'], styleOrder: ['cafe', 'apartment', 'shop'] },
+            { id: 133, title: "Уровень 133: Сияние ночной пекарни", districts: 5, connectors: ['turnik', 'jump', 'rope', 'turnik'], styleOrder: ['cafe', 'cafe', 'apartment', 'shop'] },
+            { id: 134, title: "Уровень 134: Лабиринт пожарных лестниц", districts: 5, connectors: ['rope', 'jump', 'turnik', 'rope'], styleOrder: ['shop', 'apartment', 'shop', 'cafe'] },
+            { id: 135, title: "Уровень 135: Мосты неоновых тросов", districts: 6, connectors: ['rope', 'turnik', 'rope', 'jump'], styleOrder: ['cafe', 'apartment', 'shop'] },
+            { id: 136, title: "Уровень 136: Квартал бессонных башен", districts: 6, connectors: ['turnik', 'rope', 'jump', 'turnik'], styleOrder: ['apartment', 'cafe', 'apartment', 'shop'] },
+            { id: 137, title: "Уровень 137: Аллея зеркальных небоскрёбов", districts: 6, connectors: ['rope', 'turnik', 'jump', 'rope'], styleOrder: ['shop', 'apartment', 'cafe'] },
+            { id: 138, title: "Уровень 138: Стражи ночного горизонта", districts: 6, connectors: ['turnik', 'rope', 'turnik', 'rope'], styleOrder: ['cafe', 'shop', 'apartment'] },
+            { id: 139, title: "Уровень 139: Преддверие Полуночной Цитадели", districts: 6, connectors: ['rope', 'turnik', 'rope', 'turnik'], styleOrder: ['apartment', 'cafe', 'shop', 'apartment'] }
+        ];
+
+        const CAR_TYPES = [
+            { style: 'taxi', w: 118, h: 48 },
+            { style: 'sedan', w: 116, h: 46 },
+            { style: 'sport', w: 116, h: 46 },
+            { style: 'van', w: 136, h: 54 }
+        ];
+
+        function makeNightRng(seed) {
+            let s = (seed * 2654435761) >>> 0;
+            return () => {
+                s = (s * 1664525 + 1013904223) >>> 0;
+                return s / 4294967296;
+            };
+        }
+        function randInt(rng, min, max) {
+            return Math.floor(rng() * (max - min + 1)) + min;
+        }
+
+        NIGHT_LEVEL_SPECS.forEach(spec => {
+            const lvl = spec.id;
+            const diff = (lvl - 121) / 18; // 0.05 .. 1.0
+            const rng = makeNightRng(lvl * 197 + 7717);
+            const groundY = 540;
+            const prefix = `n${lvl}`;
+
+            const boxes = [];
+            const ladders = [];
+            const turniks = [];
+            const ropes = [];
+            const nightRobots = [];
+
+            let bIdx = 1, carIdx = 1, ladIdx = 1, turIdx = 1, ropIdx = 1, robIdx = 1;
+            let styleCursor = 0;
+
+            const pushParkedCar = (xPos) => {
+                const ct = CAR_TYPES[(carIdx + lvl) % CAR_TYPES.length];
+                boxes.push({
+                    id: `${prefix}_car${carIdx++}`,
+                    x: xPos,
+                    y: groundY - ct.h,
+                    w: ct.w,
+                    h: ct.h,
+                    isNightCar: true,
+                    carStyle: ct.style,
+                    carDir: rng() < 0.65 ? 1 : -1,
+                    noLedgeGrab: true
+                });
+                return ct.w;
+            };
+
+            const pushFlyingRobot = (minX, maxX, floorY, hpVal, spdBonus = 0) => {
+                const pMin = Math.round(minX);
+                const pMax = Math.round(Math.max(minX + 90, maxX));
+                const spd = Number((1.48 + diff * 0.44 + spdBonus).toFixed(2));
+                nightRobots.push({
+                    id: `${prefix}_rob${robIdx++}`,
+                    x: Math.round((pMin + pMax) * 0.5),
+                    y: floorY,
+                    w: 52,
+                    h: 52,
+                    patrolMinX: pMin,
+                    patrolMaxX: pMax,
+                    speed: spd,
+                    hp: hpVal,
+                    maxHp: hpVal,
+                    spawnFacing: -1
+                });
+            };
+
+            // Opening Boulevard: Parked Night Car + First Flying Sentinel Robot
+            pushParkedCar(395);
+            pushFlyingRobot(585, 710, groundY, lvl >= 130 ? 3 : 2);
+
+            let cursorX = 780;
+
+            for (let d = 0; d < spec.districts; d++) {
+                const isFinalDistrict = (d === spec.districts - 1);
+                const bCount = isFinalDistrict ? 2 : ((d + lvl) % 2 === 0 ? 3 : 4);
+                let prevY = 370;
+
+                for (let b = 0; b < bCount; b++) {
+                    const isFinalTerrace = isFinalDistrict && (b === bCount - 1);
+
+                    if (isFinalTerrace) {
+                        // Guarded pre-finish avenue before the Grand Midnight Cafe Terrace
+                        const guardPlazaStart = cursorX;
+                        pushFlyingRobot(guardPlazaStart + 65, guardPlazaStart + 205, groundY, lvl >= 134 ? 4 : 3, 0.12);
+                        cursorX = guardPlazaStart + 275;
+
+                        const finY = randInt(rng, 235, 255);
+                        const finW = 460;
+                        const finBox = {
+                            id: `${prefix}_b${bIdx++}`,
+                            x: cursorX,
+                            y: finY,
+                            w: finW,
+                            h: groundY - finY,
+                            isNightBuilding: true,
+                            nightStyle: 'cafe'
+                        };
+                        boxes.push(finBox);
+                        ladders.push({
+                            id: `${prefix}_lad${ladIdx++}`,
+                            x: finBox.x + 18,
+                            topY: finBox.y,
+                            bottomY: groundY,
+                            w: 40,
+                            isNightLadder: true
+                        });
+                        cursorX += finW;
+                        continue;
+                    }
+
+                    const style = spec.styleOrder[(styleCursor++) % spec.styleOrder.length];
+                    let w, y;
+                    if (b === 0) {
+                        w = randInt(rng, 230, 258);
+                        y = randInt(rng, 352, 388);
+                    } else {
+                        const wantsRooftopDrone = (b === 1 && (d + lvl) % 2 === 1);
+                        w = wantsRooftopDrone ? randInt(rng, 285, 310) : randInt(rng, 240, 272);
+                        if (b <= 2) {
+                            y = Math.max(205, prevY - randInt(rng, 58, 92));
+                        } else {
+                            y = Math.min(340, prevY + randInt(rng, 38, 72));
+                        }
+                    }
+
+                    const boxObj = {
+                        id: `${prefix}_b${bIdx++}`,
+                        x: cursorX,
+                        y: y,
+                        w: w,
+                        h: groundY - y,
+                        isNightBuilding: true,
+                        nightStyle: style
+                    };
+                    boxes.push(boxObj);
+
+                    // Fire-escape ladder on the 2nd building of every district for reliable rooftop recovery
+                    if (b === 1) {
+                        ladders.push({
+                            id: `${prefix}_lad${ladIdx++}`,
+                            x: boxObj.x + 18,
+                            topY: boxObj.y,
+                            bottomY: groundY,
+                            w: 40,
+                            isNightLadder: true
+                        });
+                    }
+
+                    // Rooftop Flying Sentinel Robot on wide apartment/shop roofs (leaving 128px safe landing zone on left!)
+                    if (b === 1 && boxObj.w >= 285 && (d + lvl) % 2 === 1) {
+                        pushFlyingRobot(
+                            boxObj.x + 128,
+                            boxObj.x + boxObj.w - 38,
+                            boxObj.y,
+                            lvl >= 134 ? 3 : 2,
+                            -0.08
+                        );
+                    }
+
+                    prevY = y;
+
+                    if (isFinalDistrict && b === 0) {
+                        cursorX += w;
+                    } else if (b < bCount - 1) {
+                        const conn = spec.connectors[(d + b) % spec.connectors.length];
+                        if (conn === 'turnik') {
+                            const gap = 212;
+                            turniks.push({
+                                id: `${prefix}_tur${turIdx++}`,
+                                x: cursorX + w + Math.round(gap * 0.5),
+                                y: Math.max(185, Math.min(y, 265) - 22),
+                                boxBottomY: groundY,
+                                length: 90,
+                                isNightTurnik: true
+                            });
+                            cursorX += w + gap;
+                        } else if (conn === 'rope') {
+                            const gap = 264;
+                            ropes.push({
+                                id: `${prefix}_rop${ropIdx++}`,
+                                x: cursorX + w + Math.round(gap * 0.5),
+                                anchorY: 58,
+                                length: 185,
+                                isNightRope: true
+                            });
+                            cursorX += w + gap;
+                        } else {
+                            const gap = randInt(rng, 108, 138);
+                            cursorX += w + gap;
+                        }
+                    } else {
+                        cursorX += w;
+                    }
+                }
+
+                // Illuminated Night Boulevard Plaza between Districts (Parked Cars + Flying Patrol Robots!)
+                if (!isFinalDistrict) {
+                    const plazaStart = cursorX;
+                    const baseHp = (lvl >= 136 && d % 2 === 1) ? 4 : (lvl >= 126 ? 3 : 2);
+
+                    if (lvl >= 131 && d % 2 === 1) {
+                        // Wide Dual-Drone Midnight Avenue with center parked car island
+                        pushFlyingRobot(plazaStart + 70, plazaStart + 205, groundY, baseHp);
+                        const cw = pushParkedCar(plazaStart + 280);
+                        pushFlyingRobot(plazaStart + 280 + cw + 70, plazaStart + 280 + cw + 210, groundY, 3, 0.08);
+                        cursorX = plazaStart + 280 + cw + 280;
+                    } else if ((d + lvl) % 2 === 0) {
+                        // Two parked night cars flanking a central Flying Sentinel Robot
+                        const cw1 = pushParkedCar(plazaStart + 65);
+                        const rStart = plazaStart + 65 + cw1 + 65;
+                        pushFlyingRobot(rStart, rStart + 135, groundY, baseHp);
+                        const cw2 = pushParkedCar(rStart + 200);
+                        cursorX = rStart + 200 + cw2 + 68;
+                    } else {
+                        // Single parked car + wide patrol Flying Sentinel Robot
+                        const cw = pushParkedCar(plazaStart + 75);
+                        const rStart = plazaStart + 75 + cw + 70;
+                        pushFlyingRobot(rStart, rStart + 155, groundY, baseHp);
+                        cursorX = rStart + 225;
+                    }
+                }
+            }
+
+            const lastBox = boxes[boxes.length - 1];
+            const worldWidth = lastBox.x + lastBox.w + 320;
+
+            levelsData[lvl] = {
+                id: lvl,
+                title: spec.title,
+                theme: "night",
+                hasThirst: false,
+                worldWidth: worldWidth,
+                groundY: groundY,
+                playerStartX: 160,
+                platforms: [
+                    { x: 0, y: groundY, w: worldWidth, h: 200, type: 'ground' }
+                ],
+                boxes: boxes,
+                ladders: ladders,
+                turniks: turniks,
+                ropes: ropes,
+                nightRobots: nightRobots,
+                flag: {
+                    x: lastBox.x + 340,
+                    y: lastBox.y,
+                    poleHeight: 115,
+                    bannerW: 48,
+                    bannerH: 34,
+                    isNightFlag: true
+                }
+            };
+        });
+    })();
+
+    // --- POPULATE LEVEL 140: 70 NIGHT CITY OBJECTS + MIDNIGHT ARCHON BEAM CLASH BATTLEFIELD ---
+    (function populateLevel140NightBeamBoss() {
+        const groundY = 540;
+        const boxes = [];
+        const ladders = [];
+        const turniks = [];
+        const ropes = [];
+        const nightRobots = [];
+
+        const carCatalog = [
+            { style: 'taxi', w: 118, h: 48 },
+            { style: 'sport', w: 116, h: 46 },
+            { style: 'sedan', w: 116, h: 46 },
+            { style: 'van', w: 136, h: 54 }
+        ];
+        const buildingStyles = ['apartment', 'cafe', 'shop', 'apartment', 'shop', 'cafe'];
+
+        let bIdx = 1;
+        let carIdx = 1;
+        let ladIdx = 1;
+        let turIdx = 1;
+        let ropIdx = 1;
+        let robIdx = 1;
+        let cursorX = 390;
+
+        // 14 urban districts × 5 objects (1 parked night car + 4 stepped buildings) = EXACTLY 70 primary objects!
+        for (let d = 0; d < 14; d++) {
+            // Object (5*d + 1): Parked Night Car on the neon boulevard
+            const ct = carCatalog[d % carCatalog.length];
+            boxes.push({
+                id: `n140_car${carIdx++}`,
+                x: cursorX,
+                y: groundY - ct.h,
+                w: ct.w,
+                h: ct.h,
+                isNightCar: true,
+                carStyle: ct.style,
+                carDir: (d % 2 === 0) ? 1 : -1,
+                noLedgeGrab: true
+            });
+            cursorX += ct.w;
+
+            // Every even district features a Flying Sentinel Robot guarding the open avenue strictly clear of cars & buildings
+            if (d % 2 === 0) {
+                const robMin = cursorX + 74;
+                const robMax = robMin + 136;
+                nightRobots.push({
+                    id: `n140_rob${robIdx++}`,
+                    x: Math.round((robMin + robMax) * 0.5),
+                    y: groundY,
+                    w: 52,
+                    h: 52,
+                    patrolMinX: robMin,
+                    patrolMaxX: robMax,
+                    speed: Number((1.72 + (d / 14) * 0.28).toFixed(2)),
+                    hp: d >= 8 ? 4 : 3,
+                    maxHp: d >= 8 ? 4 : 3,
+                    spawnFacing: -1
+                });
+                cursorX = robMax + 74;
+            } else {
+                cursorX += 96;
+            }
+
+            // Objects (5*d + 2 .. 5*d + 5): 4 Stepped Night City Buildings
+            const y0 = 376 - (d % 3) * 14;
+            const y1 = y0 - 66;
+            const y2 = Math.max(212, y1 - 56);
+            const y3 = (d === 13) ? 336 : (y2 + 58);
+            const heights = [y0, y1, y2, y3];
+            const widths = [234, 268, 248, (d === 13) ? 296 : 242];
+
+            for (let b = 0; b < 4; b++) {
+                const bY = heights[b];
+                const bW = widths[b];
+                const style = (d === 13 && b === 3)
+                    ? 'cafe'
+                    : buildingStyles[(d * 3 + b) % buildingStyles.length];
+
+                const boxObj = {
+                    id: `n140_b${bIdx++}`,
+                    x: cursorX,
+                    y: bY,
+                    w: bW,
+                    h: groundY - bY,
+                    isNightBuilding: true,
+                    nightStyle: style
+                };
+                boxes.push(boxObj);
+
+                // Fire-escape ladder on the 2nd building of each district for reliable rooftop recovery
+                if (b === 1) {
+                    ladders.push({
+                        id: `n140_lad${ladIdx++}`,
+                        x: boxObj.x + 18,
+                        topY: boxObj.y,
+                        bottomY: groundY,
+                        w: 40,
+                        isNightLadder: true
+                    });
+                }
+
+                if (b < 3) {
+                    if (b === 1 && d % 2 === 0) {
+                        // Neon Turnik connector across skyline gap
+                        const gap = 210;
+                        turniks.push({
+                            id: `n140_tur${turIdx++}`,
+                            x: cursorX + bW + Math.round(gap * 0.5),
+                            y: Math.max(185, Math.min(bY, 262) - 22),
+                            boxBottomY: groundY,
+                            length: 90,
+                            isNightTurnik: true
+                        });
+                        cursorX += bW + gap;
+                    } else if (b === 1 && d % 2 === 1) {
+                        // Urban Rope connector across skyline gap
+                        const gap = 258;
+                        ropes.push({
+                            id: `n140_rop${ropIdx++}`,
+                            x: cursorX + bW + Math.round(gap * 0.5),
+                            anchorY: 58,
+                            length: 185,
+                            isNightRope: true
+                        });
+                        cursorX += bW + gap;
+                    } else {
+                        // Crisp parkour rooftop jump
+                        cursorX += bW + 116;
+                    }
+                } else {
+                    cursorX += bW + ((d === 13) ? 0 : 94);
+                }
+            }
+        }
+
+        // Open Battlefield (Поле боя) after the 70th object!
+        const lastBox = boxes[boxes.length - 1];
+        const arenaX = lastBox.x + lastBox.w + 180;
+        const arenaW = 1180;
+        const nightBossArena = {
+            x: arenaX,
+            w: arenaW,
+            floorY: groundY,
+            triggerX: arenaX + 120,
+            playerEnterX: arenaX + 245,
+            bossStartX: arenaX + arenaW - 245,
+            arenaLeft: arenaX + 55,
+            arenaRight: arenaX + arenaW - 55
+        };
+        const worldWidth = arenaX + arenaW + 260;
+
+        levelsData[140] = {
+            id: 140,
+            title: "Уровень 140: Поле боя Полуночного Архонта",
+            theme: "night",
+            hasThirst: false,
+            worldWidth: worldWidth,
+            groundY: groundY,
+            playerStartX: 160,
+            platforms: [
+                { x: 0, y: groundY, w: worldWidth, h: 200, type: 'ground' }
+            ],
+            boxes: boxes,
+            ladders: ladders,
+            turniks: turniks,
+            ropes: ropes,
+            nightRobots: nightRobots,
+            nightBossArena: nightBossArena,
+            flag: null // Victory earned by defeating the Level 140 Boss in the Beam Clash!
+        };
+    })();
+
     let currentLevelData = levelsData[1];
 
-    function loadLevel(levelNum) {
+    // --- LOCATION 5 (SAKURA, LEVELS 81-100) MAGMA EVENT & DEV COMMAND CONSOLE ---
+    const magmaEvent = {
+        active: false,
+        pendingForceNextSakura: false,
+        forcedOnCurrentLevel: false,
+        ignitionFlash: 0,
+        eruptTime: 0,
+        overheadPourAlpha: 0,
+        overheadPourX: 0,
+        overheadTargetY: 540,
+        slicedDebris: [],
+        fallingMagmaDrops: []
+    };
+
+    function isSakuraLocationLevel(levelObj, idx) {
+        const lvl = levelObj || currentLevelData;
+        const num = (typeof idx === 'number') ? idx : currentLevelIndex;
+        if (!lvl) return (num >= 81 && num <= 100);
+        if (lvl.theme === 'night' || num >= 121) return false;
+        if (lvl.theme === 'sky' || (num >= 101 && num <= 120)) return false;
+        return lvl.theme === 'sakura' || (num >= 81 && num <= 100);
+    }
+
+    function isMagmaEventActive() {
+        return Boolean(magmaEvent.active && isSakuraLocationLevel(currentLevelData, currentLevelIndex));
+    }
+
+    function resetMagmaSlicedObjects(levelObj) {
+        magmaEvent.slicedDebris = [];
+        magmaEvent.fallingMagmaDrops = [];
+        magmaEvent.overheadPourAlpha = 0;
+        if (!levelObj) return;
+        const restoreList = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(item => {
+                if (item && item._magmaSliced) {
+                    item._magmaSliced = false;
+                }
+            });
+        };
+        restoreList(levelObj.boxes);
+        restoreList(levelObj.turniks);
+        restoreList(levelObj.ropes);
+        restoreList(levelObj.ladders);
+        restoreList(levelObj.cacti);
+        if (Array.isArray(levelObj.chasms)) {
+            levelObj.chasms.forEach(ch => {
+                if (ch) ch._magmaZones = [];
+            });
+        }
+        if (levelObj.flag && typeof levelObj.flag._origY === 'number') {
+            levelObj.flag.y = levelObj.flag._origY;
+        }
+    }
+
+    function activateMagmaEventNow() {
+        magmaEvent.active = true;
+        magmaEvent.forcedOnCurrentLevel = true;
+        magmaEvent.ignitionFlash = 1.0;
+        if (typeof player !== 'undefined' && player) {
+            player.hasSamuraiOutfit = true;
+            if (typeof vfx === 'function') {
+                vfx()?.explosion({ x: player.x, y: player.y - 42, preset: 'fire', scale: 1.2 });
+            }
+        }
+        if (typeof screenShake !== 'undefined') {
+            screenShake = Math.max(screenShake, 12);
+        }
+        if (ctrlKatana && isSakuraLocationLevel(currentLevelData, currentLevelIndex)) {
+            ctrlKatana.style.display = 'block';
+            ctrlKatana.innerHTML = '<span>ЛКМ</span> Огненный меч (рубить ВСЁ!)';
+        }
+        playSound('magmaErupt');
+    }
+
+    let devConsoleCloseTimeout = null;
+
+    function clearHeldGameKeys() {
+        keys.left = false;
+        keys.right = false;
+        keys.up = false;
+        keys.down = false;
+        keys.crouch = false;
+        keys.shift = false;
+        keys.shiftPressedThisFrame = false;
+        keys.jump = false;
+        keys.jumpPressedThisFrame = false;
+        keys.interact = false;
+        keys.interactPressedThisFrame = false;
+    }
+
+    function openDevConsoleModal() {
+        if (!devConsoleModal) return;
+        if (devConsoleCloseTimeout) {
+            clearTimeout(devConsoleCloseTimeout);
+            devConsoleCloseTimeout = null;
+        }
+        clearHeldGameKeys();
+        if (devConsoleInput) devConsoleInput.value = '';
+        if (devConsoleFeedback) {
+            devConsoleFeedback.textContent = '';
+            devConsoleFeedback.className = 'dev-console-feedback';
+        }
+        if (typeof devConsoleModal.showModal === 'function') {
+            if (!devConsoleModal.open) devConsoleModal.showModal();
+        } else {
+            devConsoleModal.setAttribute('open', '');
+        }
+        if (devConsoleInput && typeof devConsoleInput.focus === 'function') {
+            devConsoleInput.focus();
+        }
+    }
+
+    function closeDevConsoleModal() {
+        if (!devConsoleModal) return;
+        if (devConsoleCloseTimeout) {
+            clearTimeout(devConsoleCloseTimeout);
+            devConsoleCloseTimeout = null;
+        }
+        if (typeof devConsoleModal.close === 'function' && devConsoleModal.open) {
+            devConsoleModal.close();
+        } else {
+            devConsoleModal.removeAttribute('open');
+        }
+    }
+
+    function toggleDevConsoleModal() {
+        if (!devConsoleModal) return;
+        if (devConsoleModal.open) {
+            closeDevConsoleModal();
+        } else {
+            openDevConsoleModal();
+        }
+    }
+
+    function triggerMagmaEventCommand() {
+        initAudio();
+        const inGameplayOrCutscene = (currentState === STATES.PLAYING || currentState === STATES.PAUSED || currentState === STATES.CUTSCENE);
+        if (inGameplayOrCutscene && isSakuraLocationLevel(currentLevelData, currentLevelIndex)) {
+            activateMagmaEventNow();
+            if (devConsoleFeedback) {
+                devConsoleFeedback.textContent = '🔥 Ивент активирован!';
+                devConsoleFeedback.className = 'dev-console-feedback is-success';
+            }
+            closeDevConsoleModal();
+        } else {
+            magmaEvent.pendingForceNextSakura = true;
+            playSound('magmaErupt');
+            if (currentState === STATES.LEVEL_SELECT) {
+                currentSelectPage = 5;
+                if (typeof generateLevelsGrid === 'function') generateLevelsGrid();
+            }
+            if (devConsoleFeedback) {
+                devConsoleFeedback.textContent = '🔥 Ивент активирован для 5 локации!';
+                devConsoleFeedback.className = 'dev-console-feedback is-success';
+            }
+            devConsoleCloseTimeout = setTimeout(() => {
+                closeDevConsoleModal();
+            }, 520);
+        }
+    }
+
+    if (devConsoleForm) {
+        devConsoleForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const raw = devConsoleInput ? devConsoleInput.value : '';
+            const normalized = raw.trim().replace(/\s+/g, ' ').toUpperCase();
+            if (!normalized) return;
+            if (normalized === 'MAGMA EVENT') {
+                triggerMagmaEventCommand();
+            } else {
+                if (devConsoleFeedback) {
+                    devConsoleFeedback.textContent = 'Доступ закрыт.';
+                    devConsoleFeedback.className = 'dev-console-feedback is-denied';
+                }
+                if (devConsoleInput) devConsoleInput.select();
+            }
+        });
+    }
+
+    if (devConsoleInput) {
+        devConsoleInput.addEventListener('keydown', (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.code === 'Backquote' || e.key === '`') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeDevConsoleModal();
+            }
+        });
+    }
+
+    if (devConsoleModal) {
+        devConsoleModal.addEventListener('close', () => {
+            devConsoleModal.returnValue = '';
+            if (devConsoleCloseTimeout) {
+                clearTimeout(devConsoleCloseTimeout);
+                devConsoleCloseTimeout = null;
+            }
+        });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+            const isOutsideDevDialog = (e, dialog) => {
+                const r = dialog.getBoundingClientRect();
+                return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+            };
+            let pressedOutsideDev = false;
+            devConsoleModal.addEventListener('pointerdown', (e) => {
+                pressedOutsideDev = isOutsideDevDialog(e, devConsoleModal);
+            });
+            devConsoleModal.addEventListener('pointerup', (e) => {
+                if (pressedOutsideDev && isOutsideDevDialog(e, devConsoleModal)) {
+                    closeDevConsoleModal();
+                }
+            });
+        }
+    }
+
+    function loadLevel(levelNum, opts = null) {
         currentLevelIndex = levelNum;
         currentLevelData = levelsData[levelNum] || levelsData[1];
         vfx()?.clearAll();
+        resetMagmaSlicedObjects(currentLevelData);
 
         // Dynamic HUD control descriptions
-        const isSky = currentLevelData.theme === 'sky' || currentLevelIndex >= 101;
-        const isSakura = !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const isDesert = !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-        const isSnow = !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-        const isNature = !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+        const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
+        const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+        const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+        const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+
+        // Location 5 (Sakura, Levels 81-100) Magma Event: 10% random chance or forced via MAGMA EVENT console command
+        if (isSakura) {
+            if (opts && opts.preserveMagmaRoll) {
+                // Keep roll made right before Level 81 intro cutscene
+            } else if (magmaEvent.pendingForceNextSakura) {
+                magmaEvent.active = true;
+                magmaEvent.forcedOnCurrentLevel = true;
+                magmaEvent.pendingForceNextSakura = false;
+                magmaEvent.ignitionFlash = 1.0;
+            } else {
+                magmaEvent.forcedOnCurrentLevel = false;
+                magmaEvent.active = (Math.random() < 0.10);
+                magmaEvent.ignitionFlash = magmaEvent.active ? 1.0 : 0;
+            }
+        } else {
+            magmaEvent.active = false;
+            magmaEvent.forcedOnCurrentLevel = false;
+            magmaEvent.ignitionFlash = 0;
+        }
 
         if (ctrlTurnik) {
             if (isDesert) {
                 ctrlTurnik.style.display = 'none';
             } else {
                 ctrlTurnik.style.display = 'block';
-                if (isSky) {
+                if (isNight) {
+                    ctrlTurnik.innerHTML = '<span>НЕОН-ТУРНИК</span> A/D раскачка, Пробел рывок';
+                } else if (isSky) {
                     ctrlTurnik.innerHTML = '<span>ОБЛАКА / ПЕРЕКЛАДИНА</span> Отскок от облаков, раскачка A/D';
                 } else if (isSakura) {
                     ctrlTurnik.innerHTML = '<span>ВЕТКА САКУРЫ</span> Раскачка A/D, рывок Пробел';
@@ -19324,7 +20260,9 @@
                 ctrlRope.style.display = 'none';
             } else {
                 ctrlRope.style.display = 'block';
-                if (isSky) {
+                if (isNight) {
+                    ctrlRope.innerHTML = '<span>ГОРОДСКОЙ ТРОС</span> A/D раскачка, Пробел рывок';
+                } else if (isSky) {
                     ctrlRope.innerHTML = '<span>НЕБЕСНАЯ ЦЕПЬ</span> Раскачка A/D, рывок Пробел';
                 } else if (isSakura) {
                     ctrlRope.innerHTML = '<span>КАНАТ ФОНАРЯ</span> Раскачка A/D, рывок Пробел';
@@ -19338,7 +20276,9 @@
             }
         }
         if (ctrlLadder) {
-            if (isSky) {
+            if (isNight) {
+                ctrlLadder.innerHTML = '<span>E</span> Пожарная лестница';
+            } else if (isSky) {
                 ctrlLadder.innerHTML = '<span>E</span> Небесная лестница';
             } else if (isSakura) {
                 ctrlLadder.innerHTML = '<span>E</span> Бамбуковая лестница';
@@ -19353,9 +20293,16 @@
             }
         }
         if (ctrlKatana) {
-            if (isSakura) {
+            if (isNight) {
                 ctrlKatana.style.display = 'block';
-                ctrlKatana.innerHTML = '<span>ЛКМ</span> Удар катаной (рубить бамбук)';
+                ctrlKatana.innerHTML = (levelNum === 140)
+                    ? '<span>ЛКМ / F</span> Ударить робота &bull; Босс: <span>V+T+R+Ctrl</span>'
+                    : '<span>ЛКМ / F</span> Ударить робота (отбиться)';
+            } else if (isSakura) {
+                ctrlKatana.style.display = 'block';
+                ctrlKatana.innerHTML = magmaEvent.active
+                    ? '<span>ЛКМ</span> Огненный меч (рубить ВСЁ!)'
+                    : '<span>ЛКМ</span> Удар катаной (рубить бамбук)';
             } else if (levelNum === 120 && typeof playerMirror !== 'undefined' && playerMirror.equipped) {
                 ctrlKatana.style.display = 'block';
                 ctrlKatana.innerHTML = '<span>ЛКМ / E</span> Отразить зеркалом';
@@ -19390,7 +20337,7 @@
         }
 
         if (healthHud) {
-            if ((isDesert || isSakura || isSky) && currentState === STATES.PLAYING) {
+            if ((isDesert || isSakura || isSky || levelNum === 140) && currentState === STATES.PLAYING) {
                 healthHud.classList.remove('hidden');
                 updateHealthHud();
             } else {
@@ -19661,6 +20608,17 @@
                         defeatSubtextEl.textContent = 'Тепловые шипы Удара горящей звезды задели вас (25 ур.)! Вовремя подпрыгивайте [Пробел], чтобы избежать шипов!';
                     }
                 }
+            } else if (source && source.startsWith('nightBoss')) {
+                const defeatTitleEl = defeatScreen ? defeatScreen.querySelector('.defeat-title') : null;
+                const defeatSubtextEl = defeatScreen ? defeatScreen.querySelector('.defeat-subtext') : null;
+                if (defeatTitleEl) defeatTitleEl.textContent = '⚡ Полуночный Архонт победил!';
+                if (defeatSubtextEl) {
+                    if (source === 'nightBossBeam') {
+                        defeatSubtextEl.textContent = 'Вы не успели зарядить свой луч! Пока босс долго заряжает атаку, нажмите комбинацию [V + T + R + Ctrl], чтобы встретить его луч!';
+                    } else {
+                        defeatSubtextEl.textContent = 'Луч Полуночного Архонта пересилил ваш в столкновении (50 ур.)! Быстро нажимайте меняющиеся кнопки [A / W / S], чтобы пробить босса!';
+                    }
+                }
             }
         }
     }
@@ -19672,11 +20630,12 @@
         3: { name: 'Вечный холод', shortName: 'Вечный холод', themeClass: 'theme-snow' },
         4: { name: 'Исохшая земля', shortName: 'Исохшая земля', themeClass: 'theme-desert' },
         5: { name: 'Цветение сакуры', shortName: 'Цветение сакуры', themeClass: 'theme-sakura' },
-        6: { name: 'Небесные острова', shortName: 'Небесные острова', themeClass: 'theme-sky' }
+        6: { name: 'Небесные острова', shortName: 'Небесные острова', themeClass: 'theme-sky' },
+        7: { name: 'Ночная Безмятежность', shortName: 'Ночная Безмятежность', themeClass: 'theme-night' }
     };
 
     function updatePaginationArrows(page) {
-        const allThemes = ['theme-building', 'theme-nature', 'theme-snow', 'theme-desert', 'theme-sakura', 'theme-sky'];
+        const allThemes = ['theme-building', 'theme-nature', 'theme-snow', 'theme-desert', 'theme-sakura', 'theme-sky', 'theme-night'];
 
         // Left / Previous Arrow (leads to page - 1)
         if (btnPrevPage) {
@@ -19701,7 +20660,7 @@
         if (btnNextPage) {
             btnNextPage.classList.remove(...allThemes, 'pulse-hint');
             const nextPage = page + 1;
-            if (nextPage <= 6 && PAGE_NAV_THEMES[nextPage]) {
+            if (nextPage <= 7 && PAGE_NAV_THEMES[nextPage]) {
                 const nextTheme = PAGE_NAV_THEMES[nextPage];
                 btnNextPage.disabled = false;
                 btnNextPage.classList.remove('disabled');
@@ -19717,12 +20676,13 @@
         }
     }
 
-    // Generate 20 Level Tiles in Grid (Page 1: 1-20, Page 2: 21-40, Page 3: 41-60, Page 4: 61-80, Page 5: 81-100)
+    // Generate 20 Level Tiles in Grid (Pages 1..7)
     function generateLevelsGrid() {
         if (!levelsGrid) return;
         levelsGrid.innerHTML = '';
         updatePaginationArrows(currentSelectPage);
-        if (dotPage6) dotPage6.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky');
+        if (dotPage6) dotPage6.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
+        if (dotPage7) dotPage7.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
 
         if (currentSelectPage === 1) {
             if (levelPageBadge) {
@@ -19927,18 +20887,18 @@
                 }
                 levelsGrid.appendChild(tile);
             }
-        } else {
+        } else if (currentSelectPage === 6) {
             // Page 6: Небесные острова (Levels 101-120)
             if (levelPageBadge) {
                 levelPageBadge.textContent = '6 страница - Небесные острова';
                 levelPageBadge.className = 'level-page-badge page-sky';
             }
-            [dotPage1, dotPage2, dotPage3, dotPage4, dotPage5].forEach(d => {
-                if (d) d.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky');
+            [dotPage1, dotPage2, dotPage3, dotPage4, dotPage5, dotPage7].forEach(d => {
+                if (d) d.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
             });
             if (dotPage6) {
                 dotPage6.classList.add('active', 'sky');
-                dotPage6.classList.remove('nature', 'snow', 'desert', 'sakura');
+                dotPage6.classList.remove('nature', 'snow', 'desert', 'sakura', 'night');
             }
 
             for (let i = 101; i <= 120; i++) {
@@ -19960,13 +20920,50 @@
                 }
                 levelsGrid.appendChild(tile);
             }
+        } else {
+            // Page 7: Ночная Безмятежность (Level 121+)
+            if (levelPageBadge) {
+                levelPageBadge.textContent = '7 страница - Ночная Безмятежность';
+                levelPageBadge.className = 'level-page-badge page-night';
+            }
+            [dotPage1, dotPage2, dotPage3, dotPage4, dotPage5, dotPage6].forEach(d => {
+                if (d) d.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
+            });
+            if (dotPage7) {
+                dotPage7.classList.add('active', 'night');
+                dotPage7.classList.remove('nature', 'snow', 'desert', 'sakura', 'sky');
+            }
+
+            for (let i = 121; i <= 140; i++) {
+                const tile = document.createElement('div');
+                if (i <= unlockedPage7Levels && levelsData[i]) {
+                    tile.className = (i === 140)
+                        ? 'level-tile unlocked night boss-level-140'
+                        : 'level-tile unlocked night';
+                    tile.innerHTML = (i === 140)
+                        ? `<span>140</span><span style="font-size: 0.65rem; display: block; font-weight: 800; letter-spacing: 0.5px;">⚡ БОСС</span>`
+                        : `<span>${i}</span><span style="font-size: 0.65rem; display: block; font-weight: 700; letter-spacing: 0.5px;">🌙 НОЧЬ</span>`;
+                    const levelNum = i;
+                    tile.addEventListener('click', () => {
+                        startLevelWithFade(levelNum);
+                    });
+                } else {
+                    tile.className = (i === 140)
+                        ? 'level-tile locked night boss-level-140'
+                        : 'level-tile locked night';
+                    tile.innerHTML = (i === 140)
+                        ? `<span>140 ⚡</span><span class="lock-icon">🔒</span>`
+                        : `<span>${i}</span><span class="lock-icon">🔒</span>`;
+                }
+                levelsGrid.appendChild(tile);
+            }
         }
     }
 
     if (btnNextPage) {
         btnNextPage.addEventListener('click', () => {
             initAudio();
-            if (currentSelectPage < 6) {
+            if (currentSelectPage < 7) {
                 currentSelectPage++;
                 playSound('jump');
                 generateLevelsGrid();
@@ -20051,6 +21048,17 @@
         });
     }
 
+    if (dotPage7) {
+        dotPage7.addEventListener('click', () => {
+            if (currentSelectPage !== 7) {
+                initAudio();
+                currentSelectPage = 7;
+                playSound('jump');
+                generateLevelsGrid();
+            }
+        });
+    }
+
     generateLevelsGrid();
 
     // Smooth Fade Transition Handler
@@ -20087,12 +21095,15 @@
                 startLevel101IntroCutscene();
             } else if (levelNum === 120 && typeof hasSunGodBossCheckpoint === 'function' && hasSunGodBossCheckpoint()) {
                 startSunGodQuickRematchCutscene();
+            } else if (levelNum === 140 && typeof hasNightBossCheckpoint === 'function' && hasNightBossCheckpoint()) {
+                startNightBossQuickRematchCutscene();
             } else {
                 hudOverlay.classList.remove('hidden');
-                const isSky = (currentLevelData.theme === 'sky' || currentLevelIndex >= 101);
-                const isSakura = !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-                const isDesert = !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-                const isSnow = !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+                const isNight = (currentLevelData.theme === 'night' || currentLevelIndex >= 121);
+                const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+                const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+                const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+                const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
                 if (inventoryHud && isSnow) {
                     inventoryHud.classList.remove('hidden');
                 }
@@ -20100,7 +21111,7 @@
                     coldHud.classList.remove('hidden');
                     updateColdHud();
                 }
-                if (healthHud && (isDesert || isSakura || isSky)) {
+                if (healthHud && (isDesert || isSakura || isSky || currentLevelIndex === 140)) {
                     healthHud.classList.remove('hidden');
                     updateHealthHud();
                 }
@@ -20354,7 +21365,7 @@
         boss.debris = [];
         screenShake = 0;
 
-        if (currentLevelIndex === 20 || currentLevelIndex === 40 || currentLevelIndex === 60 || currentLevelIndex === 80 || currentLevelIndex === 100 || currentLevelIndex === 120) {
+        if (currentLevelIndex === 20 || currentLevelIndex === 40 || currentLevelIndex === 60 || currentLevelIndex === 80 || currentLevelIndex === 100 || currentLevelIndex === 120 || currentLevelIndex === 140) {
             currentLevelData.flag = null;
         }
         if (typeof resetGolem === 'function') {
@@ -20371,6 +21382,9 @@
         }
         if (typeof resetSunGodBoss === 'function') {
             resetSunGodBoss();
+        }
+        if (typeof resetNightBeamBoss === 'function') {
+            resetNightBeamBoss();
         }
         if (bossHud) {
             bossHud.classList.add('hidden');
@@ -20545,8 +21559,10 @@
 
     function isOverChasm(x) {
         if (currentLevelData && currentLevelData.chasms && currentLevelData.chasms.length > 0) {
-            for (const c of currentLevelData.chasms) {
-                if (x >= c.startX && x <= c.endX) return true;
+            if (!isMagmaEventActive()) {
+                for (const c of currentLevelData.chasms) {
+                    if (x >= c.startX && x <= c.endX) return true;
+                }
             }
         }
         if (currentLevelData && currentLevelData.platforms && currentLevelData.platforms.length > 1) {
@@ -20600,6 +21616,12 @@
         if (currentLevelIndex === 120) {
             if (typeof updateSunGodBoss === 'function') {
                 updateSunGodBoss();
+            }
+            return;
+        }
+        if (currentLevelIndex === 140) {
+            if (typeof updateNightBeamBoss === 'function') {
+                updateNightBeamBoss();
             }
             return;
         }
@@ -25669,7 +26691,7 @@
             cutsceneOverlay.classList.add('hidden');
         }
         triggerFadeTransition(() => {
-            loadLevel(81);
+            loadLevel(81, { preserveMagmaRoll: true });
             player.reset();
             player.hasSamuraiOutfit = true;
             if (hudOverlay) hudOverlay.classList.remove('hidden');
@@ -25780,35 +26802,9 @@
         ctx.rect(Math.max(0, splitX), 0, canvas.width - Math.max(0, splitX), canvas.height);
         ctx.clip();
 
-        // Distant Mount Fuji silhouette on the horizon
+        // Detailed Mount Fuji on the Horizon
         const fujiX = splitX + 430 * scale;
-        const fujiBaseY = groundY;
-        const fujiPeakY = 195 * scale;
-        const fujiGrad = ctx.createLinearGradient(fujiX, fujiPeakY, fujiX, fujiBaseY);
-        fujiGrad.addColorStop(0, '#6366f1');
-        fujiGrad.addColorStop(0.5, '#818cf8');
-        fujiGrad.addColorStop(1, 'rgba(199, 210, 254, 0.4)');
-        ctx.fillStyle = fujiGrad;
-        ctx.beginPath();
-        ctx.moveTo(fujiX - 280 * scale, fujiBaseY);
-        ctx.quadraticCurveTo(fujiX - 85 * scale, fujiPeakY + 45 * scale, fujiX - 28 * scale, fujiPeakY);
-        ctx.lineTo(fujiX + 28 * scale, fujiPeakY);
-        ctx.quadraticCurveTo(fujiX + 85 * scale, fujiPeakY + 45 * scale, fujiX + 280 * scale, fujiBaseY);
-        ctx.closePath();
-        ctx.fill();
-
-        // Snow cap on Mount Fuji
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(fujiX - 28 * scale, fujiPeakY);
-        ctx.lineTo(fujiX + 28 * scale, fujiPeakY);
-        ctx.lineTo(fujiX + 64 * scale, fujiPeakY + 75 * scale);
-        ctx.lineTo(fujiX + 22 * scale, fujiPeakY + 58 * scale);
-        ctx.lineTo(fujiX, fujiPeakY + 78 * scale);
-        ctx.lineTo(fujiX - 22 * scale, fujiPeakY + 58 * scale);
-        ctx.lineTo(fujiX - 64 * scale, fujiPeakY + 75 * scale);
-        ctx.closePath();
-        ctx.fill();
+        drawDetailedMountFuji(fujiX, 185 * scale, groundY, 300 * scale, scale, MOTION.rmScale());
 
         // Town Background Sakura Trees
         const townTrees = [610, 790, 980, 1140];
@@ -25956,6 +26952,7 @@
     }
 
     function drawAmbientSakura(scale) {
+        const magmaActive = isMagmaEventActive();
         ctx.save();
         for (let i = 0; i < ambientSakura.length; i++) {
             const p = ambientSakura[i];
@@ -25965,18 +26962,32 @@
 
             ctx.save();
             ctx.translate(sx, sy);
-            ctx.rotate(p.angle);
-            ctx.globalAlpha = p.alpha;
-            ctx.fillStyle = p.color;
+            if (magmaActive) {
+                // Glowing volcanic embers & rising sparks during Magma Event
+                const flicker = 0.68 + 0.32 * Math.sin(Date.now() * 0.012 + i * 1.7);
+                ctx.globalAlpha = Math.min(1, p.alpha * flicker);
+                const emberR = Math.max(1.8 * scale, p.size * 0.72 * scale);
+                const emberCol = (i % 3 === 0) ? '#fef08a' : ((i % 3 === 1) ? '#fb923c' : '#ef4444');
+                ctx.shadowColor = '#f97316';
+                ctx.shadowBlur = 8 * scale;
+                ctx.fillStyle = emberCol;
+                ctx.beginPath();
+                ctx.arc(0, 0, emberR, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.rotate(p.angle);
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
 
-            // Delicate notched sakura petal shape
-            const r = p.size * scale;
-            ctx.beginPath();
-            ctx.moveTo(0, -r);
-            ctx.bezierCurveTo(r * 0.85, -r * 0.6, r * 0.75, r * 0.6, 0, r);
-            ctx.bezierCurveTo(-r * 0.75, r * 0.6, -r * 0.85, -r * 0.6, 0, -r * 0.35);
-            ctx.closePath();
-            ctx.fill();
+                // Delicate notched sakura petal shape
+                const r = p.size * scale;
+                ctx.beginPath();
+                ctx.moveTo(0, -r);
+                ctx.bezierCurveTo(r * 0.85, -r * 0.6, r * 0.75, r * 0.6, 0, r);
+                ctx.bezierCurveTo(-r * 0.75, r * 0.6, -r * 0.85, -r * 0.6, 0, -r * 0.35);
+                ctx.closePath();
+                ctx.fill();
+            }
             ctx.restore();
         }
         ctx.restore();
@@ -25986,6 +26997,7 @@
         if (!currentLevelData.chasms) return;
         const groundY = (currentLevelData.groundY - cameraY) * scale;
         const chasmBottom = canvas.height;
+        const magmaActive = isMagmaEventActive();
 
         currentLevelData.chasms.forEach(ch => {
             const startX = (ch.startX - cameraX) * scale;
@@ -25994,33 +27006,77 @@
             if (endX < -80 || startX > canvas.width + 80) return;
 
             ctx.save();
-            // Deep Japanese mountain ravine sky/mist backdrop
+            // Deep Japanese mountain ravine OR Molten Magma Chasm backdrop
             const mistGrad = ctx.createLinearGradient(0, groundY, 0, chasmBottom);
-            mistGrad.addColorStop(0, '#475569');
-            mistGrad.addColorStop(0.45, '#1e293b');
-            mistGrad.addColorStop(0.78, '#0284c7'); // tranquil koi stream at bottom
-            mistGrad.addColorStop(1, '#0369a1');
+            if (magmaActive) {
+                mistGrad.addColorStop(0, '#291515');
+                mistGrad.addColorStop(0.45, '#7f1d1d');
+                mistGrad.addColorStop(0.78, '#ea580c');
+                mistGrad.addColorStop(1, '#fef08a');
+            } else {
+                mistGrad.addColorStop(0, '#475569');
+                mistGrad.addColorStop(0.45, '#1e293b');
+                mistGrad.addColorStop(0.78, '#0284c7'); // tranquil koi stream at bottom
+                mistGrad.addColorStop(1, '#0369a1');
+            }
             ctx.fillStyle = mistGrad;
             ctx.fillRect(startX, groundY - 2 * scale, chasmW, chasmBottom - groundY + 4 * scale);
 
-            // Shimmering water ripples & floating sakura petals at bottom of ravine
+            // Shimmering water ripples OR Churning Lava Pool at bottom of ravine
             const waterY = groundY + 75 * scale;
             if (waterY < canvas.height) {
-                ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+                ctx.fillStyle = magmaActive ? 'rgba(254, 240, 138, 0.78)' : 'rgba(125, 211, 252, 0.35)';
                 ctx.fillRect(startX, waterY, chasmW, 6 * scale);
-                ctx.fillStyle = '#fbcfe8';
+                ctx.fillStyle = magmaActive ? '#fb923c' : '#fbcfe8';
                 for (let wx = ch.startX + 25; wx < ch.endX - 20; wx += 55) {
                     const drift = Math.sin(Date.now() * 0.003 + wx) * 8 * scale;
                     ctx.beginPath();
-                    ctx.ellipse((wx - cameraX) * scale + drift, waterY + 4 * scale, 4 * scale, 2 * scale, 0, 0, Math.PI * 2);
+                    ctx.ellipse((wx - cameraX) * scale + drift, waterY + 4 * scale, 5 * scale, 2.4 * scale, 0, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
 
             // Stone embankment walls on left and right edges
-            ctx.fillStyle = '#334155';
+            ctx.fillStyle = magmaActive ? '#1c1917' : '#334155';
             ctx.fillRect(startX - 8 * scale, groundY, 10 * scale, chasmBottom - groundY);
             ctx.fillRect(endX - 2 * scale, groundY, 10 * scale, chasmBottom - groundY);
+
+            // Solidified Obsidian & Magma Crust Bridge formed where overhead magma sealed the chasm!
+            if (magmaActive && Array.isArray(ch._magmaZones) && ch._magmaZones.length > 0) {
+                ch._magmaZones.forEach(zone => {
+                    const zStart = (Math.max(ch.startX, zone.start) - cameraX) * scale;
+                    const zEnd = (Math.min(ch.endX, zone.end) - cameraX) * scale;
+                    const zW = Math.max(0, zEnd - zStart);
+                    if (zW <= 0) return;
+
+                    // Dark cooled obsidian rock slab supporting the player's feet
+                    const crustH = 24 * scale;
+                    const crustGrad = ctx.createLinearGradient(0, groundY - 2 * scale, 0, groundY + crustH);
+                    crustGrad.addColorStop(0, '#18181b');
+                    crustGrad.addColorStop(0.55, '#450a0a');
+                    crustGrad.addColorStop(1, '#ea580c');
+                    ctx.fillStyle = crustGrad;
+                    ctx.beginPath();
+                    ctx.roundRect(zStart - 2 * scale, groundY - 2 * scale, zW + 4 * scale, crustH, 5 * scale);
+                    ctx.fill();
+
+                    // Incandescent molten lava top seam & glowing veins
+                    ctx.fillStyle = '#f97316';
+                    ctx.fillRect(zStart, groundY - 2 * scale, zW, 4.5 * scale);
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillRect(zStart + 2 * scale, groundY - 1 * scale, Math.max(0, zW - 4 * scale), 2 * scale);
+
+                    ctx.strokeStyle = '#fb923c';
+                    ctx.lineWidth = 1.8 * scale;
+                    for (let vx = zStart + 14 * scale; vx < zEnd - 10 * scale; vx += 26 * scale) {
+                        ctx.beginPath();
+                        ctx.moveTo(vx, groundY + 3 * scale);
+                        ctx.lineTo(vx - 6 * scale, groundY + 12 * scale);
+                        ctx.lineTo(vx + 4 * scale, groundY + 20 * scale);
+                        ctx.stroke();
+                    }
+                });
+            }
 
             // Vermilion wooden railing posts at chasm edges
             ctx.fillStyle = '#dc2626';
@@ -26685,45 +27741,520 @@
         if (['HANG', 'CLIMB', 'LADDER', 'TURNIK', 'TURNIK_SWING', 'ROPE', 'FREEZE'].includes(player.state)) return;
         if (player.katanaCooldown && player.katanaCooldown > 0) return;
 
+        const magmaActive = isMagmaEventActive();
         player.katanaSlashTimer = 0.24;
-        player.katanaCooldown = 0.28;
+        player.katanaCooldown = magmaActive ? 0.22 : 0.28;
         player.katanaCombo = (player.katanaCombo === 1) ? -1 : 1;
-        playSound('katanaSlash');
+        playSound(magmaActive ? 'magmaSlice' : 'katanaSlash');
         player.setSquash(1.09, 0.93);
         vfx()?.slash({
             x: player.x,
             y: player.y - 44,
             facing: player.facing,
             comboDir: player.katanaCombo,
-            radius: 56,
-            colorCore: 0xffffff,
-            colorGlow: 0xf472b6,
-            petals: true
+            radius: magmaActive ? 74 : 56,
+            colorCore: magmaActive ? 0xfef08a : 0xffffff,
+            colorGlow: magmaActive ? 0xf97316 : 0xf472b6,
+            petals: !magmaActive
         });
 
-        // Spawn swift silver-sakura wind sparks along the slash arc
-        for (let i = 0; i < 6; i++) {
-            const ang = (-0.9 + (i / 5) * 1.8) * player.katanaCombo;
+        // Spawn swift silver-sakura OR blazing magma sparks along the slash arc
+        const sparkCount = magmaActive ? 12 : 6;
+        for (let i = 0; i < sparkCount; i++) {
+            const ang = (-0.9 + (i / Math.max(1, sparkCount - 1)) * 1.8) * player.katanaCombo;
             particles.push({
-                x: player.x + player.facing * (26 + Math.cos(ang) * 28),
-                y: player.y - 44 + Math.sin(ang) * 28,
-                vx: player.facing * (2.2 + Math.random() * 2.8),
-                vy: (Math.random() - 0.5) * 2.2,
-                size: 2.2 + Math.random() * 2.2,
-                color: Math.random() < 0.55 ? '#ffffff' : '#f9a8d4',
-                life: 0.28,
-                decay: 0.04
+                x: player.x + player.facing * (26 + Math.cos(ang) * (magmaActive ? 38 : 28)),
+                y: player.y - 44 + Math.sin(ang) * (magmaActive ? 36 : 28),
+                vx: player.facing * (2.5 + Math.random() * 4.2),
+                vy: (Math.random() - 0.5) * 3.2,
+                size: (magmaActive ? 3.0 : 2.2) + Math.random() * 2.6,
+                color: magmaActive
+                    ? (Math.random() < 0.45 ? '#fef08a' : (Math.random() < 0.65 ? '#fb923c' : '#ef4444'))
+                    : (Math.random() < 0.55 ? '#ffffff' : '#f9a8d4'),
+                life: magmaActive ? 0.44 : 0.28,
+                decay: 0.036
             });
         }
 
         checkKatanaBambooHits();
+        if (magmaActive) {
+            checkMagmaUniversalSlashHits();
+        }
 
-        // Also allow basic LMB katana slash to hit the Level 100 Crimson Samurai Boss (3 dmg)
+        // Also allow basic LMB katana slash to hit the Level 100 Crimson Samurai Boss (3 dmg, or 6 dmg in Magma Event)
         if (currentLevelIndex === 100 && typeof samuraiBoss !== 'undefined' && samuraiBoss.active && !samuraiBoss.isFallen) {
             const dx = (samuraiBoss.x - player.x) * player.facing;
-            if (dx >= -25 && dx <= 120 && Math.abs(player.y - samuraiBoss.y) < 92) {
-                damageSamuraiBoss(3, 'lmb');
+            if (dx >= -25 && dx <= 125 && Math.abs(player.y - samuraiBoss.y) < 96) {
+                damageSamuraiBoss(magmaActive ? 6 : 3, 'lmb');
             }
+        }
+    }
+
+    function spawnMagmaSlicedDebris(rx, ry, rw, rh, kind, dir) {
+        const clampedW = Math.max(24, Math.min(340, rw));
+        const clampedH = Math.max(24, Math.min(280, rh));
+        const cx = rx + rw * 0.5;
+        const cy = ry + rh * 0.5;
+        magmaEvent.slicedDebris.push({
+            x: cx,
+            y: cy,
+            w: clampedW,
+            h: clampedH,
+            kind: kind || 'building',
+            dir: dir || 1,
+            timer: 0,
+            alpha: 1,
+            topOffX: 0,
+            topOffY: 0,
+            topVx: (dir || 1) * (3.2 + Math.random() * 2.2),
+            topVy: -(3.6 + Math.random() * 2.0),
+            topAng: 0,
+            topAngVel: (dir || 1) * 0.032,
+            botOffX: 0,
+            botOffY: 0,
+            botVx: -(dir || 1) * (1.1 + Math.random() * 1.2),
+            botVy: -0.8,
+            botAng: 0,
+            botAngVel: -(dir || 1) * 0.014
+        });
+
+        vfx()?.explosion({ x: cx, y: Math.max(cy - 10, player.y - 44), preset: 'fire', scale: Math.min(1.35, Math.max(0.75, clampedW / 140)) });
+        for (let p = 0; p < 24; p++) {
+            particles.push({
+                x: cx + (Math.random() - 0.5) * Math.min(120, clampedW),
+                y: Math.min(ry + rh, Math.max(ry, player.y - 38)) + (Math.random() - 0.5) * 34,
+                vx: (dir || 1) * (2.0 + Math.random() * 6.5) + (Math.random() - 0.5) * 3.5,
+                vy: -(1.8 + Math.random() * 5.6),
+                size: 3 + Math.random() * 4.5,
+                color: Math.random() < 0.35 ? '#fef08a' : (Math.random() < 0.65 ? '#f97316' : '#dc2626'),
+                life: 0.72 + Math.random() * 0.3,
+                decay: 0.025
+            });
+        }
+    }
+
+    function checkMagmaUniversalSlashHits() {
+        if (!isMagmaEventActive() || !currentLevelData) return;
+
+        const slashMinX = player.facing > 0 ? (player.x - 30) : (player.x - 132);
+        const slashMaxX = player.facing > 0 ? (player.x + 132) : (player.x + 30);
+        const slashMinY = player.y - player.height - 56;
+        const slashMaxY = player.y + 34;
+
+        const overlapsSlash = (rx, ry, rw, rh) => {
+            return (rx < slashMaxX && (rx + rw) > slashMinX && ry < slashMaxY && (ry + rh) > slashMinY);
+        };
+
+        let cleavedAny = false;
+
+        // 1. Buildings, Shrines, Castles, Teahouses, Pagodas, Torii Gates (boxes)
+        if (Array.isArray(currentLevelData.boxes)) {
+            currentLevelData.boxes.forEach(box => {
+                if (!box || box._magmaSliced) return;
+                if (overlapsSlash(box.x, box.y, box.w, box.h)) {
+                    box._magmaSliced = true;
+                    cleavedAny = true;
+                    spawnMagmaSlicedDebris(box.x, box.y, box.w, box.h, box.isSakuraShrine ? 'shrine' : 'building', player.facing);
+
+                    if ((player.state === 'HANG' || player.state === 'CLIMB') && player.hangingLedge && player.hangingLedge.box === box) {
+                        player.state = 'JUMP';
+                        player.hangingLedge = null;
+                        player.grounded = false;
+                    }
+
+                    // Cascade-cleave ladders, bamboo spikes & bamboos attached to this building
+                    if (Array.isArray(currentLevelData.ladders)) {
+                        currentLevelData.ladders.forEach(lad => {
+                            if (lad && !lad._magmaSliced && lad.x >= box.x - 38 && lad.x <= box.x + box.w + 38 && Math.abs(lad.topY - box.y) < 38) {
+                                lad._magmaSliced = true;
+                                if (player.state === 'LADDER' && player.activeLadder === lad) {
+                                    player.state = 'JUMP';
+                                    player.activeLadder = null;
+                                    player.grounded = false;
+                                }
+                            }
+                        });
+                    }
+                    if (Array.isArray(currentLevelData.cacti)) {
+                        currentLevelData.cacti.forEach(cac => {
+                            if (cac && !cac._magmaSliced && cac.x >= box.x - 14 && cac.x <= box.x + box.w + 14 && Math.abs(cac.y - box.y) < 32) {
+                                cac._magmaSliced = true;
+                            }
+                        });
+                    }
+                    if (Array.isArray(currentLevelData.bamboos)) {
+                        currentLevelData.bamboos.forEach(bam => {
+                            if (bam && !bam.isCut && bam.x >= box.x - 14 && bam.x <= box.x + box.w + 14 && Math.abs(bam.y - box.y) < 32) {
+                                bam.isCut = true;
+                                bam.cutTimer = 0;
+                                bam.cutDir = player.facing;
+                                bam.cutY = bam.y - 40;
+                                bam.fallX = 0;
+                                bam.fallY = 0;
+                                bam.fallVx = player.facing * 3.0;
+                                bam.fallVy = -1.8;
+                                bam.fallAngle = 0;
+                                bam.fallAngVel = player.facing * 0.028;
+                                bam.alpha = 1;
+                            }
+                        });
+                    }
+
+                    // If the Finish Flag rested on top of this building, drop it cleanly to groundY so the level remains completable!
+                    if (currentLevelData.flag) {
+                        const fl = currentLevelData.flag;
+                        if (fl.x >= box.x - 18 && fl.x <= box.x + box.w + 18 && Math.abs(fl.y - box.y) < 36) {
+                            if (typeof fl._origY !== 'number') {
+                                fl._origY = fl.y;
+                            }
+                            fl.y = currentLevelData.groundY;
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Sakura Trees & Horizontal Swing Bars (turniks)
+        if (Array.isArray(currentLevelData.turniks)) {
+            currentLevelData.turniks.forEach(tur => {
+                if (!tur || tur._magmaSliced) return;
+                const barLen = tur.length || 90;
+                const tLeft = tur.x - barLen * 0.75;
+                const tRight = tur.x + barLen * 0.6;
+                const tTop = tur.y - 75;
+                const tBot = tur.boxBottomY || currentLevelData.groundY;
+                if (overlapsSlash(tLeft, tTop, tRight - tLeft, tBot - tTop)) {
+                    tur._magmaSliced = true;
+                    cleavedAny = true;
+                    if ((player.state === 'TURNIK' || player.state === 'TURNIK_SWING') && player.activeTurnik === tur) {
+                        player.state = 'JUMP';
+                        player.activeTurnik = null;
+                        player.grounded = false;
+                    }
+                    spawnMagmaSlicedDebris(tLeft, tTop, tRight - tLeft, Math.min(220, tBot - tTop), 'tree', player.facing);
+                }
+            });
+        }
+
+        // 3. Shrine Lantern Ropes (ropes)
+        if (Array.isArray(currentLevelData.ropes)) {
+            currentLevelData.ropes.forEach(rope => {
+                if (!rope || rope._magmaSliced) return;
+                const rLen = rope.length || 180;
+                if (overlapsSlash(rope.x - 30, rope.anchorY, 60, rLen + 30)) {
+                    rope._magmaSliced = true;
+                    cleavedAny = true;
+                    if (player.state === 'ROPE' && player.activeRope === rope) {
+                        player.state = 'JUMP';
+                        player.activeRope = null;
+                        player.grounded = false;
+                    }
+                    spawnMagmaSlicedDebris(rope.x - 16, rope.anchorY + 18, 32, rLen, 'rope', player.facing);
+                }
+            });
+        }
+
+        // 4. Bamboo Ladders (ladders)
+        if (Array.isArray(currentLevelData.ladders)) {
+            currentLevelData.ladders.forEach(lad => {
+                if (!lad || lad._magmaSliced) return;
+                const lw = (lad.w || 40) * 1.25;
+                if (overlapsSlash(lad.x - lw * 0.5, lad.topY, lw, lad.bottomY - lad.topY)) {
+                    lad._magmaSliced = true;
+                    cleavedAny = true;
+                    if (player.state === 'LADDER' && player.activeLadder === lad) {
+                        player.state = 'JUMP';
+                        player.activeLadder = null;
+                        player.grounded = false;
+                    }
+                    spawnMagmaSlicedDebris(lad.x - 20, lad.topY, 40, lad.bottomY - lad.topY, 'ladder', player.facing);
+                }
+            });
+        }
+
+        // 5. Sharpened Bamboo Stake Hazards (cacti)
+        if (Array.isArray(currentLevelData.cacti)) {
+            currentLevelData.cacti.forEach(cac => {
+                if (!cac || cac._magmaSliced) return;
+                const cw = (cac.w || 38) * 1.25;
+                const ch = cac.h || 50;
+                if (overlapsSlash(cac.x - cw * 0.5, cac.y - ch, cw, ch + 14)) {
+                    cac._magmaSliced = true;
+                    cleavedAny = true;
+                    spawnMagmaSlicedDebris(cac.x - 20, cac.y - ch, 40, ch, 'spikes', player.facing);
+                }
+            });
+        }
+
+        if (cleavedAny) {
+            playSound('magmaSlice');
+            screenShake = Math.max(screenShake, 11);
+        }
+    }
+
+    function mergeMagmaChasmZone(ch, segStart, segEnd) {
+        if (!ch) return;
+        const clampedStart = Math.max(ch.startX, segStart);
+        const clampedEnd = Math.min(ch.endX, segEnd);
+        if (clampedEnd <= clampedStart) return;
+        if (!Array.isArray(ch._magmaZones)) {
+            ch._magmaZones = [];
+        }
+        ch._magmaZones.push({ start: clampedStart, end: clampedEnd });
+        ch._magmaZones.sort((a, b) => a.start - b.start);
+        const merged = [ch._magmaZones[0]];
+        for (let i = 1; i < ch._magmaZones.length; i++) {
+            const prev = merged[merged.length - 1];
+            const cur = ch._magmaZones[i];
+            if (cur.start <= prev.end + 8) {
+                prev.end = Math.max(prev.end, cur.end);
+            } else {
+                merged.push(cur);
+            }
+        }
+        ch._magmaZones = merged;
+    }
+
+    function updateMagmaEvent() {
+        if (!isMagmaEventActive()) {
+            magmaEvent.overheadPourAlpha = 0;
+            magmaEvent.ignitionFlash = 0;
+            return;
+        }
+
+        magmaEvent.eruptTime += 0.016;
+        if (magmaEvent.ignitionFlash > 0) {
+            magmaEvent.ignitionFlash = Math.max(0, magmaEvent.ignitionFlash - 0.024);
+        }
+
+        // 1. Update cleaved fiery obstacle halves
+        for (let i = magmaEvent.slicedDebris.length - 1; i >= 0; i--) {
+            const d = magmaEvent.slicedDebris[i];
+            d.timer += 0.016;
+            if (d.timer < 0.06) {
+                d.topOffX += d.dir * 2.2;
+                d.topOffY -= 0.8;
+            } else {
+                d.topVy += 0.42;
+                d.topOffX += d.topVx;
+                d.topOffY += d.topVy;
+                d.topAng += d.topAngVel;
+
+                d.botVy += 0.36;
+                d.botOffX += d.botVx;
+                d.botOffY += d.botVy;
+                d.botAng += d.botAngVel;
+                d.alpha -= 0.034;
+            }
+            if (d.alpha <= 0) {
+                magmaEvent.slicedDebris.splice(i, 1);
+            }
+        }
+
+        // 2. Check if player is walking onto/across a chasm -> spawn overhead magma rift & seal chasm!
+        let activeChasm = null;
+        if (currentLevelData && Array.isArray(currentLevelData.chasms) && currentState === STATES.PLAYING && player.state !== 'DEFEAT') {
+            for (const ch of currentLevelData.chasms) {
+                if (player.x >= ch.startX - 44 && player.x <= ch.endX + 44 && player.y <= currentLevelData.groundY + 28) {
+                    activeChasm = ch;
+                    break;
+                }
+            }
+        }
+
+        if (activeChasm) {
+            magmaEvent.overheadPourAlpha = Math.min(1, magmaEvent.overheadPourAlpha + 0.18);
+            magmaEvent.overheadPourX = player.x;
+            magmaEvent.overheadTargetY = currentLevelData.groundY;
+
+            // Progressively seal the chasm ahead and beneath the player's footsteps!
+            mergeMagmaChasmZone(activeChasm, player.x - 76, player.x + 76);
+
+            // Spawn molten magma blobs pouring DOWN from ABOVE the player onto the chasm!
+            for (let m = 0; m < 2; m++) {
+                magmaEvent.fallingMagmaDrops.push({
+                    x: player.x + player.facing * (8 + Math.random() * 24) + (Math.random() - 0.5) * 32,
+                    y: player.y - 126 + (Math.random() - 0.5) * 12,
+                    vx: (player.vx || 0) * 0.25 + (Math.random() - 0.5) * 1.4,
+                    vy: 6.5 + Math.random() * 4.5,
+                    targetY: currentLevelData.groundY,
+                    size: 4.5 + Math.random() * 4.0,
+                    alpha: 1
+                });
+            }
+        } else {
+            magmaEvent.overheadPourAlpha = Math.max(0, magmaEvent.overheadPourAlpha - 0.08);
+        }
+
+        // 3. Update falling overhead magma droplets & splash sparks on the newly formed bridge
+        for (let i = magmaEvent.fallingMagmaDrops.length - 1; i >= 0; i--) {
+            const drop = magmaEvent.fallingMagmaDrops[i];
+            drop.x += drop.vx;
+            drop.y += drop.vy;
+            drop.vy += 0.65;
+            if (drop.y >= drop.targetY) {
+                for (let s = 0; s < 3; s++) {
+                    particles.push({
+                        x: drop.x + (Math.random() - 0.5) * 12,
+                        y: drop.targetY - 2,
+                        vx: (Math.random() - 0.5) * 3.8,
+                        vy: -(1.2 + Math.random() * 2.8),
+                        size: 2.2 + Math.random() * 2.2,
+                        color: Math.random() < 0.5 ? '#fef08a' : '#f97316',
+                        life: 0.36,
+                        decay: 0.045
+                    });
+                }
+                magmaEvent.fallingMagmaDrops.splice(i, 1);
+            }
+        }
+    }
+
+    function drawMagmaEventWorldVfx(scale) {
+        if (!isMagmaEventActive()) return;
+
+        // 1. Cleaved Fiery Obstacle Halves (sliding diagonally apart & dissolving in magma embers)
+        magmaEvent.slicedDebris.forEach(d => {
+            const cx = (d.x - cameraX) * scale;
+            const cy = (d.y - cameraY) * scale;
+            const hw = (d.w * 0.5) * scale;
+            const hh = (d.h * 0.5) * scale;
+            if (cx + hw < -160 || cx - hw > canvas.width + 160) return;
+
+            const bodyCol = d.kind === 'tree' ? '#3b1506' : (d.kind === 'shrine' ? '#991b1b' : '#1e293b');
+            const drawHalf = (offX, offY, ang, isTop) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, d.alpha);
+                ctx.translate(cx + offX * scale, cy + offY * scale);
+                ctx.rotate(ang);
+                ctx.fillStyle = bodyCol;
+                ctx.strokeStyle = '#f97316';
+                ctx.shadowColor = '#ea580c';
+                ctx.shadowBlur = 12 * scale;
+                ctx.lineWidth = 2.6 * scale;
+                ctx.beginPath();
+                if (isTop) {
+                    ctx.moveTo(-hw, -hh);
+                    ctx.lineTo(hw, -hh);
+                    ctx.lineTo(hw, hh * 0.18);
+                    ctx.lineTo(-hw, -hh * 0.18);
+                } else {
+                    ctx.moveTo(-hw, -hh * 0.12);
+                    ctx.lineTo(hw, hh * 0.24);
+                    ctx.lineTo(hw, hh);
+                    ctx.lineTo(-hw, hh);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Incandescent white-gold diagonal cut seam
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2.8 * scale;
+                ctx.beginPath();
+                if (isTop) {
+                    ctx.moveTo(-hw, -hh * 0.18);
+                    ctx.lineTo(hw, hh * 0.18);
+                } else {
+                    ctx.moveTo(-hw, -hh * 0.12);
+                    ctx.lineTo(hw, hh * 0.24);
+                }
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            drawHalf(d.botOffX, d.botOffY, d.botAng, false);
+            drawHalf(d.topOffX, d.topOffY, d.topAng, true);
+        });
+
+        // 2. Overhead Magma Rift & Pouring Molten Streams ABOVE Player when walking across a chasm!
+        if (magmaEvent.overheadPourAlpha > 0.02 || magmaEvent.fallingMagmaDrops.length > 0) {
+            const a = magmaEvent.overheadPourAlpha;
+            const riftX = (player.x - cameraX) * scale;
+            const riftY = (player.y - 128 - cameraY) * scale;
+            const targetGroundY = (magmaEvent.overheadTargetY - cameraY) * scale;
+            const pulse = 0.88 + 0.12 * Math.sin(Date.now() * 0.018);
+
+            if (a > 0.02) {
+                ctx.save();
+                ctx.globalAlpha = a;
+
+                // Cascading molten magma streams pouring from above the player down into the chasm
+                const streamOffsets = [-22, 0, 22];
+                streamOffsets.forEach((ox, idx) => {
+                    const sx = riftX + (ox + player.facing * 8) * scale;
+                    const wobble = Math.sin(Date.now() * 0.02 + idx * 1.9) * 4 * scale;
+                    const streamGrad = ctx.createLinearGradient(sx, riftY, sx, targetGroundY);
+                    streamGrad.addColorStop(0, '#fef08a');
+                    streamGrad.addColorStop(0.45, '#f97316');
+                    streamGrad.addColorStop(1, 'rgba(220, 38, 38, 0.85)');
+                    ctx.strokeStyle = streamGrad;
+                    ctx.shadowColor = '#f97316';
+                    ctx.shadowBlur = 12 * scale;
+                    ctx.lineWidth = (idx === 1 ? 7.5 : 4.8) * pulse * scale;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(sx, riftY + 4 * scale);
+                    ctx.quadraticCurveTo(sx + wobble, (riftY + targetGroundY) * 0.5, sx - wobble * 0.5, targetGroundY);
+                    ctx.stroke();
+                });
+
+                // Blazing Volcanic Magma Rift / Molten Cloud hovering directly ABOVE the player!
+                const riftHalo = ctx.createRadialGradient(riftX, riftY, 4 * scale, riftX, riftY, 54 * scale * pulse);
+                riftHalo.addColorStop(0, '#ffffff');
+                riftHalo.addColorStop(0.28, '#fef08a');
+                riftHalo.addColorStop(0.62, 'rgba(249, 115, 22, 0.85)');
+                riftHalo.addColorStop(1, 'rgba(185, 28, 28, 0)');
+                ctx.fillStyle = riftHalo;
+                ctx.beginPath();
+                ctx.ellipse(riftX, riftY, 52 * scale * pulse, 20 * scale * pulse, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dark volcanic crust rim & molten fissure core overhead
+                ctx.fillStyle = '#18181b';
+                ctx.beginPath();
+                ctx.ellipse(riftX, riftY - 3 * scale, 38 * scale * pulse, 10 * scale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.shadowColor = '#ea580c';
+                ctx.shadowBlur = 14 * scale;
+                ctx.beginPath();
+                ctx.ellipse(riftX, riftY + 1 * scale, 28 * scale * pulse, 6.5 * scale * pulse, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // Falling liquid magma droplets
+            ctx.save();
+            magmaEvent.fallingMagmaDrops.forEach(drop => {
+                const dx = (drop.x - cameraX) * scale;
+                const dy = (drop.y - cameraY) * scale;
+                ctx.fillStyle = '#fef08a';
+                ctx.shadowColor = '#f97316';
+                ctx.shadowBlur = 10 * scale;
+                ctx.beginPath();
+                ctx.ellipse(dx, dy, drop.size * 0.65 * scale, drop.size * 1.25 * scale, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        // 3. Dramatic Magma Ignition Screen Vignette Flash on event activation
+        if (magmaEvent.ignitionFlash > 0.01) {
+            ctx.save();
+            const fAlpha = magmaEvent.ignitionFlash * 0.42;
+            const ignGrad = ctx.createRadialGradient(
+                canvas.width * 0.5, canvas.height * 0.5, canvas.height * 0.18,
+                canvas.width * 0.5, canvas.height * 0.5, Math.max(canvas.width, canvas.height) * 0.72
+            );
+            ignGrad.addColorStop(0, 'rgba(254, 240, 138, 0)');
+            ignGrad.addColorStop(0.65, `rgba(249, 115, 22, ${fAlpha * 0.65})`);
+            ignGrad.addColorStop(1, `rgba(220, 38, 38, ${fAlpha})`);
+            ctx.fillStyle = ignGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
         }
     }
 
@@ -28922,6 +30453,56 @@
                 }
             });
         }
+
+        // Check melee hit against Night City Flying Patrol Robots (Level 121+)
+        if (currentLevelData && currentLevelData.nightRobots) {
+            for (const rob of currentLevelData.nightRobots) {
+                if (!rob.active) continue;
+                const dist = Math.abs(player.x - rob.x);
+                const robCenterY = (rob.flyY !== undefined) ? rob.flyY : ((rob.spawnY !== undefined ? rob.spawnY : rob.y) - 56);
+                const fistY = player.y - 44;
+                const facingMatches = (player.facing > 0 && rob.x >= player.x - 26) || (player.facing < 0 && rob.x <= player.x + 26);
+                if ((dist < 112 && (facingMatches || dist < 50)) && Math.abs(fistY - robCenterY) < 98) {
+                    rob.hp -= 1;
+                    rob.hitTimer = 0.24;
+                    rob.x = Math.max(rob.patrolMinX, Math.min(rob.patrolMaxX, rob.x + player.facing * 22));
+                    playSound('mummyHit');
+                    screenShake = 5;
+                    vfx()?.punch({ x: rob.x, y: robCenterY, facing: player.facing, hit: true });
+
+                    for (let sp = 0; sp < 14; sp++) {
+                        particles.push({
+                            x: rob.x + (Math.random() - 0.5) * 22,
+                            y: robCenterY + (Math.random() - 0.5) * 22,
+                            vx: player.facing * (2.5 + Math.random() * 4),
+                            vy: -(1.2 + Math.random() * 3.5),
+                            size: 2.5 + Math.random() * 3,
+                            color: sp % 2 === 0 ? '#38bdf8' : '#fde047',
+                            life: 0.5,
+                            decay: 0.03
+                        });
+                    }
+
+                    if (rob.hp <= 0) {
+                        rob.active = false;
+                        vfx()?.explosion({ x: rob.x, y: robCenterY, preset: 'lab', scale: 1.08 });
+                        for (let sp = 0; sp < 28; sp++) {
+                            particles.push({
+                                x: rob.x + (Math.random() - 0.5) * 28,
+                                y: robCenterY + (Math.random() - 0.5) * 28,
+                                vx: (Math.random() - 0.5) * 7.5,
+                                vy: -(2.5 + Math.random() * 5.5),
+                                size: 3 + Math.random() * 4,
+                                color: sp % 3 === 0 ? '#f472b6' : (sp % 2 === 0 ? '#38bdf8' : '#fde047'),
+                                life: 0.74,
+                                decay: 0.025
+                            });
+                        }
+                    }
+                    break; // Hit the nearest obstructing flying robot per punch
+                }
+            }
+        }
     }
 
     function handleMummyQteClick() {
@@ -30330,6 +31911,10 @@
                 finishSunGodIntroCutscene();
             } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) {
                 finishSunGodDefeatCutscene();
+            } else if (typeof nightBossIntroCutscene !== 'undefined' && nightBossIntroCutscene && nightBossIntroCutscene.active) {
+                finishNightBossIntroCutscene();
+            } else if (typeof nightBossDefeatCutscene !== 'undefined' && nightBossDefeatCutscene && nightBossDefeatCutscene.active) {
+                finishNightBossDefeatCutscene();
             }
         });
     }
@@ -30710,6 +32295,406 @@
             ctx.restore();
         });
         drawAmbientSky(scale);
+    }
+
+    // --- SAKURA PAGE 5: DETAILED MOUNT FUJI & PARALLAX JAPANESE SKYLINE ---
+    function drawDetailedMountFuji(fujiX, fujiPeakY, fujiBaseY, fujiHalfW, scale, rm) {
+        const fujiH = Math.max(40 * scale, fujiBaseY - fujiPeakY);
+        const rimW = Math.max(14 * scale, fujiHalfW * 0.095);
+        const rimNotch = fujiH * 0.022;
+        const motionRm = (rm !== undefined) ? rm : MOTION.rmScale();
+        const nowMs = Date.now();
+        const t = nowMs * 0.00075;
+        const magmaActive = isMagmaEventActive();
+
+        ctx.save();
+
+        if (magmaActive) {
+            // 0. Towering Volcanic Eruption Plume, Caldera Inferno & Parabolic Lava Fountains!
+            const eruptT = nowMs * 0.0022;
+
+            // Billowing volcanic ash & pyroclastic smoke column rising into the zenith
+            for (let p = 6; p >= 0; p--) {
+                const prog = p / 6;
+                const sway = Math.sin(eruptT * (0.9 + prog * 0.4) + p * 1.15) * (12 + prog * 34) * motionRm * scale;
+                const py = fujiPeakY - (14 + prog * 150) * scale;
+                const pr = (rimW * 0.95) + prog * (78 * scale);
+                ctx.fillStyle = p < 2 ? 'rgba(127, 29, 29, 0.78)' : `rgba(24, 24, 27, ${0.84 - prog * 0.36})`;
+                ctx.beginPath();
+                ctx.arc(fujiX + sway, py, pr, 0, Math.PI * 2);
+                ctx.arc(fujiX + sway - pr * 0.55, py + 8 * scale, pr * 0.72, 0, Math.PI * 2);
+                ctx.arc(fujiX + sway + pr * 0.55, py + 6 * scale, pr * 0.72, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Blazing molten caldera core glow illuminating the smoke plume from underneath
+            const craterGlow = ctx.createRadialGradient(
+                fujiX, fujiPeakY - 6 * scale, 4 * scale,
+                fujiX, fujiPeakY - 18 * scale, rimW * 3.4
+            );
+            craterGlow.addColorStop(0, '#ffffff');
+            craterGlow.addColorStop(0.24, '#fef08a');
+            craterGlow.addColorStop(0.55, 'rgba(249, 115, 22, 0.82)');
+            craterGlow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+            ctx.fillStyle = craterGlow;
+            ctx.beginPath();
+            ctx.arc(fujiX, fujiPeakY - 12 * scale, rimW * 3.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Parabolic Lava Fountains & Volcanic Bombs shooting out of the summit crater
+            for (let b = 0; b < 7; b++) {
+                const phase = ((nowMs * 0.00095 * (0.85 + (b % 3) * 0.16) + b * 0.143) % 1);
+                const dir = (b % 2 === 0 ? -1 : 1) * (0.42 + (b % 4) * 0.24);
+                const arcW = rimW * 3.1 * dir;
+                const peakLift = (52 + (b % 3) * 28) * scale;
+                const bx = fujiX + arcW * phase;
+                const by = fujiPeakY - (4 * phase * (1 - phase)) * peakLift + phase * phase * 36 * scale;
+
+                ctx.strokeStyle = phase < 0.45 ? '#fef08a' : '#f97316';
+                ctx.lineWidth = Math.max(1.5, (3.6 - phase * 2.0)) * scale;
+                ctx.beginPath();
+                const prevP = Math.max(0, phase - 0.12);
+                const pbx = fujiX + arcW * prevP;
+                const pby = fujiPeakY - (4 * prevP * (1 - prevP)) * peakLift + prevP * prevP * 36 * scale;
+                ctx.moveTo(pbx, pby);
+                ctx.lineTo(bx, by);
+                ctx.stroke();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(bx, by, (3.4 - phase * 1.4) * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 1. Shaded Left Volcanic Slope
+        const leftGrad = ctx.createLinearGradient(fujiX - fujiHalfW, fujiPeakY, fujiX + rimW, fujiBaseY);
+        if (magmaActive) {
+            leftGrad.addColorStop(0, '#18181b');
+            leftGrad.addColorStop(0.5, '#291515');
+            leftGrad.addColorStop(0.85, '#450a0a');
+            leftGrad.addColorStop(1, 'rgba(127, 29, 29, 0.35)');
+        } else {
+            leftGrad.addColorStop(0, '#2e2a72');
+            leftGrad.addColorStop(0.5, '#3730a3');
+            leftGrad.addColorStop(0.85, '#4338ca');
+            leftGrad.addColorStop(1, 'rgba(99, 102, 241, 0.25)');
+        }
+        ctx.fillStyle = leftGrad;
+        ctx.beginPath();
+        ctx.moveTo(fujiX - fujiHalfW, fujiBaseY);
+        ctx.bezierCurveTo(
+            fujiX - fujiHalfW * 0.56, fujiBaseY - fujiH * 0.14,
+            fujiX - fujiHalfW * 0.23, fujiPeakY + fujiH * 0.24,
+            fujiX - rimW, fujiPeakY
+        );
+        ctx.lineTo(fujiX, fujiPeakY + rimNotch);
+        ctx.lineTo(fujiX - fujiHalfW * 0.05, fujiBaseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Sun-Kissed / Magma-Lit Right Volcanic Slope
+        const rightGrad = ctx.createLinearGradient(fujiX, fujiPeakY, fujiX + fujiHalfW, fujiBaseY);
+        if (magmaActive) {
+            rightGrad.addColorStop(0, '#3f120b');
+            rightGrad.addColorStop(0.42, '#7c2d12');
+            rightGrad.addColorStop(0.75, '#9a3412');
+            rightGrad.addColorStop(1, 'rgba(234, 88, 12, 0.32)');
+        } else {
+            rightGrad.addColorStop(0, '#4f46e5');
+            rightGrad.addColorStop(0.42, '#7c3aed');
+            rightGrad.addColorStop(0.75, '#a78bfa');
+            rightGrad.addColorStop(1, 'rgba(244, 114, 182, 0.28)');
+        }
+        ctx.fillStyle = rightGrad;
+        ctx.beginPath();
+        ctx.moveTo(fujiX - fujiHalfW * 0.05, fujiBaseY);
+        ctx.lineTo(fujiX, fujiPeakY + rimNotch);
+        ctx.lineTo(fujiX + rimW * 0.45, fujiPeakY + rimNotch * 0.5);
+        ctx.lineTo(fujiX + rimW, fujiPeakY);
+        ctx.bezierCurveTo(
+            fujiX + fujiHalfW * 0.23, fujiPeakY + fujiH * 0.24,
+            fujiX + fujiHalfW * 0.56, fujiBaseY - fujiH * 0.14,
+            fujiX + fujiHalfW, fujiBaseY
+        );
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Sculpted Volcanic Ridge Ribs (Sawa Gullies & Glowing Lava Veins)
+        ctx.save();
+        ctx.strokeStyle = magmaActive ? 'rgba(251, 146, 60, 0.78)' : 'rgba(30, 27, 75, 0.34)';
+        ctx.lineWidth = (magmaActive ? 2.8 : 1.6) * scale;
+        ctx.beginPath();
+        ctx.moveTo(fujiX - rimW * 0.4, fujiPeakY + rimNotch);
+        ctx.quadraticCurveTo(fujiX - fujiHalfW * 0.14, fujiPeakY + fujiH * 0.48, fujiX - fujiHalfW * 0.38, fujiBaseY - fujiH * 0.06);
+        ctx.moveTo(fujiX - rimW * 0.78, fujiPeakY + fujiH * 0.04);
+        ctx.quadraticCurveTo(fujiX - fujiHalfW * 0.28, fujiPeakY + fujiH * 0.52, fujiX - fujiHalfW * 0.62, fujiBaseY - fujiH * 0.05);
+        ctx.stroke();
+
+        ctx.strokeStyle = magmaActive ? 'rgba(254, 240, 138, 0.85)' : 'rgba(221, 214, 254, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(fujiX + rimW * 0.35, fujiPeakY + rimNotch * 0.6);
+        ctx.quadraticCurveTo(fujiX + fujiHalfW * 0.15, fujiPeakY + fujiH * 0.45, fujiX + fujiHalfW * 0.36, fujiBaseY - fujiH * 0.08);
+        ctx.moveTo(fujiX + rimW * 0.82, fujiPeakY + fujiH * 0.05);
+        ctx.quadraticCurveTo(fujiX + fujiHalfW * 0.3, fujiPeakY + fujiH * 0.52, fujiX + fujiHalfW * 0.64, fujiBaseY - fujiH * 0.06);
+        ctx.stroke();
+        ctx.restore();
+
+        // 4 & 5. Radial Snow Cap OR Molten Overflowing Caldera Lava Cap
+        const snowBottomL = fujiPeakY + fujiH * 0.38;
+        if (magmaActive) {
+            const lavaCapGrad = ctx.createLinearGradient(fujiX, fujiPeakY, fujiX, fujiPeakY + fujiH * 0.42);
+            lavaCapGrad.addColorStop(0, '#fef08a');
+            lavaCapGrad.addColorStop(0.35, '#f97316');
+            lavaCapGrad.addColorStop(0.8, '#dc2626');
+            lavaCapGrad.addColorStop(1, 'rgba(185, 28, 28, 0.75)');
+            ctx.fillStyle = lavaCapGrad;
+        } else {
+            ctx.fillStyle = '#dbeafe';
+        }
+        ctx.beginPath();
+        ctx.moveTo(fujiX - rimW, fujiPeakY);
+        ctx.lineTo(fujiX, fujiPeakY + rimNotch);
+        ctx.lineTo(fujiX - fujiHalfW * 0.02, fujiPeakY + fujiH * 0.34);
+        ctx.lineTo(fujiX - fujiHalfW * 0.055, snowBottomL * 0.92 + fujiPeakY * 0.08);
+        ctx.lineTo(fujiX - fujiHalfW * 0.095, fujiPeakY + fujiH * 0.27);
+        ctx.lineTo(fujiX - fujiHalfW * 0.135, fujiPeakY + fujiH * 0.39);
+        ctx.lineTo(fujiX - fujiHalfW * 0.175, fujiPeakY + fujiH * 0.26);
+        ctx.lineTo(fujiX - fujiHalfW * 0.22, fujiPeakY + fujiH * 0.35);
+        ctx.lineTo(fujiX - fujiHalfW * 0.245, fujiPeakY + fujiH * 0.24);
+        ctx.closePath();
+        ctx.fill();
+
+        if (magmaActive) {
+            const lavaRightGrad = ctx.createLinearGradient(fujiX, fujiPeakY, fujiX, fujiPeakY + fujiH * 0.42);
+            lavaRightGrad.addColorStop(0, '#ffffff');
+            lavaRightGrad.addColorStop(0.28, '#fde047');
+            lavaRightGrad.addColorStop(0.7, '#ea580c');
+            lavaRightGrad.addColorStop(1, '#b91c1c');
+            ctx.fillStyle = lavaRightGrad;
+        } else {
+            ctx.fillStyle = '#ffffff';
+        }
+        ctx.beginPath();
+        ctx.moveTo(fujiX, fujiPeakY + rimNotch);
+        ctx.lineTo(fujiX + rimW * 0.45, fujiPeakY + rimNotch * 0.5);
+        ctx.lineTo(fujiX + rimW, fujiPeakY);
+        ctx.lineTo(fujiX + fujiHalfW * 0.245, fujiPeakY + fujiH * 0.24);
+        ctx.lineTo(fujiX + fujiHalfW * 0.215, fujiPeakY + fujiH * 0.36);
+        ctx.lineTo(fujiX + fujiHalfW * 0.17, fujiPeakY + fujiH * 0.27);
+        ctx.lineTo(fujiX + fujiHalfW * 0.13, fujiPeakY + fujiH * 0.40);
+        ctx.lineTo(fujiX + fujiHalfW * 0.088, fujiPeakY + fujiH * 0.28);
+        ctx.lineTo(fujiX + fujiHalfW * 0.048, fujiPeakY + fujiH * 0.37);
+        ctx.lineTo(fujiX - fujiHalfW * 0.02, fujiPeakY + fujiH * 0.34);
+        ctx.closePath();
+        ctx.fill();
+
+        // Exposed fissures near summit crater
+        ctx.strokeStyle = magmaActive ? '#fef08a' : 'rgba(49, 46, 129, 0.52)';
+        ctx.lineWidth = (magmaActive ? 2.2 : 1.4) * scale;
+        ctx.beginPath();
+        ctx.moveTo(fujiX - rimW * 0.55, fujiPeakY + fujiH * 0.06);
+        ctx.lineTo(fujiX - fujiHalfW * 0.11, fujiPeakY + fujiH * 0.24);
+        ctx.moveTo(fujiX + rimW * 0.48, fujiPeakY + fujiH * 0.06);
+        ctx.lineTo(fujiX + fujiHalfW * 0.10, fujiPeakY + fujiH * 0.24);
+        ctx.stroke();
+
+        // 6. Drifting Ukiyo-e Kasumi Cloud Mist OR Volcanic Ash Bands across Mid-Slope
+        const mistShift1 = Math.sin(t) * 18 * motionRm * scale;
+        const mistShift2 = Math.cos(t * 0.8 + 1.1) * 14 * motionRm * scale;
+        ctx.fillStyle = magmaActive ? 'rgba(69, 10, 10, 0.55)' : 'rgba(253, 242, 248, 0.34)';
+        ctx.beginPath();
+        ctx.roundRect(fujiX - fujiHalfW * 0.62 + mistShift1, fujiPeakY + fujiH * 0.56, fujiHalfW * 0.72, 11 * scale, 6 * scale);
+        ctx.roundRect(fujiX + fujiHalfW * 0.04 + mistShift2, fujiPeakY + fujiH * 0.68, fujiHalfW * 0.68, 12 * scale, 6 * scale);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawSakuraSkylineLandmark(typeIndex, bx, baseY, scale) {
+        const roofDark = 'rgba(30, 27, 75, 0.84)';
+        const woodBody = 'rgba(49, 46, 129, 0.72)';
+        const plasterWall = 'rgba(226, 232, 240, 0.56)';
+        const stoneWall = 'rgba(51, 65, 85, 0.72)';
+        const vermilion = 'rgba(220, 38, 38, 0.72)';
+        const shojiGlow = 'rgba(253, 224, 71, 0.62)';
+        const goldFinial = 'rgba(251, 191, 36, 0.85)';
+
+        const drawCurvedRoof = (cx, topY, spanW, h, fillCol) => {
+            ctx.fillStyle = fillCol || roofDark;
+            ctx.beginPath();
+            ctx.moveTo(cx - spanW * 0.54, topY + h);
+            ctx.quadraticCurveTo(cx - spanW * 0.18, topY + h * 0.35, cx, topY);
+            ctx.quadraticCurveTo(cx + spanW * 0.18, topY + h * 0.35, cx + spanW * 0.54, topY + h);
+            ctx.lineTo(cx + spanW * 0.42, topY + h + 3 * scale);
+            ctx.quadraticCurveTo(cx, topY + h * 0.8, cx - spanW * 0.42, topY + h + 3 * scale);
+            ctx.closePath();
+            ctx.fill();
+        };
+
+        ctx.save();
+        if (typeIndex === 0) {
+            // 0: Multi-Tier Japanese Castle Keep (Tenshu, Himeji style)
+            // Sloped Ishigaki Stone Base
+            ctx.fillStyle = stoneWall;
+            ctx.beginPath();
+            ctx.moveTo(bx - 52 * scale, baseY);
+            ctx.lineTo(bx - 38 * scale, baseY - 26 * scale);
+            ctx.lineTo(bx + 38 * scale, baseY - 26 * scale);
+            ctx.lineTo(bx + 52 * scale, baseY);
+            ctx.closePath();
+            ctx.fill();
+
+            const tiers = [
+                { y: baseY - 26 * scale, w: 66 * scale, h: 20 * scale, roofW: 92 * scale },
+                { y: baseY - 48 * scale, w: 48 * scale, h: 17 * scale, roofW: 70 * scale },
+                { y: baseY - 68 * scale, w: 32 * scale, h: 15 * scale, roofW: 50 * scale }
+            ];
+            tiers.forEach((tr, idx) => {
+                ctx.fillStyle = plasterWall;
+                ctx.fillRect(bx - tr.w * 0.5, tr.y - tr.h, tr.w, tr.h);
+                // Timber post framing
+                ctx.fillStyle = woodBody;
+                ctx.fillRect(bx - tr.w * 0.5, tr.y - tr.h, 3 * scale, tr.h);
+                ctx.fillRect(bx + tr.w * 0.5 - 3 * scale, tr.y - tr.h, 3 * scale, tr.h);
+                // Lit Shoji Windows
+                ctx.fillStyle = shojiGlow;
+                const winCount = 3 - idx;
+                for (let w = 0; w < winCount; w++) {
+                    const wx = bx - ((winCount - 1) * 6 * scale) + w * 12 * scale - 2.5 * scale;
+                    ctx.fillRect(wx, tr.y - tr.h * 0.7, 5 * scale, 6 * scale);
+                }
+                drawCurvedRoof(bx, tr.y - tr.h - 11 * scale, tr.roofW, 12 * scale, roofDark);
+            });
+            // Central Triangular Chidori-hafu Gable + Golden Shachihoko Roof Finials
+            ctx.fillStyle = plasterWall;
+            ctx.beginPath();
+            ctx.moveTo(bx - 13 * scale, baseY - 46 * scale);
+            ctx.lineTo(bx, baseY - 62 * scale);
+            ctx.lineTo(bx + 13 * scale, baseY - 46 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = goldFinial;
+            ctx.fillRect(bx - 12 * scale, baseY - 98 * scale, 3 * scale, 5 * scale);
+            ctx.fillRect(bx + 9 * scale, baseY - 98 * scale, 3 * scale, 5 * scale);
+        } else if (typeIndex === 1) {
+            // 1: Machiya Townhouse Row & Tea-House Cluster (3 connected traditional houses)
+            const houses = [
+                { dx: -44, w: 40, h: 48, twoStory: true, isKura: false },
+                { dx: 0, w: 46, h: 36, twoStory: false, isKura: false },
+                { dx: 44, w: 34, h: 52, twoStory: true, isKura: true }
+            ];
+            houses.forEach((hs) => {
+                const hx = bx + hs.dx * scale;
+                const hw = hs.w * scale;
+                const hh = hs.h * scale;
+                ctx.fillStyle = hs.isKura ? plasterWall : woodBody;
+                ctx.fillRect(hx - hw * 0.5, baseY - hh, hw, hh);
+                drawCurvedRoof(hx, baseY - hh - 11 * scale, hw + 14 * scale, 12 * scale, roofDark);
+                if (hs.twoStory) {
+                    drawCurvedRoof(hx, baseY - hh * 0.54 - 7 * scale, hw + 10 * scale, 8 * scale, roofDark);
+                }
+                // Warm lit paper screens & Noren curtain on center shop
+                ctx.fillStyle = shojiGlow;
+                ctx.fillRect(hx - hw * 0.3, baseY - 14 * scale, 7 * scale, 9 * scale);
+                ctx.fillRect(hx + hw * 0.12, baseY - 14 * scale, 7 * scale, 9 * scale);
+                if (hs.twoStory) {
+                    ctx.fillRect(hx - 6 * scale, baseY - hh + 8 * scale, 12 * scale, 6 * scale);
+                }
+                if (hs.dx === 0) {
+                    ctx.fillStyle = vermilion;
+                    ctx.fillRect(hx - 10 * scale, baseY - 22 * scale, 20 * scale, 5 * scale);
+                }
+            });
+        } else if (typeIndex === 2) {
+            // 2: 5-Tier Buddhist Pagoda (Goju-no-to)
+            ctx.fillStyle = stoneWall;
+            ctx.fillRect(bx - 30 * scale, baseY - 10 * scale, 60 * scale, 10 * scale);
+            for (let tier = 0; tier < 5; tier++) {
+                const tw = (48 - tier * 6.5) * scale;
+                const ty = baseY - 10 * scale - tier * 20 * scale;
+                ctx.fillStyle = woodBody;
+                ctx.fillRect(bx - tw * 0.38, ty - 14 * scale, tw * 0.76, 14 * scale);
+                drawCurvedRoof(bx, ty - 22 * scale, tw * 1.24, 11 * scale, roofDark);
+                if (tier < 4) {
+                    ctx.fillStyle = shojiGlow;
+                    ctx.fillRect(bx - 3 * scale, ty - 10 * scale, 6 * scale, 6 * scale);
+                }
+            }
+            ctx.strokeStyle = roofDark;
+            ctx.lineWidth = 2.6 * scale;
+            ctx.beginPath();
+            ctx.moveTo(bx, baseY - 110 * scale);
+            ctx.lineTo(bx, baseY - 134 * scale);
+            ctx.stroke();
+            ctx.fillStyle = goldFinial;
+            ctx.beginPath();
+            ctx.arc(bx, baseY - 135 * scale, 2.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (typeIndex === 3) {
+            // 3: Shinto Shrine Complex (Honden Hall + Vermilion Torii Gate)
+            const hx = bx - 22 * scale;
+            ctx.fillStyle = stoneWall;
+            ctx.fillRect(hx - 32 * scale, baseY - 12 * scale, 64 * scale, 12 * scale);
+            ctx.fillStyle = plasterWall;
+            ctx.fillRect(hx - 24 * scale, baseY - 40 * scale, 48 * scale, 28 * scale);
+            drawCurvedRoof(hx, baseY - 58 * scale, 68 * scale, 20 * scale, roofDark);
+            // Forked Chigi Shrine Roof Horns
+            ctx.strokeStyle = goldFinial;
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(hx - 14 * scale, baseY - 50 * scale);
+            ctx.lineTo(hx - 21 * scale, baseY - 64 * scale);
+            ctx.moveTo(hx + 14 * scale, baseY - 50 * scale);
+            ctx.lineTo(hx + 21 * scale, baseY - 64 * scale);
+            ctx.stroke();
+            ctx.fillStyle = shojiGlow;
+            ctx.fillRect(hx - 7 * scale, baseY - 30 * scale, 14 * scale, 14 * scale);
+
+            // Vermilion Torii Gate standing beside Shrine
+            const tx = bx + 38 * scale;
+            ctx.fillStyle = vermilion;
+            ctx.fillRect(tx - 16 * scale, baseY - 44 * scale, 5 * scale, 44 * scale);
+            ctx.fillRect(tx + 11 * scale, baseY - 44 * scale, 5 * scale, 44 * scale);
+            ctx.fillRect(tx - 21 * scale, baseY - 35 * scale, 42 * scale, 4 * scale);
+            ctx.beginPath();
+            ctx.moveTo(tx - 26 * scale, baseY - 46 * scale);
+            ctx.quadraticCurveTo(tx, baseY - 42 * scale, tx + 26 * scale, baseY - 46 * scale);
+            ctx.lineTo(tx + 23 * scale, baseY - 41 * scale);
+            ctx.lineTo(tx - 23 * scale, baseY - 41 * scale);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            // 4: Temple Bell Pavilion (Shoro) + Arched Vermilion Moon Bridge (Taiko-bashi)
+            const px = bx - 28 * scale;
+            ctx.fillStyle = stoneWall;
+            ctx.fillRect(px - 22 * scale, baseY - 10 * scale, 44 * scale, 10 * scale);
+            ctx.fillStyle = vermilion;
+            ctx.fillRect(px - 15 * scale, baseY - 42 * scale, 4 * scale, 32 * scale);
+            ctx.fillRect(px + 11 * scale, baseY - 42 * scale, 4 * scale, 32 * scale);
+            // Hanging Bronze Temple Bell (Bonsho)
+            ctx.fillStyle = roofDark;
+            ctx.beginPath();
+            ctx.arc(px, baseY - 26 * scale, 7 * scale, Math.PI, 0);
+            ctx.lineTo(px + 9 * scale, baseY - 16 * scale);
+            ctx.lineTo(px - 9 * scale, baseY - 16 * scale);
+            ctx.closePath();
+            ctx.fill();
+            drawCurvedRoof(px, baseY - 58 * scale, 54 * scale, 17 * scale, roofDark);
+
+            // Arched Vermilion Moon Bridge
+            const brX = bx + 30 * scale;
+            ctx.strokeStyle = vermilion;
+            ctx.lineWidth = 4.5 * scale;
+            ctx.beginPath();
+            ctx.arc(brX, baseY + 6 * scale, 30 * scale, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.arc(brX, baseY + 6 * scale, 37 * scale, Math.PI * 1.18, Math.PI * 1.82);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     // --- SKY ISLANDS CLEAR DAYTIME BACKGROUND (SUN, CLOUDS, FLOATING BACKGROUND ISLANDS) ---
@@ -31363,6 +33348,1015 @@
         ctx.font = `bold ${16 * scale}px sans-serif`;
         ctx.fillText('☁️', flagX + 10 * scale, topY + bannerH * 0.72 + wave / 2);
         ctx.restore();
+    }
+
+    // =========================================================================
+    // --- NIGHT SERENITY BIOME (PAGE 7: НОЧНАЯ БЕЗМЯТЕЖНОСТЬ — NIGHT CITY & PATROL ROBOTS) ---
+    // =========================================================================
+    const nightAmbientMotes = [];
+    for (let i = 0; i < 34; i++) {
+        nightAmbientMotes.push({
+            x: (i * 97) % 1600,
+            y: 70 + ((i * 53) % 440),
+            r: 1.4 + (i % 3) * 0.75,
+            speedX: -0.18 - (i % 4) * 0.08,
+            phase: i * 1.13,
+            color: i % 3 === 0 ? '#fde047' : (i % 3 === 1 ? '#38bdf8' : '#c084fc')
+        });
+    }
+
+    function updateAmbientNight() {
+        const rm = MOTION.rmScale();
+        for (const m of nightAmbientMotes) {
+            m.x += m.speedX * rm;
+            m.phase += 0.025 * rm;
+            if (m.x < -40) m.x = 1600;
+        }
+    }
+
+    function drawAmbientNight(scale) {
+        const rm = MOTION.rmScale();
+        ctx.save();
+        for (const m of nightAmbientMotes) {
+            const mx = (((m.x - cameraX * 0.25) % 1600 + 1600) % 1600) * scale;
+            const my = (m.y + Math.sin(m.phase) * 9 * rm) * scale;
+            if (mx > canvas.width + 20) continue;
+            ctx.fillStyle = m.color;
+            ctx.globalAlpha = 0.26 + 0.22 * Math.sin(m.phase * 1.4);
+            ctx.beginPath();
+            ctx.arc(mx, my, m.r * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawNightCityBackground(scale) {
+        const t = Date.now() * 0.001;
+        const rm = MOTION.rmScale();
+
+        // 1. Serene Midnight Urban Sky
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        skyGrad.addColorStop(0, '#020617');
+        skyGrad.addColorStop(0.32, '#0b1228');
+        skyGrad.addColorStop(0.68, '#172554');
+        skyGrad.addColorStop(0.9, '#1e1b4b');
+        skyGrad.addColorStop(1, '#312e81');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 2. Twinkling Stars & Peaceful Glowing Moon
+        ctx.save();
+        for (let st = 0; st < 32; st++) {
+            const sx = (((st * 173 - cameraX * 0.015) % (canvas.width / scale) + (canvas.width / scale)) % (canvas.width / scale)) * scale;
+            const sy = (18 + (st * 43) % 190) * scale;
+            const tw = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t * (1.2 + (st % 4) * 0.35) + st));
+            ctx.fillStyle = `rgba(226, 232, 240, ${tw.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, (st % 4 === 0 ? 1.8 : 1.1) * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        const moonX = canvas.width - 205 * scale;
+        const moonY = 98 * scale;
+        const moonHalo = ctx.createRadialGradient(moonX, moonY, 10 * scale, moonX, moonY, 128 * scale);
+        moonHalo.addColorStop(0, 'rgba(248, 250, 252, 0.92)');
+        moonHalo.addColorStop(0.3, 'rgba(186, 230, 253, 0.35)');
+        moonHalo.addColorStop(0.68, 'rgba(99, 102, 241, 0.14)');
+        moonHalo.addColorStop(1, 'rgba(30, 27, 75, 0)');
+        ctx.fillStyle = moonHalo;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 128 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 29 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        // Soft lunar craters
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.beginPath();
+        ctx.arc(moonX - 8 * scale, moonY - 6 * scale, 6 * scale, 0, Math.PI * 2);
+        ctx.arc(moonX + 9 * scale, moonY + 7 * scale, 4.5 * scale, 0, Math.PI * 2);
+        ctx.arc(moonX - 4 * scale, moonY + 10 * scale, 3 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft drifting nocturnal clouds
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.13)';
+        const ncStep = 390 * scale;
+        const ncOff = -((cameraX * 0.03 + t * 5 * rm) * scale) % ncStep;
+        for (let cx = ncOff - ncStep; cx < canvas.width + ncStep; cx += ncStep) {
+            const idx = Math.round((cx - ncOff) / ncStep);
+            const cy = (88 + (Math.abs(idx) % 3) * 36) * scale;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 48 * scale, 14 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + 34 * scale, cy + 4 * scale, 36 * scale, 11 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. Distant City Skyscrapers Silhouette (Parallax 0.06)
+        const horizonY = (currentLevelData ? currentLevelData.groundY - cameraY : 540 - cameraY) * scale;
+        ctx.save();
+        const skyStep = 140 * scale;
+        const skyOff = -(cameraX * 0.06 * scale) % skyStep;
+        for (let sx = skyOff - skyStep; sx < canvas.width + skyStep * 2; sx += skyStep) {
+            const idx = Math.round((sx - skyOff) / skyStep);
+            const hIdx = Math.abs(idx);
+            const bW = (74 + (hIdx % 4) * 18) * scale;
+            const bH = (175 + ((hIdx * 37) % 145)) * scale;
+            const bY = horizonY - bH;
+
+            ctx.fillStyle = hIdx % 2 === 0 ? 'rgba(15, 23, 42, 0.88)' : 'rgba(23, 37, 84, 0.84)';
+            ctx.fillRect(sx, bY, bW, bH + 120 * scale);
+
+            // Spire + slow-blinking red aviation light
+            if (hIdx % 3 === 0) {
+                ctx.fillRect(sx + bW * 0.48, bY - 24 * scale, 3 * scale, 24 * scale);
+                const blink = 0.45 + 0.55 * Math.sin(t * 2.2 + hIdx);
+                ctx.fillStyle = `rgba(239, 68, 68, ${blink.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(sx + bW * 0.48 + 1.5 * scale, bY - 25 * scale, 2.4 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Warm & cool lit distant apartment windows
+            const cols = Math.floor((bW - 14 * scale) / (13 * scale));
+            const rows = Math.floor((bH - 22 * scale) / (18 * scale));
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (((hIdx * 7 + r * 11 + c * 5) % 4) === 0) continue;
+                    ctx.fillStyle = ((r + c + hIdx) % 5 === 0) ? 'rgba(56, 189, 248, 0.36)' : 'rgba(253, 224, 71, 0.38)';
+                    ctx.fillRect(sx + (8 + c * 13) * scale, bY + (12 + r * 18) * scale, 6 * scale, 9 * scale);
+                }
+            }
+        }
+        ctx.restore();
+
+        // 4. Mid-ground Cozy Cafes, 24/7 Shops, Ramen Bars & Streetlamps (Parallax 0.15)
+        ctx.save();
+        const venueStep = 215 * scale;
+        const venueOff = -(cameraX * 0.15 * scale) % venueStep;
+        for (let vx = venueOff - venueStep; vx < canvas.width + venueStep * 2; vx += venueStep) {
+            const idx = Math.round((vx - venueOff) / venueStep);
+            const vIdx = ((idx % 4) + 4) % 4;
+            const bW = (152 + (vIdx % 2) * 26) * scale;
+            const bH = (122 + (vIdx * 24)) * scale;
+            const bY = horizonY - bH;
+
+            // Main facade
+            ctx.fillStyle = vIdx === 0 ? '#1e1b4b' : (vIdx === 1 ? '#1e293b' : (vIdx === 2 ? '#2e1065' : '#0f172a'));
+            ctx.fillRect(vx, bY, bW, bH);
+            ctx.strokeStyle = 'rgba(129, 140, 248, 0.25)';
+            ctx.lineWidth = 1.5 * scale;
+            ctx.strokeRect(vx, bY, bW, bH);
+
+            // Upper floor apartment windows
+            for (let c = 0; c < 3; c++) {
+                ctx.fillStyle = ((c + vIdx) % 2 === 0) ? 'rgba(254, 240, 138, 0.48)' : 'rgba(186, 230, 253, 0.28)';
+                ctx.fillRect(vx + (18 + c * 42) * scale, bY + 18 * scale, 22 * scale, 26 * scale);
+            }
+
+            // Ground-floor glowing cafe / bistro window front!
+            const winX = vx + 12 * scale;
+            const winY = horizonY - 48 * scale;
+            const winW = bW - 24 * scale;
+            const winH = 44 * scale;
+            const cafeGrad = ctx.createLinearGradient(winX, winY, winX, winY + winH);
+            if (vIdx === 0 || vIdx === 2) {
+                cafeGrad.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
+                cafeGrad.addColorStop(1, 'rgba(245, 158, 11, 0.42)');
+            } else {
+                cafeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
+                cafeGrad.addColorStop(1, 'rgba(99, 102, 241, 0.36)');
+            }
+            ctx.fillStyle = cafeGrad;
+            ctx.fillRect(winX, winY, winW, winH);
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+            ctx.strokeRect(winX, winY, winW, winH);
+
+            // Warm interior cafe table silhouettes
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+            ctx.fillRect(winX + 18 * scale, horizonY - 22 * scale, 18 * scale, 4 * scale);
+            ctx.fillRect(winX + 25 * scale, horizonY - 18 * scale, 4 * scale, 14 * scale);
+
+            // Striped Awning Canopy over cafe storefront
+            const awnColors = vIdx % 2 === 0 ? ['#dc2626', '#f8fafc'] : ['#0284c7', '#e0f2fe'];
+            const stripeCount = 6;
+            const sw = (winW + 10 * scale) / stripeCount;
+            for (let s = 0; s < stripeCount; s++) {
+                ctx.fillStyle = awnColors[s % 2];
+                ctx.fillRect(winX - 5 * scale + s * sw, winY - 11 * scale, sw, 11 * scale);
+            }
+
+            // Glowing Neon Sign (CAFE / 24h / RAMEN / BISTRO)
+            const signText = vIdx === 0 ? 'CAFE' : (vIdx === 1 ? '24h' : (vIdx === 2 ? 'BISTRO' : 'OPEN'));
+            const neonColor = vIdx === 0 ? '#f472b6' : (vIdx === 1 ? '#38bdf8' : (vIdx === 2 ? '#fbbf24' : '#34d399'));
+            ctx.save();
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+            ctx.strokeStyle = neonColor;
+            ctx.shadowColor = neonColor;
+            ctx.shadowBlur = 10 * scale;
+            ctx.lineWidth = 1.6 * scale;
+            const signW = 54 * scale;
+            const signH = 18 * scale;
+            const signX = vx + bW * 0.5 - signW * 0.5;
+            const signY = winY - 33 * scale;
+            ctx.beginPath();
+            ctx.roundRect(signX, signY, signW, signH, 4 * scale);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = neonColor;
+            ctx.font = `bold ${10 * scale}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(signText, vx + bW * 0.5, signY + 12.5 * scale);
+            ctx.restore();
+
+            // Streetlamp between buildings casting serene warm amber light cone
+            const lampX = vx + bW + 18 * scale;
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(lampX, horizonY);
+            ctx.lineTo(lampX, horizonY - 92 * scale);
+            ctx.lineTo(lampX + 12 * scale, horizonY - 92 * scale);
+            ctx.stroke();
+
+            const lampGlow = ctx.createRadialGradient(lampX + 12 * scale, horizonY - 88 * scale, 2 * scale, lampX + 12 * scale, horizonY - 35 * scale, 65 * scale);
+            lampGlow.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+            lampGlow.addColorStop(0.45, 'rgba(251, 191, 36, 0.16)');
+            lampGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = lampGlow;
+            ctx.beginPath();
+            ctx.arc(lampX + 12 * scale, horizonY - 48 * scale, 65 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(lampX + 12 * scale, horizonY - 89 * scale, 4 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        drawAmbientNight(scale);
+    }
+
+    // --- DRAW FOREGROUND NIGHT CITY BUILDINGS (PARCOUR OBSTACLES) ---
+    function drawNightBuilding(box, scale) {
+        const drawX = (box.x - cameraX) * scale;
+        const drawY = (box.y - cameraY) * scale;
+        const drawW = box.w * scale;
+        const drawH = box.h * scale;
+        if (drawX + drawW < -100 || drawX > canvas.width + 100) return;
+
+        const style = box.nightStyle || 'cafe';
+        ctx.save();
+
+        // Dark slate / indigo urban facade
+        const facGrad = ctx.createLinearGradient(drawX, drawY, drawX, drawY + drawH);
+        if (style === 'cafe') {
+            facGrad.addColorStop(0, '#312e81');
+            facGrad.addColorStop(1, '#1e1b4b');
+        } else if (style === 'shop') {
+            facGrad.addColorStop(0, '#1e293b');
+            facGrad.addColorStop(1, '#0f172a');
+        } else {
+            facGrad.addColorStop(0, '#334155');
+            facGrad.addColorStop(1, '#0f172a');
+        }
+        ctx.fillStyle = facGrad;
+        ctx.fillRect(drawX, drawY, drawW, drawH);
+
+        ctx.strokeStyle = style === 'cafe' ? '#f472b6' : (style === 'shop' ? '#38bdf8' : '#6366f1');
+        ctx.lineWidth = 2 * scale;
+        ctx.strokeRect(drawX, drawY, drawW, drawH);
+
+        // Rooftop parapet trim
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(drawX - 4 * scale, drawY, drawW + 8 * scale, 9 * scale);
+        ctx.fillStyle = style === 'cafe' ? '#f472b6' : '#38bdf8';
+        ctx.fillRect(drawX - 4 * scale, drawY, drawW + 8 * scale, 2.6 * scale);
+
+        // Upper apartment windows
+        const cols = Math.max(2, Math.floor((box.w - 30) / 48));
+        const rows = Math.max(1, Math.floor((box.h - 75) / 56));
+        const winW = 22 * scale;
+        const winH = 28 * scale;
+        const gapX = (drawW - cols * winW) / (cols + 1);
+        for (let r = 0; r < rows; r++) {
+            const wy = drawY + 24 * scale + r * 52 * scale;
+            if (wy + winH > drawY + drawH - 58 * scale) break;
+            for (let c = 0; c < cols; c++) {
+                const wx = drawX + gapX + c * (winW + gapX);
+                const isWarm = ((r + c + Math.round(box.x)) % 3) !== 0;
+                ctx.fillStyle = isWarm ? 'rgba(253, 224, 71, 0.72)' : 'rgba(56, 189, 248, 0.32)';
+                ctx.fillRect(wx, wy, winW, winH);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.4 * scale;
+                ctx.strokeRect(wx, wy, winW, winH);
+            }
+        }
+
+        // Ground-floor illuminated cafe / storefront vitrine when building touches ground
+        if (box.h >= 120) {
+            const shopH = 44 * scale;
+            const shopY = drawY + drawH - shopH;
+            ctx.fillStyle = style === 'cafe' ? 'rgba(251, 191, 36, 0.78)' : 'rgba(56, 189, 248, 0.65)';
+            ctx.fillRect(drawX + 14 * scale, shopY, drawW - 28 * scale, shopH - 4 * scale);
+            // Awning trim above vitrine
+            ctx.fillStyle = style === 'cafe' ? '#db2777' : '#0284c7';
+            ctx.fillRect(drawX + 10 * scale, shopY - 8 * scale, drawW - 20 * scale, 8 * scale);
+        }
+
+        // Ledge-grab subtle corner highlight dots
+        if (!box.noLedgeGrab) {
+            ctx.fillStyle = '#a5b4fc';
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, 4 * scale, 0, Math.PI * 2);
+            ctx.arc(drawX + drawW, drawY, 4 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // --- DRAW PARKED NIGHT CITY CARS (PARCOUR OBSTACLES) ---
+    function drawNightCar(box, scale) {
+        const drawX = (box.x - cameraX) * scale;
+        const drawY = (box.y - cameraY) * scale;
+        const drawW = box.w * scale;
+        const drawH = box.h * scale;
+        if (drawX + drawW < -140 || drawX > canvas.width + 140) return;
+
+        const carStyle = box.carStyle || 'sedan';
+        const dir = box.carDir || 1; // 1 = facing right, -1 = facing left
+        const wheelR = 11 * scale;
+        const bodyBot = drawY + drawH - wheelR * 0.75;
+        const chassisTop = drawY + drawH * 0.42;
+
+        ctx.save();
+
+        // Car body colors
+        let paintTop = '#38bdf8';
+        let paintBot = '#1e3a8a';
+        if (carStyle === 'taxi') {
+            paintTop = '#facc15';
+            paintBot = '#ca8a04';
+        } else if (carStyle === 'sport') {
+            paintTop = '#f43f5e';
+            paintBot = '#9f1239';
+        } else if (carStyle === 'van') {
+            paintTop = '#34d399';
+            paintBot = '#065f46';
+        }
+
+        const bodyGrad = ctx.createLinearGradient(drawX, drawY, drawX, bodyBot);
+        bodyGrad.addColorStop(0, paintTop);
+        bodyGrad.addColorStop(1, paintBot);
+
+        // Cabin Roof
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        if (carStyle === 'van') {
+            ctx.roundRect(drawX + 6 * scale, drawY, drawW - 12 * scale, bodyBot - drawY, 10 * scale);
+        } else {
+            ctx.roundRect(drawX + drawW * 0.18, drawY, drawW * 0.62, chassisTop - drawY + 6 * scale, [12 * scale, 12 * scale, 0, 0]);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Cabin Windows (dark glass with cool moonlight reflection)
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        if (carStyle === 'van') {
+            ctx.roundRect(drawX + 16 * scale, drawY + 8 * scale, drawW - 32 * scale, 18 * scale, 4 * scale);
+        } else {
+            ctx.roundRect(drawX + drawW * 0.23, drawY + 5 * scale, drawW * 0.52, chassisTop - drawY - 4 * scale, [8 * scale, 8 * scale, 2 * scale, 2 * scale]);
+        }
+        ctx.fill();
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+        ctx.fillRect(drawX + drawW * 0.27, drawY + 8 * scale, 14 * scale, 3 * scale);
+
+        // Taxi Roof Sign
+        if (carStyle === 'taxi') {
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(drawX + drawW * 0.44, drawY - 8 * scale, 16 * scale, 8 * scale);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.2 * scale;
+            ctx.strokeRect(drawX + drawW * 0.44, drawY - 8 * scale, 16 * scale, 8 * scale);
+        }
+
+        // Lower Chassis Body
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.roundRect(drawX, chassisTop, drawW, bodyBot - chassisTop, 8 * scale);
+        ctx.fill();
+        ctx.stroke();
+
+        // Headlights + Taillights + Soft Headlight Beam
+        const frontX = dir > 0 ? drawX + drawW - 2 * scale : drawX + 2 * scale;
+        const backX = dir > 0 ? drawX + 2 * scale : drawX + drawW - 2 * scale;
+        const lightY = chassisTop + 9 * scale;
+
+        const beamGrad = ctx.createLinearGradient(frontX, lightY, frontX + dir * 75 * scale, lightY + 12 * scale);
+        beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.42)');
+        beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(frontX, lightY - 3 * scale);
+        ctx.lineTo(frontX + dir * 75 * scale, lightY - 14 * scale);
+        ctx.lineTo(frontX + dir * 75 * scale, lightY + 22 * scale);
+        ctx.lineTo(frontX, lightY + 5 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(dir > 0 ? frontX - 5 * scale : frontX, lightY - 3 * scale, 5 * scale, 7 * scale);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(dir > 0 ? backX : backX - 4 * scale, lightY - 3 * scale, 4 * scale, 7 * scale);
+
+        // Wheels & Chrome Rims
+        [drawX + drawW * 0.22, drawX + drawW * 0.78].forEach((wx) => {
+            const wy = drawY + drawH - wheelR;
+            ctx.fillStyle = '#020617';
+            ctx.beginPath();
+            ctx.arc(wx, wy, wheelR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(wx, wy, wheelR * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.restore();
+    }
+
+    function drawNightLadder(lad, scale) {
+        const drawX = (lad.x - cameraX) * scale;
+        const topY = (lad.topY - cameraY) * scale;
+        const botY = (lad.bottomY - cameraY) * scale;
+        const drawW = (lad.w || 38) * scale;
+        const leftX = drawX - drawW * 0.5;
+        const rightX = drawX + drawW * 0.5;
+
+        ctx.save();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(leftX, topY);
+        ctx.lineTo(leftX, botY);
+        ctx.moveTo(rightX, topY);
+        ctx.lineTo(rightX, botY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3 * scale;
+        for (let rY = lad.topY + 12; rY <= lad.bottomY - 8; rY += 22) {
+            const sy = (rY - cameraY) * scale;
+            ctx.beginPath();
+            ctx.moveTo(leftX + 2 * scale, sy);
+            ctx.lineTo(rightX - 2 * scale, sy);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawNightTurnik(tur, scale) {
+        const drawX = (tur.x - cameraX) * scale;
+        const drawY = (tur.y - cameraY) * scale;
+        const boxBotY = (tur.boxBottomY - cameraY) * scale;
+        const barLen = (tur.length || 86) * scale;
+
+        ctx.save();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 3.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(drawX - barLen * 0.4, boxBotY);
+        ctx.lineTo(drawX - barLen * 0.4, drawY);
+        ctx.moveTo(drawX + barLen * 0.4, boxBotY);
+        ctx.lineTo(drawX + barLen * 0.4, drawY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f472b6';
+        ctx.shadowColor = '#f472b6';
+        ctx.shadowBlur = 10 * scale;
+        ctx.lineWidth = 6 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(drawX - barLen * 0.5, drawY);
+        ctx.lineTo(drawX + barLen * 0.5, drawY);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(drawX - barLen * 0.5, drawY, 4.5 * scale, 0, Math.PI * 2);
+        ctx.arc(drawX + barLen * 0.5, drawY, 4.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawNightRope(rope, scale) {
+        const anchorX = (rope.x - cameraX) * scale;
+        const anchorY = (rope.anchorY - cameraY) * scale;
+        const ropeLen = (rope.length || 190) * scale;
+        let currentAngle = Math.sin(Date.now() * 0.002 + rope.x) * 0.04;
+        if (player.state === 'ROPE' && player.activeRope && player.activeRope.id === rope.id) {
+            currentAngle = player.ropeAngle;
+        }
+        const endX = anchorX + Math.sin(currentAngle) * ropeLen;
+        const endY = anchorY + Math.cos(currentAngle) * ropeLen;
+
+        ctx.save();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(anchorX - 10 * scale, anchorY - 5 * scale, 20 * scale, 7 * scale);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(anchorX, anchorY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // Warm fairy lights along urban cable
+        for (let k = 1; k <= 4; k++) {
+            const r = k / 4;
+            ctx.fillStyle = k % 2 === 0 ? '#fef08a' : '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(anchorX + (endX - anchorX) * r, anchorY + (endY - anchorY) * r, 3.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawNightFlag(flag, scale) {
+        const flagX = (flag.x - cameraX) * scale;
+        const flagY = (flag.y - cameraY) * scale;
+        const poleH = (flag.poleHeight || 115) * scale;
+        const bannerW = (flag.bannerW || 48) * scale;
+        const bannerH = (flag.bannerH || 34) * scale;
+
+        ctx.save();
+        ctx.strokeStyle = '#a5b4fc';
+        ctx.lineWidth = 4.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(flagX, flagY);
+        ctx.lineTo(flagX, flagY - poleH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(flagX, flagY - poleH, 7 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        const wave = Math.sin(Date.now() * 0.0055) * 5 * scale;
+        const topY = flagY - poleH + 8 * scale;
+        const fGrad = ctx.createLinearGradient(flagX, topY, flagX + bannerW, topY);
+        fGrad.addColorStop(0, '#312e81');
+        fGrad.addColorStop(0.55, '#6366f1');
+        fGrad.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.moveTo(flagX, topY);
+        ctx.quadraticCurveTo(flagX + bannerW * 0.5, topY + wave, flagX + bannerW, topY + wave / 2);
+        ctx.lineTo(flagX + bannerW, topY + bannerH + wave / 2);
+        ctx.quadraticCurveTo(flagX + bannerW * 0.5, topY + bannerH + wave, flagX, topY + bannerH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = `bold ${16 * scale}px sans-serif`;
+        ctx.fillText('🌙', flagX + 10 * scale, topY + bannerH * 0.72 + wave / 2);
+        ctx.restore();
+    }
+
+    // --- NIGHT CITY FLYING ROBOTS (HEAD + ARMS, NO BODY/LEGS — FULL-HEIGHT IMPASSABLE BARRIER UNTIL DESTROYED!) ---
+    function resetNightRobots() {
+        if (!currentLevelData || !currentLevelData.nightRobots) return;
+        for (const rob of currentLevelData.nightRobots) {
+            if (rob.spawnX === undefined) rob.spawnX = rob.x;
+            if (rob.spawnY === undefined) rob.spawnY = rob.y;
+            if (rob.maxHp === undefined) rob.maxHp = rob.hp || 3;
+            rob.x = rob.spawnX;
+            rob.y = rob.spawnY;
+            rob.baseY = rob.spawnY;
+            rob.flyY = rob.spawnY - 56;
+            rob.hp = rob.maxHp;
+            rob.active = true;
+            rob.facing = rob.spawnFacing || -1;
+            rob.hitTimer = 0;
+            rob.pushTimer = 0;
+        }
+    }
+
+    function triggerNightRobotPushFeedback(rob, pushDir) {
+        if (!rob) return;
+        rob.facing = pushDir >= 0 ? 1 : -1;
+        // Snap robot altitude toward player's chest height on shove so hands visibly push the player!
+        const anchorY = rob.baseY !== undefined ? rob.baseY : rob.y;
+        rob.flyY = Math.min(anchorY - 46, Math.max(-600, player.y - 44));
+        if (rob.pushTimer <= 0) {
+            rob.pushTimer = 0.28;
+            playSound('climb');
+            screenShake = Math.max(screenShake, 4);
+            const rHalfW = (rob.w || 52) * 0.54;
+            for (let sp = 0; sp < 10; sp++) {
+                particles.push({
+                    x: rob.x + pushDir * rHalfW,
+                    y: rob.flyY + (Math.random() - 0.5) * 24,
+                    vx: pushDir * (2.5 + Math.random() * 3.5),
+                    vy: -(1 + Math.random() * 2.5),
+                    size: 2.5 + Math.random() * 3,
+                    color: sp % 2 === 0 ? '#38bdf8' : '#fbbf24',
+                    life: 0.45,
+                    decay: 0.03
+                });
+            }
+        }
+    }
+
+    function updateNightRobots() {
+        if (!currentLevelData || !currentLevelData.nightRobots) return;
+        if (currentState !== STATES.PLAYING || player.state === 'DEFEAT' || player.state === 'VICTORY' || player.state === 'VICTORY_IDLE') return;
+
+        for (const rob of currentLevelData.nightRobots) {
+            if (!rob.active) continue;
+            if (rob.hitTimer > 0) rob.hitTimer = Math.max(0, rob.hitTimer - 0.016);
+            if (rob.pushTimer > 0) rob.pushTimer = Math.max(0, rob.pushTimer - 0.016);
+
+            const anchorY = rob.baseY !== undefined ? rob.baseY : (rob.spawnY !== undefined ? rob.spawnY : rob.y);
+            rob.baseY = anchorY;
+            if (rob.flyY === undefined) rob.flyY = anchorY - 56;
+
+            const baseSpeed = rob.speed || 1.65;
+            const dxToPlayer = player.x - rob.x;
+            const absDx = Math.abs(dxToPlayer);
+            const playerNearby = absDx < 320;
+
+            // Vertical Flight Tracking: hovers in mid-air & flies UP/DOWN to match jumping player so they CANNOT jump over!
+            const idleFlyY = anchorY - 56;
+            if (playerNearby) {
+                const targetFlyY = Math.min(anchorY - 46, Math.max(-700, player.y - 44));
+                rob.flyY += (targetFlyY - rob.flyY) * 0.26;
+            } else {
+                rob.flyY += (idleFlyY - rob.flyY) * 0.09;
+            }
+
+            if (rob.hitTimer <= 0) {
+                if (playerNearby) {
+                    rob.facing = dxToPlayer >= 0 ? 1 : -1;
+                    rob.x += rob.facing * (baseSpeed * 1.25);
+                } else {
+                    rob.x += rob.facing * baseSpeed;
+                }
+            }
+            if (rob.x <= rob.patrolMinX) {
+                rob.x = rob.patrolMinX;
+                if (!playerNearby) rob.facing = 1;
+            } else if (rob.x >= rob.patrolMaxX) {
+                rob.x = rob.patrolMaxX;
+                if (!playerNearby) rob.facing = -1;
+            }
+
+            // Full-Height Impassable Pushback Barrier (ZERO HP DAMAGE — blocks from sky -1200 to below ground!)
+            const rHalfW = (rob.w || 52) * 0.54;
+            const pLeft = player.x - 15;
+            const pRight = player.x + 15;
+            const pTop = player.y - player.height;
+            const pBot = player.y;
+            const rTop = -1200;
+            const rBot = currentLevelData.groundY + 80;
+
+            if (pRight > rob.x - rHalfW && pLeft < rob.x + rHalfW && pBot > rTop && pTop < rBot) {
+                const pushDir = (player.x <= rob.x) ? -1 : 1;
+                player.x = rob.x + pushDir * (rHalfW + 16);
+                player.vx = pushDir * 8.5;
+                if (player.grounded) {
+                    player.vy = -3.8;
+                    player.grounded = false;
+                } else {
+                    player.vy = Math.max(player.vy, -2.0);
+                }
+                if (player.state === 'DASH') {
+                    player.dashTimer = 0;
+                    player.state = 'JUMP';
+                }
+                if (player.state === 'ROLL') {
+                    player.rollTimer = 0;
+                }
+                player.setSquash(0.86, 1.14);
+                triggerNightRobotPushFeedback(rob, pushDir);
+            }
+        }
+    }
+
+    function drawNightRobots(scale) {
+        if (!currentLevelData || !currentLevelData.nightRobots) return;
+        const nowMs = Date.now();
+        const t = nowMs * 0.0055;
+        const rm = MOTION.rmScale();
+
+        for (const rob of currentLevelData.nightRobots) {
+            if (!rob.active) continue;
+            const rx = (rob.x - cameraX) * scale;
+            if (rx < -160 || rx > canvas.width + 160) continue;
+
+            const anchorY = rob.baseY !== undefined ? rob.baseY : (rob.spawnY !== undefined ? rob.spawnY : rob.y);
+            const hoverWorldY = (rob.flyY !== undefined) ? rob.flyY : (anchorY - 56);
+            const ry = (hoverWorldY - cameraY) * scale;
+            const baseScreenY = (anchorY - cameraY) * scale;
+
+            const isHit = rob.hitTimer > 0;
+            const isPushing = rob.pushTimer > 0;
+            const bob = Math.sin(t + rob.x * 0.045) * 4.2 * rm * scale;
+            const armBob = Math.sin(t * 1.15 + rob.x * 0.045 - 0.65) * 3.2 * rm * scale;
+            const dir = rob.facing || -1;
+            const distToPlayer = Math.abs(player.x - rob.x);
+
+            // 1. Vertical Holographic Blockade Laser Field (visually signals full-height no-jump-over barrier!)
+            if (distToPlayer < 310 || isPushing) {
+                const proxAlpha = isPushing ? 0.52 : Math.max(0, (1 - distToPlayer / 310) * 0.28);
+                ctx.save();
+                const barGrad = ctx.createLinearGradient(rx - 14 * scale, 0, rx + 14 * scale, 0);
+                const beamRgb = isPushing ? '251, 191, 36' : '56, 189, 248';
+                barGrad.addColorStop(0, `rgba(${beamRgb}, 0)`);
+                barGrad.addColorStop(0.5, `rgba(${beamRgb}, ${proxAlpha})`);
+                barGrad.addColorStop(1, `rgba(${beamRgb}, 0)`);
+                ctx.fillStyle = barGrad;
+                ctx.fillRect(rx - 14 * scale, 0, 28 * scale, baseScreenY);
+
+                ctx.strokeStyle = `rgba(${beamRgb}, ${Math.min(0.85, proxAlpha * 1.8)})`;
+                ctx.lineWidth = 1.6 * scale;
+                ctx.setLineDash([8 * scale, 10 * scale]);
+                ctx.beginPath();
+                ctx.moveTo(rx, 0);
+                ctx.lineTo(rx, baseScreenY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+
+            // 2. Ground Hover Shadow & Neon Projection Ring on street/rooftop below (NO legs touching ground!)
+            const altHeight = Math.max(20, anchorY - hoverWorldY);
+            const shadowScale = MOTION.clamp(1 - (altHeight - 46) / 220, 0.32, 1);
+            ctx.save();
+            ctx.fillStyle = `rgba(2, 6, 23, ${0.42 * shadowScale})`;
+            ctx.beginPath();
+            ctx.ellipse(rx, baseScreenY + 2 * scale, 22 * shadowScale * scale, 5 * shadowScale * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = isPushing
+                ? `rgba(251, 191, 36, ${0.42 * shadowScale})`
+                : `rgba(56, 189, 248, ${0.36 * shadowScale})`;
+            ctx.lineWidth = 1.4 * scale;
+            ctx.beginPath();
+            ctx.ellipse(rx, baseScreenY + 2 * scale, 15 * shadowScale * scale, 3.2 * shadowScale * scale, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 3. FLYING ROBOT HEAD + TWO MECHANICAL ARMS/HANDS (ZERO TORSO, ZERO LEGS!)
+            ctx.save();
+            const hitJitter = isHit ? Math.sin(nowMs * 0.095) * 3.5 * scale : 0;
+            ctx.translate(rx + hitJitter, ry + bob);
+
+            const pushThrust = isPushing ? 14 * scale : (distToPlayer < 190 ? 5 * scale : 0);
+            const accentCol = isHit ? '#ffffff' : (isPushing ? '#fbbf24' : '#38bdf8');
+            const palmGlow = isHit ? '#ffffff' : (isPushing ? '#f97316' : '#22d3ee');
+
+            // Helper to draw a floating articulated mechanical arm + hand with fingers (no torso!)
+            const drawRobotArmAndHand = (shX, shY, elX, elY, wristX, wristY, isFront) => {
+                ctx.save();
+                ctx.globalAlpha = isFront ? 1 : 0.88;
+
+                // Floating magnetic shoulder sphere beside the head
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = accentCol;
+                ctx.lineWidth = 1.8 * scale;
+                ctx.beginPath();
+                ctx.arc(shX, shY, 4.6 * scale, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Segmented upper-arm & forearm alloy struts
+                ctx.strokeStyle = isHit ? '#e2e8f0' : (isFront ? '#64748b' : '#475569');
+                ctx.lineWidth = (isFront ? 5.2 : 4.4) * scale;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(shX, shY);
+                ctx.lineTo(elX, elY);
+                ctx.lineTo(wristX, wristY);
+                ctx.stroke();
+
+                // Inner hydraulic highlight line
+                ctx.strokeStyle = isHit ? '#ffffff' : '#cbd5e1';
+                ctx.lineWidth = 1.5 * scale;
+                ctx.beginPath();
+                ctx.moveTo(elX, elY);
+                ctx.lineTo(wristX, wristY);
+                ctx.stroke();
+
+                // Elbow servo joint
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = accentCol;
+                ctx.lineWidth = 1.4 * scale;
+                ctx.beginPath();
+                ctx.arc(elX, elY, 3.6 * scale, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Articulated Mechanical Hand (Armored Gauntlet Palm + Repulsor Node + 3 Fingers + Thumb!)
+                ctx.save();
+                ctx.translate(wristX, wristY);
+                if (dir < 0) ctx.scale(-1, 1);
+
+                // Armored palm block held upright in "STOP / PUSH" guard
+                ctx.fillStyle = isHit ? '#ffffff' : '#1e293b';
+                ctx.strokeStyle = accentCol;
+                ctx.lineWidth = 1.8 * scale;
+                ctx.beginPath();
+                ctx.roundRect(-3 * scale, -7.5 * scale, 8.5 * scale, 15 * scale, 2.8 * scale);
+                ctx.fill();
+                ctx.stroke();
+
+                // Thumb pointing upward
+                ctx.strokeStyle = isHit ? '#ffffff' : '#94a3b8';
+                ctx.lineWidth = 2.4 * scale;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(1 * scale, -7.5 * scale);
+                ctx.lineTo(2.5 * scale, -12.5 * scale);
+                ctx.stroke();
+
+                // 3 Articulated Mechanical Fingers spread forward
+                const fingerOffsetsY = [-5.2, 0, 5.2];
+                fingerOffsetsY.forEach(fy => {
+                    ctx.beginPath();
+                    ctx.moveTo(5.5 * scale, fy * scale);
+                    ctx.lineTo(10.8 * scale, (fy * 1.12) * scale);
+                    ctx.stroke();
+                });
+
+                // Glowing Repulsor Core in center of palm
+                ctx.fillStyle = palmGlow;
+                ctx.shadowColor = palmGlow;
+                ctx.shadowBlur = 7 * scale;
+                ctx.beginPath();
+                ctx.arc(3.5 * scale, 0, 2.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+                ctx.restore();
+            };
+
+            // 3a. Back Mechanical Arm & Hand (leading slightly higher)
+            drawRobotArmAndHand(
+                dir * 8 * scale,
+                3 * scale + armBob * 0.4,
+                dir * 16 * scale,
+                10 * scale + armBob * 0.7,
+                dir * 25 * scale + dir * pushThrust,
+                -4 * scale + armBob,
+                false
+            );
+
+            // 3b. Anti-Gravity Plasma Thruster Ring directly underneath the head (NO torso, NO legs!)
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = accentCol;
+            ctx.lineWidth = 1.8 * scale;
+            ctx.beginPath();
+            ctx.ellipse(0, 15.5 * scale, 10.5 * scale, 3.6 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Pulsing floating anti-grav plasma rings in empty air beneath the head
+            for (let ring = 0; ring < 2; ring++) {
+                const rPulse = ((nowMs * 0.004 + ring * 0.5) % 1);
+                const ringY = (19 + rPulse * 14) * scale;
+                const ringW = (11 - rPulse * 5) * scale;
+                ctx.strokeStyle = isPushing
+                    ? `rgba(251, 191, 36, ${0.82 * (1 - rPulse)})`
+                    : `rgba(56, 189, 248, ${0.78 * (1 - rPulse)})`;
+                ctx.lineWidth = 2 * scale;
+                ctx.beginPath();
+                ctx.ellipse(0, ringY, ringW, 2.4 * scale, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 3c. Sleek Floating Cybernetic Robot Head (Helmet + Ear Gyros + Expressive Visor)
+            ctx.save();
+            ctx.rotate(dir * (isPushing ? 0.08 : 0.03));
+
+            // Side Ear Gyro Pods (magnetic anchors for the floating arms)
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = accentCol;
+            ctx.lineWidth = 1.8 * scale;
+            [-21, 21].forEach(ex => {
+                ctx.beginPath();
+                ctx.roundRect((ex - 3.5) * scale, -6 * scale, 7 * scale, 13 * scale, 3 * scale);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // Main Armored Drone Head Shell
+            const headGrad = ctx.createLinearGradient(0, -17 * scale, 0, 15 * scale);
+            headGrad.addColorStop(0, isHit ? '#ffffff' : '#64748b');
+            headGrad.addColorStop(0.55, isHit ? '#e0f2fe' : '#334155');
+            headGrad.addColorStop(1, isHit ? '#bae6fd' : '#0f172a');
+            ctx.fillStyle = headGrad;
+            ctx.strokeStyle = isHit ? '#ffffff' : (isPushing ? '#fbbf24' : '#94a3b8');
+            ctx.lineWidth = 2.2 * scale;
+            ctx.beginPath();
+            ctx.roundRect(-19.5 * scale, -16.5 * scale, 39 * scale, 31 * scale, 10 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            // Panoramic Dark Glass Visor Screen
+            ctx.fillStyle = '#050811';
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.lineWidth = 1.2 * scale;
+            ctx.beginPath();
+            ctx.roundRect(-15 * scale, -9.5 * scale, 30 * scale, 14 * scale, 5 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            // Glowing Cyber-Eyes inside Visor
+            ctx.fillStyle = accentCol;
+            ctx.shadowColor = accentCol;
+            ctx.shadowBlur = 8 * scale;
+            const eyeShiftX = dir * 4.5 * scale;
+            if (isPushing || distToPlayer < 220) {
+                // Determined angled blocker eyes
+                [-5.5, 5.5].forEach((ox, idx) => {
+                    const ex = eyeShiftX + ox * scale;
+                    ctx.beginPath();
+                    ctx.ellipse(ex, -2.5 * scale, 3.2 * scale, 2.2 * scale, (idx === 0 ? 0.25 : -0.25), 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else {
+                // Calm glowing twin drone eyes
+                ctx.beginPath();
+                ctx.roundRect(eyeShiftX - 8 * scale, -5 * scale, 5 * scale, 5.5 * scale, 1.8 * scale);
+                ctx.roundRect(eyeShiftX + 3 * scale, -5 * scale, 5 * scale, 5.5 * scale, 1.8 * scale);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+
+            // Top Patrol Antenna & Blinking Neon Beacon
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(0, -16.5 * scale);
+            ctx.lineTo(0, -26 * scale);
+            ctx.stroke();
+            ctx.fillStyle = isPushing ? '#f97316' : '#f472b6';
+            ctx.shadowColor = isPushing ? '#f97316' : '#f472b6';
+            ctx.shadowBlur = 8 * scale;
+            ctx.beginPath();
+            ctx.arc(0, -28 * scale, 3.4 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 3d. Front Mechanical Arm & Articulated Hand (foreground guard / shove pose!)
+            drawRobotArmAndHand(
+                -dir * 12 * scale,
+                6 * scale + armBob * 0.5,
+                -dir * 5 * scale,
+                16 * scale + armBob * 0.8,
+                dir * 20 * scale + dir * pushThrust,
+                6 * scale + armBob,
+                true
+            );
+
+            // 3e. Kinetic Repulsion Shockwave Arcs from Mechanical Palms when shoving player back!
+            if (isPushing) {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+                ctx.shadowColor = '#f59e0b';
+                ctx.shadowBlur = 10 * scale;
+                ctx.lineWidth = 3 * scale;
+                ctx.beginPath();
+                ctx.arc(dir * 28 * scale, 1 * scale, 20 * scale, dir > 0 ? -0.95 : Math.PI - 0.95, dir > 0 ? 0.95 : Math.PI + 0.95);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+                ctx.lineWidth = 1.8 * scale;
+                ctx.beginPath();
+                ctx.arc(dir * 34 * scale, 1 * scale, 26 * scale, dir > 0 ? -0.75 : Math.PI - 0.75, dir > 0 ? 0.75 : Math.PI + 0.75);
+                ctx.stroke();
+            }
+
+            // 3f. Durability Pips above antenna when damaged
+            if (rob.hp < (rob.maxHp || 3)) {
+                const maxHp = rob.maxHp || 3;
+                const pipW = 10 * scale;
+                const totalW = maxHp * (pipW + 3 * scale) - 3 * scale;
+                for (let p = 0; p < maxHp; p++) {
+                    ctx.fillStyle = p < rob.hp ? '#38bdf8' : 'rgba(51, 65, 85, 0.75)';
+                    ctx.fillRect(-totalW * 0.5 + p * (pipW + 3 * scale), -40 * scale, pipW, 4.5 * scale);
+                }
+            }
+
+            ctx.restore();
+        }
     }
 
     // =========================================================================
@@ -33788,6 +36782,10 @@
                     advanceSunGodIntroCutscene();
                 } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene.active) {
                     advanceSunGodDefeatCutscene();
+                } else if (typeof nightBossIntroCutscene !== 'undefined' && nightBossIntroCutscene.active) {
+                    advanceNightBossIntroCutscene();
+                } else if (typeof nightBossDefeatCutscene !== 'undefined' && nightBossDefeatCutscene.active) {
+                    advanceNightBossDefeatCutscene();
                 }
             });
         }
@@ -34590,8 +37588,10 @@
         }
         if (btnNextLevel) {
             if (levelsData[121]) {
+                unlockedPage7Levels = Math.max(unlockedPage7Levels, 121);
+                generateLevelsGrid();
                 btnNextLevel.classList.remove('hidden');
-                btnNextLevel.innerHTML = '<span class="btn-icon">➡️</span> Следующий уровень';
+                btnNextLevel.innerHTML = '<span class="btn-icon">🌙</span> Ночная Безмятежность: Уровень 121';
             } else {
                 btnNextLevel.classList.add('hidden');
             }
@@ -35755,6 +38755,1672 @@
 
         // 8. Floating Combat Popups
         for (const ft of sunGodBoss.floatingTexts) {
+            const fx = (ft.x - cameraX) * scale;
+            const fy = (ft.y - cameraY) * scale;
+            const alpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.45)));
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = `${ft.big ? 900 : 800} ${Math.round((ft.big ? 19 : 14.5) * scale)}px Outfit, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = 6 * scale;
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, fx, fy);
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    // =========================================================================
+    // --- LEVEL 140 BOSS: MIDNIGHT ARCHON (SINGLE-ABILITY BEAM CLASH DUEL) ---
+    // =========================================================================
+    const NIGHT_BOSS_CHECKPOINT_KEY = 'parkour_lvl140_night_boss_cp_v1';
+    const NIGHT_CLASH_KEYS = ['A', 'W', 'S'];
+
+    function hasNightBossCheckpoint() {
+        try {
+            return sessionStorage.getItem(NIGHT_BOSS_CHECKPOINT_KEY) === '1';
+        } catch (e) {
+            return Boolean(window.__nightBossCheckpointMem);
+        }
+    }
+
+    function saveNightBossCheckpoint() {
+        window.__nightBossCheckpointMem = true;
+        try {
+            sessionStorage.setItem(NIGHT_BOSS_CHECKPOINT_KEY, '1');
+        } catch (e) {}
+    }
+
+    function clearNightBossCheckpoint() {
+        window.__nightBossCheckpointMem = false;
+        try {
+            sessionStorage.removeItem(NIGHT_BOSS_CHECKPOINT_KEY);
+        } catch (e) {}
+    }
+
+    const nightBeamBoss = {
+        active: false,
+        introPlayed: false,
+        isFallen: false,
+        x: 26000,
+        y: 540,
+        hoverOffset: 0,
+        facing: -1,
+        health: 100,
+        maxHealth: 100,
+        phase: 1, // 1, 2, 3 (3 intense beam clash rounds)
+        pose: 'IDLE', // 'IDLE' | 'CHARGE' | 'FIRE' | 'STAGGER' | 'KNEEL'
+        // States: 'IDLE' | 'BOSS_CHARGE' | 'PLAYER_EARLY_CHARGE' | 'BEAM_CLASH' | 'BOSS_UNOPPOSED_BEAM' | 'ROUND_WIN_BLAST' | 'ROUND_LOSE_BLAST' | 'RECOVER' | 'DEFEATED'
+        state: 'IDLE',
+        stateTimer: 0,
+        hitFlashTimer: 0,
+        arenaX: 0,
+        arenaW: 1180,
+        arenaLeft: 0,
+        arenaRight: 0,
+        // Long boss charge & guaranteed simultaneous firing
+        chargeDuration: 6.0,
+        bossChargeProgress: 0,
+        bossChargeAtTrigger: 0,
+        playerChargeDuration: 0.52,
+        playerChargeProgress: 0,
+        earlyChargeBonus: 0,
+        comboPressed: { v: false, t: false, r: false, ctrl: false },
+        comboKeyFlash: { v: 0, t: 0, r: 0, ctrl: 0 },
+        // Beam Clash tug-of-war & rapidly changing random A / W / S prompts
+        clashBalance: 0.5, // 0.0 = hits player, 1.0 = hits boss
+        clashElapsed: 0,
+        activeClashKey: 'A',
+        keySwitchTimer: 0,
+        keySwitchInterval: 0.92,
+        keyPromptPulse: 0,
+        clashSurgeFlash: 0,
+        wrongKeyFlash: 0,
+        beamHitApplied: false,
+        floatingTexts: []
+    };
+
+    const NIGHT_BOSS_INTRO_LINES = [
+        { speaker: 'NIGHT_BOSS', text: 'Ты прошёл сквозь семьдесят рубежей ночного мегаполиса и вышел на моё поле боя.' },
+        { speaker: 'NIGHT_BOSS', text: 'Я — Полуночный Архонт! Здесь бессильны мечи, рывки и прыжки — всё решит чистая энергия луча!' },
+        { speaker: 'PLAYER', text: 'Я чувствую резонанс... Одна способность против твоей мощи — этого достаточно!' },
+        { speaker: 'NIGHT_BOSS', text: 'Попробуй зарядить свой луч раньше меня — я всё равно встречу его своим!' }
+    ];
+
+    const NIGHT_BOSS_DEFEAT_LINES = [
+        { speaker: 'NIGHT_BOSS', text: 'Невероятно... Твой напор пересилил мой полуночный луч трижды подряд!' },
+        { speaker: 'PLAYER', text: 'Даже одной способностью можно сокрушить тьму, если не сбавлять темп!' },
+        { speaker: 'NIGHT_BOSS', text: 'Поле боя за тобой, мастер паркура. Ночная Безмятежность покорена!' }
+    ];
+
+    const nightBossIntroCutscene = {
+        active: false,
+        phase: 'ENTER', // 'ENTER' -> 'DIALOGUE' -> 'IGNITE'
+        timer: 0,
+        lineIndex: 0,
+        lineTimer: 0,
+        neonFlash: 0
+    };
+
+    const nightBossDefeatCutscene = {
+        active: false,
+        phase: 'DIALOGUE', // 'DIALOGUE' -> 'KNEEL'
+        timer: 0,
+        lineIndex: 0,
+        lineTimer: 0,
+        kneelProgress: 0
+    };
+
+    function spawnNightBossPopup(x, y, text, color = '#67e8f9', big = false) {
+        nightBeamBoss.floatingTexts.push({
+            x: x + (Math.random() - 0.5) * 16,
+            y: y,
+            vy: big ? -1.45 : -1.1,
+            text: text,
+            color: color,
+            big: big,
+            life: big ? 1.15 : 0.85,
+            maxLife: big ? 1.15 : 0.85
+        });
+    }
+
+    function showNightBossDialogueLine(lineObj) {
+        if (!lineObj) return;
+        if (cutsceneChapter) {
+            if (lineObj.speaker === 'NIGHT_BOSS') {
+                cutsceneChapter.textContent = '⚡ ПОЛУНОЧНЫЙ АРХОНТ';
+                cutsceneChapter.style.color = '#e879f9';
+                cutsceneChapter.style.borderColor = 'rgba(217, 70, 239, 0.75)';
+                cutsceneChapter.style.background = 'rgba(76, 29, 149, 0.5)';
+            } else {
+                cutsceneChapter.textContent = '💠 ИГРОК';
+                cutsceneChapter.style.color = '#67e8f9';
+                cutsceneChapter.style.borderColor = 'rgba(34, 211, 238, 0.7)';
+                cutsceneChapter.style.background = 'rgba(12, 74, 110, 0.45)';
+            }
+        }
+        if (cutsceneText) {
+            cutsceneText.textContent = `«${lineObj.text}»`;
+        }
+    }
+
+    function syncNightBossControlsHud(inDuel) {
+        if (!ctrlKatana) return;
+        if (currentLevelIndex === 140 && inDuel) {
+            ctrlKatana.style.display = 'block';
+            ctrlKatana.innerHTML = '<span>V+T+R+Ctrl</span> Зарядить луч &bull; <span>A/W/S</span> Напор';
+        } else if (currentLevelIndex === 140) {
+            ctrlKatana.style.display = 'block';
+            ctrlKatana.innerHTML = '<span>ЛКМ / F</span> Ударить робота &bull; Впереди Босс!';
+        }
+    }
+
+    function pickRandomNightClashKey(prevKey, forceDifferent = false) {
+        if (forceDifferent && prevKey) {
+            const others = NIGHT_CLASH_KEYS.filter(k => k !== prevKey);
+            return others[Math.floor(Math.random() * others.length)];
+        }
+        let candidate = NIGHT_CLASH_KEYS[Math.floor(Math.random() * NIGHT_CLASH_KEYS.length)];
+        if (candidate === prevKey && Math.random() < 0.85) {
+            const others = NIGHT_CLASH_KEYS.filter(k => k !== prevKey);
+            candidate = others[Math.floor(Math.random() * others.length)];
+        }
+        return candidate;
+    }
+
+    function resetNightBossComboState() {
+        nightBeamBoss.comboPressed.v = false;
+        nightBeamBoss.comboPressed.t = false;
+        nightBeamBoss.comboPressed.r = false;
+        nightBeamBoss.comboPressed.ctrl = false;
+        nightBeamBoss.comboKeyFlash.v = 0;
+        nightBeamBoss.comboKeyFlash.t = 0;
+        nightBeamBoss.comboKeyFlash.r = 0;
+        nightBeamBoss.comboKeyFlash.ctrl = 0;
+    }
+
+    function beginNightBossChargeRound() {
+        resetNightBossComboState();
+        nightBeamBoss.state = 'BOSS_CHARGE';
+        nightBeamBoss.stateTimer = 0;
+        nightBeamBoss.pose = 'CHARGE';
+        nightBeamBoss.chargeDuration = 6.0;
+        nightBeamBoss.bossChargeProgress = 0;
+        nightBeamBoss.bossChargeAtTrigger = 0;
+        nightBeamBoss.playerChargeProgress = 0;
+        nightBeamBoss.earlyChargeBonus = 0;
+        nightBeamBoss.beamHitApplied = false;
+        nightBeamBoss.clashSurgeFlash = 0;
+        nightBeamBoss.wrongKeyFlash = 0;
+
+        if (nightBeamBoss.health <= 34) {
+            nightBeamBoss.phase = 3;
+        } else if (nightBeamBoss.health <= 67) {
+            nightBeamBoss.phase = 2;
+        } else {
+            nightBeamBoss.phase = 1;
+        }
+        updateNightBeamBossHud();
+        playSound('sunBeamWarn');
+    }
+
+    function enterNightBeamClash() {
+        nightBeamBoss.state = 'BEAM_CLASH';
+        nightBeamBoss.stateTimer = 0;
+        nightBeamBoss.pose = 'FIRE';
+        nightBeamBoss.bossChargeProgress = 1;
+        nightBeamBoss.playerChargeProgress = 1;
+        nightBeamBoss.clashBalance = Math.min(0.62, 0.50 + nightBeamBoss.earlyChargeBonus * 0.06);
+        nightBeamBoss.clashElapsed = 0;
+        nightBeamBoss.activeClashKey = NIGHT_CLASH_KEYS[Math.floor(Math.random() * NIGHT_CLASH_KEYS.length)];
+        nightBeamBoss.keySwitchInterval = nightBeamBoss.phase === 3 ? 0.82 : (nightBeamBoss.phase === 2 ? 0.90 : 0.98);
+        nightBeamBoss.keySwitchTimer = nightBeamBoss.keySwitchInterval;
+        nightBeamBoss.keyPromptPulse = 1.0;
+        nightBeamBoss.clashSurgeFlash = 0.85;
+        nightBeamBoss.wrongKeyFlash = 0;
+
+        screenShake = Math.max(screenShake, 11);
+        playSound('beamFire');
+        vfx()?.explosion({
+            x: (player.x + nightBeamBoss.x) * 0.5,
+            y: nightBeamBoss.y - 52,
+            preset: 'plasma',
+            scale: 1.25
+        });
+        spawnNightBossPopup(
+            (player.x + nightBeamBoss.x) * 0.5,
+            nightBeamBoss.y - 115,
+            '⚡ СТОЛКНОВЕНИЕ ЛУЧЕЙ!',
+            '#f0abfc',
+            true
+        );
+    }
+
+    function resetNightBeamBoss() {
+        nightBossIntroCutscene.active = false;
+        nightBossIntroCutscene.phase = 'ENTER';
+        nightBossIntroCutscene.timer = 0;
+        nightBossIntroCutscene.lineIndex = 0;
+        nightBossIntroCutscene.lineTimer = 0;
+        nightBossIntroCutscene.neonFlash = 0;
+
+        nightBossDefeatCutscene.active = false;
+        nightBossDefeatCutscene.phase = 'DIALOGUE';
+        nightBossDefeatCutscene.timer = 0;
+        nightBossDefeatCutscene.lineIndex = 0;
+        nightBossDefeatCutscene.lineTimer = 0;
+        nightBossDefeatCutscene.kneelProgress = 0;
+
+        const arena = (levelsData[140] && levelsData[140].nightBossArena) ? levelsData[140].nightBossArena : null;
+        nightBeamBoss.active = false;
+        nightBeamBoss.introPlayed = false;
+        nightBeamBoss.isFallen = false;
+        nightBeamBoss.x = arena ? arena.bossStartX : 26000;
+        nightBeamBoss.y = arena ? arena.floorY : 540;
+        nightBeamBoss.hoverOffset = 0;
+        nightBeamBoss.facing = -1;
+        nightBeamBoss.health = 100;
+        nightBeamBoss.maxHealth = 100;
+        nightBeamBoss.phase = 1;
+        nightBeamBoss.pose = 'IDLE';
+        nightBeamBoss.state = 'IDLE';
+        nightBeamBoss.stateTimer = 0;
+        nightBeamBoss.hitFlashTimer = 0;
+        nightBeamBoss.arenaX = arena ? arena.x : 0;
+        nightBeamBoss.arenaW = arena ? arena.w : 1180;
+        nightBeamBoss.arenaLeft = arena ? arena.arenaLeft : 0;
+        nightBeamBoss.arenaRight = arena ? arena.arenaRight : 0;
+        nightBeamBoss.bossChargeProgress = 0;
+        nightBeamBoss.bossChargeAtTrigger = 0;
+        nightBeamBoss.playerChargeProgress = 0;
+        nightBeamBoss.earlyChargeBonus = 0;
+        nightBeamBoss.clashBalance = 0.5;
+        nightBeamBoss.clashElapsed = 0;
+        nightBeamBoss.activeClashKey = 'A';
+        nightBeamBoss.keySwitchTimer = 0.95;
+        nightBeamBoss.keyPromptPulse = 0;
+        nightBeamBoss.clashSurgeFlash = 0;
+        nightBeamBoss.wrongKeyFlash = 0;
+        nightBeamBoss.beamHitApplied = false;
+        nightBeamBoss.floatingTexts = [];
+        resetNightBossComboState();
+        syncNightBossControlsHud(false);
+    }
+
+    function updateNightBeamBossHud() {
+        if (!bossHud) return;
+        const pct = Math.max(0, Math.min(100, (nightBeamBoss.health / nightBeamBoss.maxHealth) * 100));
+        if (bossHealthBar) {
+            bossHealthBar.style.width = `${pct}%`;
+            bossHealthBar.style.background = nightBeamBoss.phase >= 3
+                ? 'linear-gradient(90deg, #e11d48 0%, #d946ef 55%, #38bdf8 100%)'
+                : 'linear-gradient(90deg, #7c3aed 0%, #d946ef 60%, #22d3ee 100%)';
+        }
+        if (bossName) {
+            bossName.textContent = '⚡ ПОЛУНОЧНЫЙ АРХОНТ';
+        }
+        if (bossPhaseText) {
+            const hpInt = Math.max(0, Math.round(nightBeamBoss.health));
+            bossPhaseText.textContent = `ФАЗА ${nightBeamBoss.phase} • ${hpInt} / ${nightBeamBoss.maxHealth}`;
+        }
+    }
+
+    function startNightBossIntroCutscene() {
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        if (!arena || nightBossIntroCutscene.active || nightBeamBoss.introPlayed) return;
+
+        saveNightBossCheckpoint();
+
+        currentState = STATES.CUTSCENE;
+        nightBossIntroCutscene.active = true;
+        nightBossIntroCutscene.phase = 'ENTER';
+        nightBossIntroCutscene.timer = 0;
+        nightBossIntroCutscene.lineIndex = 0;
+        nightBossIntroCutscene.lineTimer = 0;
+        nightBossIntroCutscene.neonFlash = 0;
+
+        nightBeamBoss.x = arena.bossStartX;
+        nightBeamBoss.y = arena.floorY;
+        nightBeamBoss.facing = -1;
+        nightBeamBoss.pose = 'IDLE';
+        nightBeamBoss.arenaX = arena.x;
+        nightBeamBoss.arenaW = arena.w;
+        nightBeamBoss.arenaLeft = arena.arenaLeft;
+        nightBeamBoss.arenaRight = arena.arenaRight;
+
+        player.vx = 0;
+        player.vy = 0;
+        player.y = arena.floorY;
+        player.grounded = true;
+        player.isCrouching = false;
+        player.height = 76;
+        player.facing = 1;
+        player.state = 'WALK';
+
+        if (hudOverlay) hudOverlay.classList.add('hidden');
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.remove('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = '[Пробел / Клик] — далее   •   [Esc] — в бой';
+        }
+        resetCutsceneChapterStyle();
+        if (cutsceneChapter) {
+            cutsceneChapter.textContent = '⚡ ПОЛЕ БОЯ ПОЛУНОЧИ';
+            cutsceneChapter.style.color = '#67e8f9';
+        }
+        if (cutsceneText) {
+            cutsceneText.textContent = 'Позади остались 70 объектов ночного города. Игрок выходит на поле боя...';
+        }
+    }
+
+    function startNightBossQuickRematchCutscene() {
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        if (!arena) return;
+
+        currentState = STATES.CUTSCENE;
+        nightBossIntroCutscene.active = true;
+        nightBossIntroCutscene.phase = 'IGNITE';
+        nightBossIntroCutscene.timer = 0.05;
+        nightBossIntroCutscene.neonFlash = 0.85;
+
+        nightBeamBoss.isFallen = false;
+        nightBeamBoss.x = arena.bossStartX;
+        nightBeamBoss.y = arena.floorY;
+        nightBeamBoss.facing = -1;
+        nightBeamBoss.pose = 'CHARGE';
+        nightBeamBoss.health = 100;
+        nightBeamBoss.maxHealth = 100;
+        nightBeamBoss.phase = 1;
+        nightBeamBoss.arenaX = arena.x;
+        nightBeamBoss.arenaW = arena.w;
+        nightBeamBoss.arenaLeft = arena.arenaLeft;
+        nightBeamBoss.arenaRight = arena.arenaRight;
+
+        player.x = arena.playerEnterX;
+        player.y = arena.floorY;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.isCrouching = false;
+        player.height = 76;
+        player.facing = 1;
+        player.state = 'IDLE';
+
+        const scale = canvas.height / 675 || 1;
+        const screenW = canvas.width / scale;
+        cameraX = Math.max(0, ((player.x + nightBeamBoss.x) * 0.5) - screenW * 0.5);
+        cameraY = Math.max(-600, Math.min(60, (arena.floorY - 95) - 675 * 0.5));
+
+        playSound('beamChargeKey');
+        if (hudOverlay) hudOverlay.classList.add('hidden');
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.remove('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = 'Автосохранение Поля боя • Дуэль лучей начинается!';
+        }
+        resetCutsceneChapterStyle();
+        if (cutsceneChapter) {
+            cutsceneChapter.textContent = '⚡ РЕВАНШ НА ПОЛЕ БОЯ';
+            cutsceneChapter.style.color = '#e879f9';
+        }
+        if (cutsceneText) {
+            cutsceneText.textContent = 'Нажмите V + T + R + Ctrl во время заряда босса и пересильте его кнопками A / W / S!';
+        }
+    }
+
+    function advanceNightBossIntroCutscene() {
+        if (!nightBossIntroCutscene.active) return;
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        if (nightBossIntroCutscene.phase === 'ENTER') {
+            if (arena) player.x = arena.playerEnterX;
+            player.state = 'IDLE';
+            nightBossIntroCutscene.phase = 'DIALOGUE';
+            nightBossIntroCutscene.timer = 0;
+            nightBossIntroCutscene.lineIndex = 0;
+            nightBossIntroCutscene.lineTimer = 0;
+            showNightBossDialogueLine(NIGHT_BOSS_INTRO_LINES[0]);
+            playSound('jump');
+        } else if (nightBossIntroCutscene.phase === 'DIALOGUE') {
+            nightBossIntroCutscene.lineIndex++;
+            nightBossIntroCutscene.lineTimer = 0;
+            if (nightBossIntroCutscene.lineIndex < NIGHT_BOSS_INTRO_LINES.length) {
+                showNightBossDialogueLine(NIGHT_BOSS_INTRO_LINES[nightBossIntroCutscene.lineIndex]);
+                playSound('jump');
+            } else {
+                nightBossIntroCutscene.phase = 'IGNITE';
+                nightBossIntroCutscene.timer = 0;
+                nightBossIntroCutscene.neonFlash = 1.0;
+                if (arena) player.x = arena.playerEnterX;
+                nightBeamBoss.pose = 'CHARGE';
+                playSound('beamChargeKey');
+                screenShake = 7;
+                resetCutsceneChapterStyle();
+                if (cutsceneChapter) {
+                    cutsceneChapter.textContent = '⚡ ДУЭЛЬ ОДНОЙ СПОСОБНОСТИ!';
+                    cutsceneChapter.style.color = '#67e8f9';
+                }
+                if (cutsceneText) {
+                    cutsceneText.textContent = 'Зарядите луч [V + T + R + Ctrl] и побеждайте в столкновении лучей кнопками [A / W / S]!';
+                }
+            }
+        } else {
+            finishNightBossIntroCutscene();
+        }
+    }
+
+    function updateNightBossIntroCutscene() {
+        if (!nightBossIntroCutscene.active) return;
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        if (!arena) {
+            finishNightBossIntroCutscene();
+            return;
+        }
+
+        const scale = canvas.height / 675 || 1;
+        const screenW = canvas.width / scale;
+        nightBossIntroCutscene.timer += 0.016;
+        if (nightBossIntroCutscene.neonFlash > 0) {
+            nightBossIntroCutscene.neonFlash = Math.max(0, nightBossIntroCutscene.neonFlash - 0.03);
+        }
+
+        let targetCamX = (arena.x + arena.w * 0.5) - screenW * 0.5;
+        let targetCamY = (arena.floorY - 95) - 675 * 0.5;
+
+        if (nightBossIntroCutscene.phase === 'ENTER') {
+            player.state = 'WALK';
+            player.animTime += 0.16;
+            targetCamX = (player.x + 220) - screenW * 0.5;
+            if (player.x < arena.playerEnterX) {
+                player.x = Math.min(arena.playerEnterX, player.x + 3.6);
+            } else {
+                player.state = 'IDLE';
+                if (nightBossIntroCutscene.timer >= 0.8) {
+                    nightBossIntroCutscene.phase = 'DIALOGUE';
+                    nightBossIntroCutscene.timer = 0;
+                    nightBossIntroCutscene.lineIndex = 0;
+                    nightBossIntroCutscene.lineTimer = 0;
+                    showNightBossDialogueLine(NIGHT_BOSS_INTRO_LINES[0]);
+                }
+            }
+        } else if (nightBossIntroCutscene.phase === 'DIALOGUE') {
+            player.state = 'IDLE';
+            const cur = NIGHT_BOSS_INTRO_LINES[nightBossIntroCutscene.lineIndex];
+            nightBossIntroCutscene.lineTimer += 0.016;
+            if (cur) {
+                targetCamX = (cur.speaker === 'NIGHT_BOSS' ? nightBeamBoss.x - 130 : player.x + 130) - screenW * 0.5;
+                const waitDur = Math.max(2.6, Math.min(4.2, 1.5 + cur.text.length * 0.042));
+                if (nightBossIntroCutscene.lineTimer >= waitDur) {
+                    advanceNightBossIntroCutscene();
+                }
+            }
+        } else {
+            player.state = 'IDLE';
+            if (nightBossIntroCutscene.timer >= 1.1) {
+                finishNightBossIntroCutscene();
+                return;
+            }
+        }
+
+        const minCam = Math.max(0, arena.x - 30);
+        const maxCam = Math.max(minCam, arena.x + arena.w + 30 - screenW);
+        targetCamX = Math.max(minCam, Math.min(maxCam, targetCamX));
+        cameraX += (targetCamX - cameraX) * 0.08;
+        cameraY += (targetCamY - cameraY) * 0.08;
+        cameraY = Math.max(-600, Math.min(60, cameraY));
+    }
+
+    function finishNightBossIntroCutscene() {
+        if (!nightBossIntroCutscene.active) return;
+        nightBossIntroCutscene.active = false;
+        nightBossIntroCutscene.neonFlash = 0;
+        resetCutsceneChapterStyle();
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.add('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = 'Нажмите [Пробел] чтобы пропустить катсцену';
+        }
+        if (hudOverlay) hudOverlay.classList.remove('hidden');
+        if (healthHud) {
+            healthHud.classList.remove('hidden');
+            updateHealthHud();
+        }
+        currentState = STATES.PLAYING;
+        startNightBossFight();
+    }
+
+    function startNightBossFight() {
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        if (!arena) return;
+
+        saveNightBossCheckpoint();
+        nightBeamBoss.active = true;
+        nightBeamBoss.introPlayed = true;
+        nightBeamBoss.isFallen = false;
+        nightBeamBoss.x = arena.bossStartX;
+        nightBeamBoss.y = arena.floorY;
+        nightBeamBoss.facing = -1;
+        nightBeamBoss.health = 100;
+        nightBeamBoss.maxHealth = 100;
+        nightBeamBoss.phase = 1;
+        nightBeamBoss.arenaX = arena.x;
+        nightBeamBoss.arenaW = arena.w;
+        nightBeamBoss.arenaLeft = arena.arenaLeft;
+        nightBeamBoss.arenaRight = arena.arenaRight;
+        nightBeamBoss.floatingTexts = [];
+
+        player.x = arena.playerEnterX;
+        player.y = arena.floorY;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = true;
+        player.isCrouching = false;
+        player.height = 76;
+        player.facing = 1;
+        player.isBossMode = true;
+        player.state = 'IDLE';
+
+        syncNightBossControlsHud(true);
+        if (healthHud) {
+            healthHud.classList.remove('hidden');
+            updateHealthHud();
+        }
+        if (bossHud) {
+            bossHud.classList.remove('hidden');
+            updateNightBeamBossHud();
+        }
+
+        beginNightBossChargeRound();
+    }
+
+    function handleNightBossKeyDown(e) {
+        if (currentState !== STATES.PLAYING || currentLevelIndex !== 140 || !nightBeamBoss.active || nightBeamBoss.isFallen || player.state === 'DEFEAT') {
+            return false;
+        }
+
+        if (nightBeamBoss.state === 'BOSS_CHARGE') {
+            let newlyPressed = false;
+            if (e.code === 'KeyV') {
+                if (!nightBeamBoss.comboPressed.v) newlyPressed = true;
+                nightBeamBoss.comboPressed.v = true;
+                nightBeamBoss.comboKeyFlash.v = 1.0;
+            }
+            if (e.code === 'KeyT') {
+                if (!nightBeamBoss.comboPressed.t) newlyPressed = true;
+                nightBeamBoss.comboPressed.t = true;
+                nightBeamBoss.comboKeyFlash.t = 1.0;
+            }
+            if (e.code === 'KeyR') {
+                if (!nightBeamBoss.comboPressed.r) newlyPressed = true;
+                nightBeamBoss.comboPressed.r = true;
+                nightBeamBoss.comboKeyFlash.r = 1.0;
+            }
+            if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.key === 'Control' || e.ctrlKey || keys.crouch) {
+                if (!nightBeamBoss.comboPressed.ctrl) newlyPressed = true;
+                nightBeamBoss.comboPressed.ctrl = true;
+                nightBeamBoss.comboKeyFlash.ctrl = 1.0;
+            }
+
+            if (newlyPressed) {
+                playSound('beamChargeKey');
+                player.setSquash(1.06, 0.95);
+            }
+
+            const cp = nightBeamBoss.comboPressed;
+            if (cp.v && cp.t && cp.r && cp.ctrl) {
+                // Player triggered V + T + R + Ctrl!
+                // Even if charged immediately, the boss ALWAYS finishes charging in sync and fires his beam in time!
+                nightBeamBoss.earlyChargeBonus = Math.max(0, 1 - nightBeamBoss.bossChargeProgress);
+                nightBeamBoss.bossChargeAtTrigger = nightBeamBoss.bossChargeProgress;
+                nightBeamBoss.state = 'PLAYER_EARLY_CHARGE';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.playerChargeProgress = 0.08;
+                playSound('beamChargeKey');
+                player.setSquash(0.9, 1.12);
+                spawnNightBossPopup(player.x, player.y - 102, '💠 ЗАРЯД ЛУЧА!', '#67e8f9', true);
+            }
+            return true;
+        }
+
+        if (nightBeamBoss.state === 'BEAM_CLASH') {
+            if (e.repeat) return true;
+            let pressedLetter = null;
+            if (e.code === 'KeyA') pressedLetter = 'A';
+            else if (e.code === 'KeyW') pressedLetter = 'W';
+            else if (e.code === 'KeyS') pressedLetter = 'S';
+
+            if (!pressedLetter) return false;
+
+            if (pressedLetter === nightBeamBoss.activeClashKey) {
+                const pushGain = nightBeamBoss.phase === 3 ? 0.095 : (nightBeamBoss.phase === 2 ? 0.097 : 0.10);
+                nightBeamBoss.clashBalance = Math.min(1, nightBeamBoss.clashBalance + pushGain);
+                nightBeamBoss.clashSurgeFlash = 1.0;
+                nightBeamBoss.wrongKeyFlash = 0;
+                screenShake = Math.max(screenShake, 4.5);
+                player.setSquash(1.09, 0.93);
+                playSound('beamClashPush');
+
+                const clashX = getNightBeamClashWorldX();
+                for (let p = 0; p < 7; p++) {
+                    particles.push({
+                        x: clashX,
+                        y: nightBeamBoss.y - 50 + (Math.random() - 0.5) * 24,
+                        vx: 2.5 + Math.random() * 5.5,
+                        vy: (Math.random() - 0.5) * 5.5,
+                        size: 2.5 + Math.random() * 3.5,
+                        color: p % 2 === 0 ? '#67e8f9' : '#fde047',
+                        life: 0.42,
+                        decay: 0.038
+                    });
+                }
+
+                if (nightBeamBoss.clashBalance >= 1) {
+                    nightBeamBoss.clashBalance = 1;
+                    nightBeamBoss.state = 'ROUND_WIN_BLAST';
+                    nightBeamBoss.stateTimer = 0;
+                    nightBeamBoss.beamHitApplied = false;
+                    playSound('beamFire');
+                    return true;
+                }
+
+                nightBeamBoss.activeClashKey = pickRandomNightClashKey(nightBeamBoss.activeClashKey, false);
+                nightBeamBoss.keySwitchTimer = nightBeamBoss.keySwitchInterval;
+                nightBeamBoss.keyPromptPulse = 1.0;
+            } else {
+                // Wrong key among A/W/S: slight recoil + immediate random switch to prevent blind 3-key mashing
+                nightBeamBoss.clashBalance = Math.max(0, nightBeamBoss.clashBalance - 0.042);
+                nightBeamBoss.wrongKeyFlash = 1.0;
+                nightBeamBoss.activeClashKey = pickRandomNightClashKey(nightBeamBoss.activeClashKey, true);
+                nightBeamBoss.keySwitchTimer = nightBeamBoss.keySwitchInterval;
+                nightBeamBoss.keyPromptPulse = 1.0;
+                playSound('warning');
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    function getNightBeamPlayerHandsWorld() {
+        return {
+            x: player.x + 28,
+            y: player.y - 47
+        };
+    }
+
+    function getNightBeamBossHandsWorld() {
+        return {
+            x: nightBeamBoss.x - 42,
+            y: (nightBeamBoss.y + nightBeamBoss.hoverOffset) - 52
+        };
+    }
+
+    function getNightBeamClashWorldX() {
+        const pHands = getNightBeamPlayerHandsWorld();
+        const bHands = getNightBeamBossHandsWorld();
+        return pHands.x + (bHands.x - pHands.x) * Math.max(0.04, Math.min(0.96, nightBeamBoss.clashBalance));
+    }
+
+    function damageNightBeamBoss(amount) {
+        if (!nightBeamBoss.active || nightBeamBoss.isFallen || nightBeamBoss.health <= 0) return;
+
+        nightBeamBoss.health = Math.max(0, nightBeamBoss.health - amount);
+        nightBeamBoss.hitFlashTimer = 0.3;
+        nightBeamBoss.pose = 'STAGGER';
+        updateNightBeamBossHud();
+
+        playSound('slam');
+        screenShake = Math.max(screenShake, 14);
+        vfx()?.explosion({
+            x: nightBeamBoss.x,
+            y: (nightBeamBoss.y + nightBeamBoss.hoverOffset) - 54,
+            preset: 'plasma',
+            scale: 1.4
+        });
+        spawnNightBossPopup(
+            nightBeamBoss.x,
+            (nightBeamBoss.y + nightBeamBoss.hoverOffset) - 112,
+            `-${amount} ⚡ ПРОБИТИЕ!`,
+            '#67e8f9',
+            true
+        );
+
+        for (let p = 0; p < 26; p++) {
+            particles.push({
+                x: nightBeamBoss.x + (Math.random() - 0.5) * 40,
+                y: (nightBeamBoss.y + nightBeamBoss.hoverOffset) - 54 + (Math.random() - 0.5) * 46,
+                vx: (Math.random() - 0.35) * 9,
+                vy: (Math.random() - 0.5) * 8 - 1.5,
+                size: 3 + Math.random() * 4.5,
+                color: p % 3 === 0 ? '#67e8f9' : (p % 2 === 0 ? '#e879f9' : '#fde047'),
+                life: 0.65,
+                decay: 0.03
+            });
+        }
+
+        if (nightBeamBoss.health <= 0) {
+            startNightBossDefeatCutscene();
+        }
+    }
+
+    function startNightBossDefeatCutscene() {
+        nightBeamBoss.active = false;
+        nightBeamBoss.isFallen = true;
+        nightBeamBoss.health = 0;
+        nightBeamBoss.hoverOffset = 0;
+        nightBeamBoss.pose = 'KNEEL';
+        nightBeamBoss.state = 'DEFEATED';
+        nightBeamBoss.playerChargeProgress = 0;
+        nightBeamBoss.bossChargeProgress = 0;
+        updateNightBeamBossHud();
+        syncNightBossControlsHud(false);
+
+        currentState = STATES.CUTSCENE;
+        nightBossDefeatCutscene.active = true;
+        nightBossDefeatCutscene.phase = 'DIALOGUE';
+        nightBossDefeatCutscene.timer = 0;
+        nightBossDefeatCutscene.lineIndex = 0;
+        nightBossDefeatCutscene.lineTimer = 0;
+        nightBossDefeatCutscene.kneelProgress = 0.4;
+
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        const floorY = arena ? arena.floorY : 540;
+        player.vx = 0;
+        player.vy = 0;
+        player.y = floorY;
+        player.grounded = true;
+        player.isCrouching = false;
+        player.height = 76;
+        player.facing = 1;
+        player.state = 'IDLE';
+
+        playSound('slam');
+        screenShake = 12;
+
+        if (bossHud) bossHud.classList.add('hidden');
+        if (hudOverlay) hudOverlay.classList.add('hidden');
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.remove('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = '[Пробел / Клик] — далее   •   [Esc] — завершить';
+        }
+        showNightBossDialogueLine(NIGHT_BOSS_DEFEAT_LINES[0]);
+    }
+
+    function advanceNightBossDefeatCutscene() {
+        if (!nightBossDefeatCutscene.active) return;
+        if (nightBossDefeatCutscene.phase === 'DIALOGUE') {
+            nightBossDefeatCutscene.lineIndex++;
+            nightBossDefeatCutscene.lineTimer = 0;
+            if (nightBossDefeatCutscene.lineIndex < NIGHT_BOSS_DEFEAT_LINES.length) {
+                showNightBossDialogueLine(NIGHT_BOSS_DEFEAT_LINES[nightBossDefeatCutscene.lineIndex]);
+                playSound('jump');
+            } else {
+                nightBossDefeatCutscene.phase = 'KNEEL';
+                nightBossDefeatCutscene.timer = 0;
+                playSound('victory');
+                resetCutsceneChapterStyle();
+                if (cutsceneChapter) {
+                    cutsceneChapter.textContent = '🌙 ПОЛЕ БОЯ ПОКОРЕНО';
+                    cutsceneChapter.style.color = '#67e8f9';
+                }
+                if (cutsceneText) {
+                    cutsceneText.textContent = 'Энергетическая буря стихает над ночным городом, озаряя победителя!';
+                }
+            }
+        } else {
+            finishNightBossDefeatCutscene();
+        }
+    }
+
+    function updateNightBossDefeatCutscene() {
+        if (!nightBossDefeatCutscene.active) return;
+        const arena = currentLevelData && currentLevelData.nightBossArena;
+        const scale = canvas.height / 675 || 1;
+        const screenW = canvas.width / scale;
+
+        nightBossDefeatCutscene.timer += 0.016;
+        nightBossDefeatCutscene.kneelProgress = Math.min(1, nightBossDefeatCutscene.kneelProgress + 0.02);
+
+        let targetCamX = ((player.x + nightBeamBoss.x) * 0.5) - screenW * 0.5;
+        let targetCamY = ((arena ? arena.floorY : 540) - 95) - 675 * 0.5;
+
+        if (nightBossDefeatCutscene.phase === 'DIALOGUE') {
+            const cur = NIGHT_BOSS_DEFEAT_LINES[nightBossDefeatCutscene.lineIndex];
+            nightBossDefeatCutscene.lineTimer += 0.016;
+            if (cur) {
+                targetCamX = (cur.speaker === 'NIGHT_BOSS' ? nightBeamBoss.x - 120 : player.x + 120) - screenW * 0.5;
+                const waitDur = Math.max(2.6, Math.min(4.2, 1.5 + cur.text.length * 0.042));
+                if (nightBossDefeatCutscene.lineTimer >= waitDur) {
+                    advanceNightBossDefeatCutscene();
+                }
+            }
+        } else if (nightBossDefeatCutscene.timer >= 1.3) {
+            finishNightBossDefeatCutscene();
+            return;
+        }
+
+        if (arena) {
+            const minCam = Math.max(0, arena.x - 30);
+            const maxCam = Math.max(minCam, arena.x + arena.w + 30 - screenW);
+            targetCamX = Math.max(minCam, Math.min(maxCam, targetCamX));
+        }
+        cameraX += (targetCamX - cameraX) * 0.08;
+        cameraY += (targetCamY - cameraY) * 0.08;
+        cameraY = Math.max(-600, Math.min(60, cameraY));
+    }
+
+    function finishNightBossDefeatCutscene() {
+        if (!nightBossDefeatCutscene.active) return;
+        nightBossDefeatCutscene.active = false;
+        resetCutsceneChapterStyle();
+        if (cutsceneOverlay) {
+            cutsceneOverlay.classList.add('hidden');
+            const hintEl = cutsceneOverlay.querySelector('.cutscene-hint');
+            if (hintEl) hintEl.textContent = 'Нажмите [Пробел] чтобы пропустить катсцену';
+        }
+        if (bossHud) bossHud.classList.add('hidden');
+
+        clearNightBossCheckpoint();
+        checkLevelCompleteAchievements(140);
+
+        playSound('victory');
+        spawnConfetti(player.x, player.y - 80);
+
+        if (victoryTitle) victoryTitle.textContent = '🏆 УРОВЕНЬ 140 ПРОЙДЕН!';
+        if (victorySubtext) {
+            victorySubtext.textContent = 'ТРИУМФ В СТОЛКНОВЕНИИ ЛУЧЕЙ! Вы преодолели 70 объектов Ночной Безмятежности и одной способностью сокрушили Полуночного Архонта!';
+        }
+        if (btnNextLevel) {
+            if (levelsData[141]) {
+                btnNextLevel.classList.remove('hidden');
+                btnNextLevel.innerHTML = '<span class="btn-icon">➡️</span> Следующий уровень';
+            } else {
+                btnNextLevel.classList.add('hidden');
+            }
+        }
+        if (btnReplay) btnReplay.innerHTML = '<span class="btn-icon">🔄</span> Пройти снова';
+        if (btnToMenu) btnToMenu.innerHTML = '<span class="btn-icon">📋</span> К уровням';
+
+        currentState = STATES.VICTORY;
+        player.state = 'VICTORY_IDLE';
+        if (victoryScreen) {
+            victoryScreen.classList.remove('hidden');
+            victoryScreen.classList.add('screen-active');
+        }
+    }
+
+    function updateNightBeamBoss() {
+        for (let i = nightBeamBoss.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = nightBeamBoss.floatingTexts[i];
+            ft.y += ft.vy;
+            ft.life -= 0.016;
+            if (ft.life <= 0) nightBeamBoss.floatingTexts.splice(i, 1);
+        }
+
+        if (!nightBeamBoss.active || nightBeamBoss.isFallen || player.state === 'DEFEAT') return;
+
+        const dt = 0.016;
+        nightBeamBoss.stateTimer += dt;
+        nightBeamBoss.hoverOffset = Math.sin(Date.now() * 0.0042) * 8 - 10;
+
+        if (nightBeamBoss.hitFlashTimer > 0) {
+            nightBeamBoss.hitFlashTimer = Math.max(0, nightBeamBoss.hitFlashTimer - dt);
+        }
+        if (nightBeamBoss.keyPromptPulse > 0) {
+            nightBeamBoss.keyPromptPulse = Math.max(0, nightBeamBoss.keyPromptPulse - dt * 3.4);
+        }
+        if (nightBeamBoss.clashSurgeFlash > 0) {
+            nightBeamBoss.clashSurgeFlash = Math.max(0, nightBeamBoss.clashSurgeFlash - dt * 3.0);
+        }
+        if (nightBeamBoss.wrongKeyFlash > 0) {
+            nightBeamBoss.wrongKeyFlash = Math.max(0, nightBeamBoss.wrongKeyFlash - dt * 3.2);
+        }
+        ['v', 't', 'r', 'ctrl'].forEach(k => {
+            if (nightBeamBoss.comboKeyFlash[k] > 0) {
+                nightBeamBoss.comboKeyFlash[k] = Math.max(0, nightBeamBoss.comboKeyFlash[k] - dt * 2.5);
+            }
+        });
+
+        if (nightBeamBoss.state === 'BOSS_CHARGE') {
+            nightBeamBoss.pose = 'CHARGE';
+            nightBeamBoss.bossChargeProgress = Math.min(1, nightBeamBoss.stateTimer / nightBeamBoss.chargeDuration);
+
+            // Also latch Ctrl if currently held in keys.crouch while V/T/R are being entered
+            if (keys.crouch && !nightBeamBoss.comboPressed.ctrl && (nightBeamBoss.comboPressed.v || nightBeamBoss.comboPressed.t || nightBeamBoss.comboPressed.r)) {
+                nightBeamBoss.comboPressed.ctrl = true;
+                nightBeamBoss.comboKeyFlash.ctrl = 1.0;
+            }
+            const cp = nightBeamBoss.comboPressed;
+            if (cp.v && cp.t && cp.r && cp.ctrl) {
+                nightBeamBoss.earlyChargeBonus = Math.max(0, 1 - nightBeamBoss.bossChargeProgress);
+                nightBeamBoss.bossChargeAtTrigger = nightBeamBoss.bossChargeProgress;
+                nightBeamBoss.state = 'PLAYER_EARLY_CHARGE';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.playerChargeProgress = 0.08;
+                playSound('beamChargeKey');
+                return;
+            }
+
+            // Ambient charging plasma particles converging into boss's hands
+            if (Math.random() < 0.45) {
+                const bh = getNightBeamBossHandsWorld();
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 34 + Math.random() * 44;
+                particles.push({
+                    x: bh.x + Math.cos(ang) * dist,
+                    y: bh.y + Math.sin(ang) * dist,
+                    vx: -Math.cos(ang) * 3.1,
+                    vy: -Math.sin(ang) * 3.1,
+                    size: 2.5 + Math.random() * 3,
+                    color: Math.random() < 0.5 ? '#e879f9' : '#f43f5e',
+                    life: 0.36,
+                    decay: 0.04
+                });
+            }
+
+            // If 6.0s expires without V + T + R + Ctrl, boss fires unopposed beam!
+            if (nightBeamBoss.bossChargeProgress >= 1) {
+                nightBeamBoss.state = 'BOSS_UNOPPOSED_BEAM';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.pose = 'FIRE';
+                nightBeamBoss.beamHitApplied = false;
+                playSound('beamFire');
+                screenShake = Math.max(screenShake, 12);
+            }
+        } else if (nightBeamBoss.state === 'PLAYER_EARLY_CHARGE') {
+            // Player charges their beam from hands AND the boss ALWAYS accelerates his remaining charge
+            // so both fire simultaneously and their beams ALWAYS collide!
+            nightBeamBoss.pose = 'CHARGE';
+            const p = Math.min(1, nightBeamBoss.stateTimer / nightBeamBoss.playerChargeDuration);
+            nightBeamBoss.playerChargeProgress = p;
+            nightBeamBoss.bossChargeProgress = nightBeamBoss.bossChargeAtTrigger + (1 - nightBeamBoss.bossChargeAtTrigger) * p;
+
+            const ph = getNightBeamPlayerHandsWorld();
+            if (Math.random() < 0.7) {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 28 + Math.random() * 30;
+                particles.push({
+                    x: ph.x + Math.cos(ang) * dist,
+                    y: ph.y + Math.sin(ang) * dist,
+                    vx: -Math.cos(ang) * 3.4,
+                    vy: -Math.sin(ang) * 3.4,
+                    size: 2.5 + Math.random() * 3.2,
+                    color: Math.random() < 0.6 ? '#67e8f9' : '#fde047',
+                    life: 0.3,
+                    decay: 0.045
+                });
+            }
+
+            if (p >= 1) {
+                enterNightBeamClash();
+            }
+        } else if (nightBeamBoss.state === 'BEAM_CLASH') {
+            nightBeamBoss.pose = 'FIRE';
+            nightBeamBoss.clashElapsed += dt;
+
+            // Boss resists rapidly! Speed scales up across the 3 phases
+            const basePush = nightBeamBoss.phase === 3 ? 0.190 : (nightBeamBoss.phase === 2 ? 0.168 : 0.146);
+            const surgeWave = Math.sin(nightBeamBoss.clashElapsed * 5.4) * 0.016;
+            nightBeamBoss.clashBalance -= (basePush + surgeWave) * dt;
+
+            // Constantly rotate required key from A / W / S in random order!
+            nightBeamBoss.keySwitchTimer -= dt;
+            if (nightBeamBoss.keySwitchTimer <= 0) {
+                nightBeamBoss.activeClashKey = pickRandomNightClashKey(nightBeamBoss.activeClashKey, true);
+                nightBeamBoss.keySwitchTimer = nightBeamBoss.keySwitchInterval * (0.85 + Math.random() * 0.3);
+                nightBeamBoss.keyPromptPulse = 1.0;
+            }
+
+            screenShake = Math.max(screenShake, 2.2);
+
+            // Sparks flying off the colliding beam singularity!
+            if (Math.random() < 0.65) {
+                const cx = getNightBeamClashWorldX();
+                const cy = (getNightBeamPlayerHandsWorld().y + getNightBeamBossHandsWorld().y) * 0.5;
+                particles.push({
+                    x: cx + (Math.random() - 0.5) * 14,
+                    y: cy + (Math.random() - 0.5) * 20,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: (Math.random() - 0.5) * 8,
+                    size: 2.2 + Math.random() * 3.4,
+                    color: Math.random() < 0.5 ? '#67e8f9' : '#e879f9',
+                    life: 0.36,
+                    decay: 0.04
+                });
+            }
+
+            if (nightBeamBoss.clashBalance >= 1) {
+                nightBeamBoss.clashBalance = 1;
+                nightBeamBoss.state = 'ROUND_WIN_BLAST';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.beamHitApplied = false;
+                playSound('beamFire');
+            } else if (nightBeamBoss.clashBalance <= 0) {
+                nightBeamBoss.clashBalance = 0;
+                nightBeamBoss.state = 'ROUND_LOSE_BLAST';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.beamHitApplied = false;
+                playSound('beamFire');
+            }
+        } else if (nightBeamBoss.state === 'BOSS_UNOPPOSED_BEAM') {
+            nightBeamBoss.pose = 'FIRE';
+            if (!nightBeamBoss.beamHitApplied && nightBeamBoss.stateTimer >= 0.14) {
+                nightBeamBoss.beamHitApplied = true;
+                player.damageCooldown = 0;
+                playerTakeDamage(50, 'nightBossBeam');
+                spawnNightBossPopup(player.x, player.y - 98, '-50 ⚡ ЛУЧ АРХОНТА!', '#fb7185', true);
+            }
+            if (nightBeamBoss.stateTimer >= 0.85) {
+                nightBeamBoss.state = 'RECOVER';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.pose = 'IDLE';
+            }
+        } else if (nightBeamBoss.state === 'ROUND_WIN_BLAST') {
+            nightBeamBoss.pose = 'STAGGER';
+            if (!nightBeamBoss.beamHitApplied && nightBeamBoss.stateTimer >= 0.12) {
+                nightBeamBoss.beamHitApplied = true;
+                const roundDmg = nightBeamBoss.phase === 1 ? 34 : 33;
+                damageNightBeamBoss(roundDmg);
+                if (nightBeamBoss.isFallen || nightBeamBoss.health <= 0) return;
+            }
+            if (nightBeamBoss.stateTimer >= 1.05) {
+                nightBeamBoss.state = 'RECOVER';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.pose = 'IDLE';
+            }
+        } else if (nightBeamBoss.state === 'ROUND_LOSE_BLAST') {
+            nightBeamBoss.pose = 'FIRE';
+            if (!nightBeamBoss.beamHitApplied && nightBeamBoss.stateTimer >= 0.12) {
+                nightBeamBoss.beamHitApplied = true;
+                player.damageCooldown = 0;
+                playerTakeDamage(50, 'nightBossClashLose');
+                spawnNightBossPopup(player.x, player.y - 98, '-50 ⚡ ПРОРЫВ ЛУЧА!', '#f43f5e', true);
+            }
+            if (nightBeamBoss.stateTimer >= 0.95) {
+                nightBeamBoss.state = 'RECOVER';
+                nightBeamBoss.stateTimer = 0;
+                nightBeamBoss.pose = 'IDLE';
+            }
+        } else if (nightBeamBoss.state === 'RECOVER') {
+            nightBeamBoss.pose = 'IDLE';
+            nightBeamBoss.playerChargeProgress = 0;
+            nightBeamBoss.bossChargeProgress = 0;
+            if (nightBeamBoss.stateTimer >= 1.0) {
+                beginNightBossChargeRound();
+            }
+        }
+    }
+
+    // --- RENDER LEVEL 140 BATTLEFIELD (ПОЛЕ БОЯ), BOSS & BEAM CLASH VFX ---
+    function drawNightBossArenaBack(scale) {
+        if (currentLevelIndex !== 140 || !currentLevelData || !currentLevelData.nightBossArena) return;
+        const arena = currentLevelData.nightBossArena;
+        const drawX = (arena.x - cameraX) * scale;
+        const drawY = (arena.floorY - cameraY) * scale;
+        const drawW = arena.w * scale;
+        if (drawX + drawW < -240 * scale || drawX > canvas.width + 240 * scale) return;
+
+        ctx.save();
+        const t = Date.now() * 0.0025;
+
+        // 1. Cyber-Neon Battlefield Backdrop Arch & Twin Monoliths
+        const pillarPositions = [arena.x + 48, arena.x + arena.w - 84];
+        pillarPositions.forEach((px, idx) => {
+            const sx = (px - cameraX) * scale;
+            const pW = 36 * scale;
+            const pH = 270 * scale;
+            const pTop = drawY - pH;
+
+            const pilGrad = ctx.createLinearGradient(sx, pTop, sx + pW, drawY);
+            pilGrad.addColorStop(0, '#1e1b4b');
+            pilGrad.addColorStop(0.5, '#0f172a');
+            pilGrad.addColorStop(1, '#020617');
+            ctx.fillStyle = pilGrad;
+            ctx.fillRect(sx, pTop, pW, pH);
+
+            ctx.strokeStyle = idx === 0 ? 'rgba(56, 189, 248, 0.8)' : 'rgba(217, 70, 239, 0.85)';
+            ctx.lineWidth = 2 * scale;
+            ctx.strokeRect(sx, pTop, pW, pH);
+
+            // Vertical pulsing neon core strip inside each monolith
+            const stripColor = idx === 0 ? '#22d3ee' : '#e879f9';
+            ctx.fillStyle = stripColor;
+            ctx.globalAlpha = 0.65 + Math.sin(t * 2 + idx) * 0.25;
+            ctx.fillRect(sx + pW * 0.4, pTop + 18 * scale, pW * 0.2, pH - 32 * scale);
+            ctx.globalAlpha = 1;
+        });
+
+        // 2. Arena Floor Energy Conduit Trim (Cyan on Player left, Violet-Crimson on Boss right)
+        const floorGlow = ctx.createLinearGradient(drawX, drawY, drawX + drawW, drawY);
+        floorGlow.addColorStop(0, 'rgba(34, 211, 238, 0.85)');
+        floorGlow.addColorStop(0.5, 'rgba(168, 85, 247, 0.9)');
+        floorGlow.addColorStop(1, 'rgba(244, 63, 94, 0.85)');
+        ctx.fillStyle = floorGlow;
+        ctx.fillRect(drawX + 30 * scale, drawY - 3 * scale, drawW - 60 * scale, 5 * scale);
+
+        // 3. Center Duel Ring Emblem on the Battlefield Asphalt
+        const midX = (arena.x + arena.w * 0.5 - cameraX) * scale;
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.ellipse(midX, drawY + 2 * scale, 110 * scale, 14 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Holographic Battlefield Title Banner before/during fight
+        const bannerY = drawY - 255 * scale;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.65)';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.roundRect(midX - 145 * scale, bannerY - 16 * scale, 290 * scale, 32 * scale, 8 * scale);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = `800 ${Math.round(12.5 * scale)}px Outfit, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#e9d5ff';
+        ctx.fillText('⚡ ПОЛЕ БОЯ: СТОЛКНОВЕНИЕ ЛУЧЕЙ ⚡', midX, bannerY);
+
+        ctx.restore();
+    }
+
+    function drawNightBeamBoss(scale) {
+        if (currentLevelIndex !== 140 || !currentLevelData || !currentLevelData.nightBossArena) return;
+        const shouldDraw = nightBeamBoss.active || nightBeamBoss.isFallen || nightBossIntroCutscene.active || nightBossDefeatCutscene.active || (player.x >= currentLevelData.nightBossArena.x - 620);
+        if (!shouldDraw) return;
+
+        const hoverY = nightBeamBoss.isFallen ? 0 : nightBeamBoss.hoverOffset;
+        const bx = (nightBeamBoss.x - cameraX) * scale;
+        const by = (nightBeamBoss.y + hoverY - cameraY) * scale;
+        if (bx < -220 * scale || bx > canvas.width + 220 * scale) return;
+
+        ctx.save();
+        ctx.translate(bx, by);
+
+        const t = Date.now() * 0.004;
+        const flash = nightBeamBoss.hitFlashTimer > 0;
+        const dir = -1; // Faces left toward player
+
+        // Ground shadow beneath hovering Archon
+        const groundScreenY = (nightBeamBoss.y - cameraY) * scale - by;
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, groundScreenY + 2 * scale, 36 * scale, 8 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Aura halo behind Archon
+        const auraR = (nightBeamBoss.pose === 'FIRE' ? 76 : 60) * scale;
+        const auraGrad = ctx.createRadialGradient(0, -56 * scale, 6 * scale, 0, -56 * scale, auraR);
+        auraGrad.addColorStop(0, 'rgba(217, 70, 239, 0.42)');
+        auraGrad.addColorStop(0.55, 'rgba(124, 58, 237, 0.18)');
+        auraGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(0, -56 * scale, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const kneelDrop = nightBeamBoss.pose === 'KNEEL' ? 18 * scale : 0;
+        ctx.translate(0, kneelDrop);
+
+        // Floating cyber-mantle / energy wings
+        ctx.fillStyle = flash ? '#ffffff' : '#3b0764';
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2 * scale;
+        const wingSway = Math.sin(t * 1.4) * 5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(6 * scale, -72 * scale);
+        ctx.lineTo(36 * scale + wingSway, -92 * scale);
+        ctx.lineTo(28 * scale + wingSway, -24 * scale);
+        ctx.lineTo(4 * scale, -36 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Armored Torso & Core
+        ctx.fillStyle = flash ? '#ffffff' : '#1e1b4b';
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.roundRect(-15 * scale, -76 * scale, 30 * scale, 42 * scale, 8 * scale);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Reactor Core on chest
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(-2 * scale, -56 * scale, (6 + Math.sin(t * 3) * 1.2) * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Armored Legs (hovering stance or kneeling)
+        ctx.strokeStyle = flash ? '#ffffff' : '#a855f7';
+        ctx.lineWidth = 5 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (nightBeamBoss.pose === 'KNEEL') {
+            ctx.moveTo(-6 * scale, -34 * scale);
+            ctx.lineTo(-18 * scale, -18 * scale);
+            ctx.lineTo(-16 * scale, -2 * scale);
+            ctx.moveTo(6 * scale, -34 * scale);
+            ctx.lineTo(14 * scale, -14 * scale);
+            ctx.lineTo(24 * scale, -14 * scale);
+        } else {
+            ctx.moveTo(-6 * scale, -34 * scale);
+            ctx.lineTo(-12 * scale, -12 * scale);
+            ctx.lineTo(-8 * scale, 0);
+            ctx.moveTo(7 * scale, -34 * scale);
+            ctx.lineTo(13 * scale, -14 * scale);
+            ctx.lineTo(17 * scale, -2 * scale);
+        }
+        ctx.stroke();
+
+        // Horned Cyber-Crown Head & Neon Visor
+        ctx.fillStyle = flash ? '#ffffff' : '#0f172a';
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2.2 * scale;
+        ctx.beginPath();
+        ctx.arc(0, -90 * scale, 13 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Twin Crown Horns
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-5 * scale, -100 * scale);
+        ctx.lineTo(-12 * scale, -116 * scale);
+        ctx.moveTo(6 * scale, -100 * scale);
+        ctx.lineTo(14 * scale, -115 * scale);
+        ctx.stroke();
+
+        // Glowing Crimson Visor Eye
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(-11 * scale, -93 * scale, 12 * scale, 4.5 * scale);
+
+        // Articulated Arms & Hands (Cupping charge sphere OR thrusting both palms forward firing beam!)
+        let handX = dir * 26 * scale;
+        let topHandY = -62 * scale;
+        let botHandY = -44 * scale;
+        if (nightBeamBoss.pose === 'CHARGE') {
+            const tremble = Math.sin(Date.now() * 0.03) * 2 * scale;
+            handX = dir * 36 * scale + tremble;
+            topHandY = -62 * scale;
+            botHandY = -42 * scale;
+        } else if (nightBeamBoss.pose === 'FIRE') {
+            const recoil = Math.sin(Date.now() * 0.05) * 1.8 * scale;
+            handX = dir * 42 * scale + recoil;
+            topHandY = -57 * scale;
+            botHandY = -47 * scale;
+        } else if (nightBeamBoss.pose === 'STAGGER') {
+            handX = dir * 16 * scale;
+            topHandY = -72 * scale;
+            botHandY = -40 * scale;
+        }
+
+        ctx.strokeStyle = flash ? '#ffffff' : '#c084fc';
+        ctx.lineWidth = 4.8 * scale;
+        ctx.beginPath();
+        // Upper arm
+        ctx.moveTo(-8 * scale, -68 * scale);
+        ctx.lineTo(dir * 20 * scale, topHandY - 3 * scale);
+        ctx.lineTo(handX, topHandY);
+        // Lower arm
+        ctx.moveTo(6 * scale, -64 * scale);
+        ctx.lineTo(dir * 20 * scale, botHandY + 3 * scale);
+        ctx.lineTo(handX, botHandY);
+        ctx.stroke();
+
+        // Glowing Energy Gauntlet Palms
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(handX, topHandY, 5 * scale, 0, Math.PI * 2);
+        ctx.arc(handX, botHandY, 5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawNightBeamClashVfx(scale) {
+        if (currentLevelIndex !== 140) return;
+
+        ctx.save();
+
+        // 1. Charging Spheres in Boss's & Player's Hands during BOSS_CHARGE / PLAYER_EARLY_CHARGE
+        if (nightBeamBoss.active && (nightBeamBoss.state === 'BOSS_CHARGE' || nightBeamBoss.state === 'PLAYER_EARLY_CHARGE')) {
+            const bh = getNightBeamBossHandsWorld();
+            const bsx = (bh.x - cameraX) * scale;
+            const bsy = (bh.y - cameraY) * scale;
+            const bProg = Math.max(0.08, nightBeamBoss.bossChargeProgress);
+            const bRad = (10 + bProg * 28 + Math.sin(Date.now() * 0.025) * 2.5) * scale;
+
+            const bOrb = ctx.createRadialGradient(bsx, bsy, 2 * scale, bsx, bsy, bRad * 1.6);
+            bOrb.addColorStop(0, '#ffffff');
+            bOrb.addColorStop(0.28, '#f43f5e');
+            bOrb.addColorStop(0.62, 'rgba(217, 70, 239, 0.72)');
+            bOrb.addColorStop(1, 'rgba(124, 58, 237, 0)');
+            ctx.fillStyle = bOrb;
+            ctx.beginPath();
+            ctx.arc(bsx, bsy, bRad * 1.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (nightBeamBoss.state === 'PLAYER_EARLY_CHARGE' || nightBeamBoss.playerChargeProgress > 0) {
+                const ph = getNightBeamPlayerHandsWorld();
+                const psx = (ph.x - cameraX) * scale;
+                const psy = (ph.y - cameraY) * scale;
+                const pProg = Math.max(0.15, nightBeamBoss.playerChargeProgress);
+                const pRad = (8 + pProg * 22 + Math.sin(Date.now() * 0.03) * 2) * scale;
+
+                const pOrb = ctx.createRadialGradient(psx, psy, 2 * scale, psx, psy, pRad * 1.6);
+                pOrb.addColorStop(0, '#ffffff');
+                pOrb.addColorStop(0.32, '#67e8f9');
+                pOrb.addColorStop(0.68, 'rgba(56, 189, 248, 0.68)');
+                pOrb.addColorStop(1, 'rgba(14, 165, 233, 0)');
+                ctx.fillStyle = pOrb;
+                ctx.beginPath();
+                ctx.arc(psx, psy, pRad * 1.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 2. Active Colliding Beams / Win-Lose Blasts / Unopposed Beam
+        const isBeamState = nightBeamBoss.active && (
+            nightBeamBoss.state === 'BEAM_CLASH' ||
+            nightBeamBoss.state === 'BOSS_UNOPPOSED_BEAM' ||
+            nightBeamBoss.state === 'ROUND_WIN_BLAST' ||
+            nightBeamBoss.state === 'ROUND_LOSE_BLAST'
+        );
+        if (isBeamState) {
+            const ph = getNightBeamPlayerHandsWorld();
+            const bh = getNightBeamBossHandsWorld();
+            const pX = (ph.x - cameraX) * scale;
+            const pY = (ph.y - cameraY) * scale;
+            const bX = (bh.x - cameraX) * scale;
+            const bY = (bh.y - cameraY) * scale;
+            const pulse = Math.sin(Date.now() * 0.04) * 3.5 * scale;
+
+            let clashScreenX = pX;
+            let clashScreenY = (pY + bY) * 0.5;
+            if (nightBeamBoss.state === 'BEAM_CLASH') {
+                const bal = Math.max(0.04, Math.min(0.96, nightBeamBoss.clashBalance));
+                clashScreenX = pX + (bX - pX) * bal;
+                clashScreenY = pY + (bY - pY) * bal;
+            } else if (nightBeamBoss.state === 'ROUND_WIN_BLAST') {
+                clashScreenX = bX + 18 * scale;
+                clashScreenY = bY;
+            } else {
+                clashScreenX = pX - 18 * scale;
+                clashScreenY = pY;
+            }
+
+            // Draw Player Beam (Cyan-Gold) whenever player fired (not in BOSS_UNOPPOSED_BEAM)
+            if (nightBeamBoss.state !== 'BOSS_UNOPPOSED_BEAM') {
+                ctx.lineCap = 'round';
+                // Outer cyan glow
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.42)';
+                ctx.lineWidth = 34 * scale + pulse;
+                ctx.beginPath();
+                ctx.moveTo(pX, pY);
+                ctx.lineTo(clashScreenX, clashScreenY);
+                ctx.stroke();
+
+                // Mid electric blue-gold plasma
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 19 * scale + pulse * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(pX, pY);
+                ctx.lineTo(clashScreenX, clashScreenY);
+                ctx.stroke();
+
+                // Blinding white-gold core
+                ctx.strokeStyle = '#fef9c3';
+                ctx.lineWidth = 8.5 * scale;
+                ctx.beginPath();
+                ctx.moveTo(pX, pY);
+                ctx.lineTo(clashScreenX, clashScreenY);
+                ctx.stroke();
+            }
+
+            // Draw Boss Beam (Crimson-Violet) whenever boss beam reaches clash point or player
+            if (nightBeamBoss.state !== 'ROUND_WIN_BLAST') {
+                ctx.lineCap = 'round';
+                // Outer magenta-crimson aura
+                ctx.strokeStyle = 'rgba(217, 70, 239, 0.45)';
+                ctx.lineWidth = 38 * scale + pulse;
+                ctx.beginPath();
+                ctx.moveTo(bX, bY);
+                ctx.lineTo(clashScreenX, clashScreenY);
+                ctx.stroke();
+
+                // Mid crimson-violet plasma
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 21 * scale + pulse * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(bX, bY);
+                ctx.lineTo(clashScreenX, clashScreenY);
+                ctx.stroke();
+
+                // White-pink core
+                ctx.strokeStyle = '#fdf4ff';
+                ctx.lineWidth = 9 * scale;
+                ctx.beginPath();
+                ctx.moveTo(bX, bY);
+                ctx.lineTo(clashScreenX, clashScreenY);
+                ctx.stroke();
+            }
+
+            // Central Singularity Collision Core during BEAM_CLASH
+            if (nightBeamBoss.state === 'BEAM_CLASH') {
+                const coreR = (34 + nightBeamBoss.clashSurgeFlash * 12) * scale + Math.abs(pulse);
+                const coreGrad = ctx.createRadialGradient(clashScreenX, clashScreenY, 3 * scale, clashScreenX, clashScreenY, coreR * 1.45);
+                coreGrad.addColorStop(0, '#ffffff');
+                coreGrad.addColorStop(0.32, '#fde047');
+                coreGrad.addColorStop(0.62, 'rgba(217, 70, 239, 0.8)');
+                coreGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = coreGrad;
+                ctx.beginPath();
+                ctx.arc(clashScreenX, clashScreenY, coreR * 1.45, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Crackling lightning arcs radiating from clash point
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.2 * scale;
+                for (let a = 0; a < 6; a++) {
+                    const ang = (Date.now() * 0.012) + (a * Math.PI / 3);
+                    const r1 = 10 * scale;
+                    const r2 = (26 + (a % 2) * 12) * scale;
+                    ctx.beginPath();
+                    ctx.moveTo(clashScreenX + Math.cos(ang) * r1, clashScreenY + Math.sin(ang) * r1);
+                    ctx.lineTo(clashScreenX + Math.cos(ang + 0.18) * ((r1 + r2) * 0.5), clashScreenY + Math.sin(ang - 0.18) * ((r1 + r2) * 0.5));
+                    ctx.lineTo(clashScreenX + Math.cos(ang) * r2, clashScreenY + Math.sin(ang) * r2);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // 3. Cutscene flash overlay
+        if (nightBossIntroCutscene.active && nightBossIntroCutscene.neonFlash > 0) {
+            ctx.fillStyle = `rgba(217, 70, 239, ${nightBossIntroCutscene.neonFlash * 0.45})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 4. Interactive On-Screen Single-Ability Duel HUD (Charge Combo [V + T + R + Ctrl] & Clash Prompt [A / W / S])
+        if (nightBeamBoss.active && !nightBeamBoss.isFallen && currentState === STATES.PLAYING) {
+            const centerX = canvas.width * 0.5;
+
+            if (nightBeamBoss.state === 'BOSS_CHARGE' || nightBeamBoss.state === 'PLAYER_EARLY_CHARGE') {
+                const panelW = 420 * scale;
+                const panelH = 98 * scale;
+                const panelX = centerX - panelW * 0.5;
+                const panelY = canvas.height - 122 * scale;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+                ctx.strokeStyle = nightBeamBoss.state === 'PLAYER_EARLY_CHARGE'
+                    ? '#22d3ee'
+                    : 'rgba(217, 70, 239, 0.85)';
+                ctx.lineWidth = 2.2 * scale;
+                ctx.beginPath();
+                ctx.roundRect(panelX, panelY, panelW, panelH, 14 * scale);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = `800 ${Math.round(13.5 * scale)}px Outfit, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (nightBeamBoss.state === 'PLAYER_EARLY_CHARGE') {
+                    ctx.fillStyle = '#67e8f9';
+                    ctx.fillText('💠 ВАШ ЛУЧ ЗАРЯЖЕН — БОСС ВЫСТРЕЛИВАЕТ В ОТВЕТ!', centerX, panelY + 20 * scale);
+                } else {
+                    const leftSec = Math.max(0, nightBeamBoss.chargeDuration - nightBeamBoss.stateTimer).toFixed(1);
+                    ctx.fillStyle = '#f0abfc';
+                    ctx.fillText(`⚡ БОСС ДОЛГО ЗАРЯЖАЕТ ЛУЧ (${leftSec}с) — ЗАРЯДИТЕ СВОЙ:`, centerX, panelY + 20 * scale);
+                }
+
+                // Keycaps: [V] + [T] + [R] + [Ctrl]
+                const comboItems = [
+                    { key: 'v', label: 'V', w: 46 },
+                    { key: 't', label: 'T', w: 46 },
+                    { key: 'r', label: 'R', w: 46 },
+                    { key: 'ctrl', label: 'Ctrl', w: 68 }
+                ];
+                let curX = centerX - 134 * scale;
+                const keyY = panelY + 42 * scale;
+                const keyH = 34 * scale;
+
+                comboItems.forEach((item, idx) => {
+                    const kw = item.w * scale;
+                    const active = nightBeamBoss.comboPressed[item.key] || nightBeamBoss.state === 'PLAYER_EARLY_CHARGE';
+                    ctx.fillStyle = active ? 'rgba(34, 211, 238, 0.28)' : 'rgba(30, 41, 59, 0.95)';
+                    ctx.strokeStyle = active ? '#22d3ee' : 'rgba(148, 163, 184, 0.65)';
+                    ctx.lineWidth = (active ? 2.4 : 1.6) * scale;
+                    ctx.beginPath();
+                    ctx.roundRect(curX, keyY, kw, keyH, 8 * scale);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.font = `900 ${Math.round(15 * scale)}px Outfit, sans-serif`;
+                    ctx.fillStyle = active ? '#ecfeff' : '#cbd5e1';
+                    ctx.fillText(item.label, curX + kw * 0.5, keyY + keyH * 0.5);
+                    curX += kw;
+
+                    if (idx < comboItems.length - 1) {
+                        ctx.font = `800 ${Math.round(15 * scale)}px Outfit, sans-serif`;
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.fillText('+', curX + 10 * scale, keyY + keyH * 0.5);
+                        curX += 20 * scale;
+                    }
+                });
+
+                // Boss charge progress bar along bottom of panel
+                const barW = panelW - 36 * scale;
+                const barH = 7 * scale;
+                const barX = panelX + 18 * scale;
+                const barY = panelY + panelH - 13 * scale;
+                ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, barW, barH, 4 * scale);
+                ctx.fill();
+
+                const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+                fillGrad.addColorStop(0, '#a855f7');
+                fillGrad.addColorStop(1, '#f43f5e');
+                ctx.fillStyle = fillGrad;
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, barW * Math.max(0.02, nightBeamBoss.bossChargeProgress), barH, 4 * scale);
+                ctx.fill();
+            } else if (nightBeamBoss.state === 'BEAM_CLASH') {
+                const panelW = 430 * scale;
+                const panelH = 118 * scale;
+                const panelX = centerX - panelW * 0.5;
+                const panelY = canvas.height - 138 * scale;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                ctx.strokeStyle = nightBeamBoss.wrongKeyFlash > 0.2
+                    ? '#f43f5e'
+                    : (nightBeamBoss.clashSurgeFlash > 0.2 ? '#22d3ee' : 'rgba(192, 132, 252, 0.85)');
+                ctx.lineWidth = 2.4 * scale;
+                ctx.beginPath();
+                ctx.roundRect(panelX, panelY, panelW, panelH, 14 * scale);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = `800 ${Math.round(13.5 * scale)}px Outfit, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fef08a';
+                ctx.fillText('⚡ СТОЛКНОВЕНИЕ ЛУЧЕЙ! БЫСТРО ЖМИТЕ АКТИВНУЮ КНОПКУ:', centerX, panelY + 19 * scale);
+
+                // Three A / W / S cards with the active random target key highlighted & pulsing!
+                const keySize = 50 * scale;
+                const gap = 22 * scale;
+                const startKX = centerX - (keySize * 3 + gap * 2) * 0.5;
+                const kY = panelY + 36 * scale;
+
+                NIGHT_CLASH_KEYS.forEach((letter, idx) => {
+                    const isTarget = (letter === nightBeamBoss.activeClashKey);
+                    const pop = isTarget ? (1 + nightBeamBoss.keyPromptPulse * 0.14) : 1;
+                    const kx = startKX + idx * (keySize + gap) + keySize * 0.5;
+                    const ky = kY + keySize * 0.5;
+
+                    ctx.save();
+                    ctx.translate(kx, ky);
+                    ctx.scale(pop, pop);
+
+                    if (isTarget) {
+                        ctx.shadowColor = '#22d3ee';
+                        ctx.shadowBlur = 16 * scale;
+                        ctx.fillStyle = 'rgba(6, 182, 212, 0.34)';
+                        ctx.strokeStyle = '#67e8f9';
+                        ctx.lineWidth = 3 * scale;
+                    } else {
+                        ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+                        ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+                        ctx.lineWidth = 1.5 * scale;
+                    }
+
+                    ctx.beginPath();
+                    ctx.roundRect(-keySize * 0.5, -keySize * 0.5, keySize, keySize, 11 * scale);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.shadowBlur = 0;
+                    ctx.font = `900 ${Math.round((isTarget ? 25 : 18) * scale)}px Outfit, sans-serif`;
+                    ctx.fillStyle = isTarget ? '#ffffff' : 'rgba(148, 163, 184, 0.55)';
+                    ctx.fillText(letter, 0, 1 * scale);
+                    ctx.restore();
+                });
+
+                // Tug-of-War Beam Balance Bar
+                const barW = panelW - 40 * scale;
+                const barH = 12 * scale;
+                const barX = panelX + 20 * scale;
+                const barY = panelY + panelH - 20 * scale;
+                const bal = Math.max(0, Math.min(1, nightBeamBoss.clashBalance));
+
+                ctx.fillStyle = '#be123c';
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, barW, barH, 6 * scale);
+                ctx.fill();
+
+                const pFill = ctx.createLinearGradient(barX, 0, barX + barW * bal, 0);
+                pFill.addColorStop(0, '#06b6d4');
+                pFill.addColorStop(1, '#67e8f9');
+                ctx.fillStyle = pFill;
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, Math.max(6 * scale, barW * bal), barH, 6 * scale);
+                ctx.fill();
+
+                // Clash marker spark on tug-of-war bar
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.arc(barX + barW * bal, barY + barH * 0.5, 8 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 5. Floating Combat Popups
+        for (const ft of nightBeamBoss.floatingTexts) {
             const fx = (ft.x - cameraX) * scale;
             const fy = (ft.y - cameraY) * scale;
             const alpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.45)));
@@ -37622,6 +42288,10 @@
             cameraY = 0;
 
             resetBamboos();
+            resetMagmaSlicedObjects(currentLevelData);
+            if (typeof resetNightRobots === 'function') {
+                resetNightRobots();
+            }
             if (currentLevelData && currentLevelData.bounceClouds) {
                 currentLevelData.bounceClouds.forEach(c => { c.squishTimer = 0; });
             }
@@ -37640,7 +42310,14 @@
             }
 
             if (healthHud) {
-                if (currentLevelData && (currentLevelData.theme === 'desert' || currentLevelData.theme === 'sakura' || currentLevelIndex >= 61) && currentState === STATES.PLAYING) {
+                const isHealthLevel = currentLevelData && (
+                    currentLevelData.theme === 'desert' ||
+                    currentLevelData.theme === 'sakura' ||
+                    currentLevelData.theme === 'sky' ||
+                    (currentLevelIndex >= 61 && currentLevelIndex <= 120) ||
+                    currentLevelIndex === 140
+                );
+                if (isHealthLevel && currentState === STATES.PLAYING) {
                     healthHud.classList.remove('hidden');
                     updateHealthHud();
                 } else {
@@ -37704,6 +42381,7 @@
         let floorY = currentLevelData.groundY;
         if (currentLevelData.boxes) {
             for (const box of currentLevelData.boxes) {
+                if (box._magmaSliced) continue;
                 if (x + 14 > box.x && x - 14 < box.x + box.w) {
                     if (box.y >= y - 15 && box.y < floorY) {
                         floorY = box.y;
@@ -37800,6 +42478,19 @@
                     return;
                 } else if (!sunGodBoss.active && sunGodBoss.introPlayed) {
                     startSunGodFight();
+                }
+            }
+        }
+
+        // Check boss arena intro trigger on Level 140 (reaches Midnight Archon Battlefield after 70 night objects!)
+        if (currentLevelIndex === 140 && currentLevelData && currentLevelData.nightBossArena && typeof nightBeamBoss !== 'undefined' && !nightBeamBoss.active && !nightBeamBoss.isFallen && player.state !== 'DEFEAT') {
+            const arena140 = currentLevelData.nightBossArena;
+            if (player.x >= arena140.triggerX) {
+                if (!nightBeamBoss.introPlayed && (!nightBossIntroCutscene || !nightBossIntroCutscene.active)) {
+                    startNightBossIntroCutscene();
+                    return;
+                } else if (!nightBeamBoss.active && nightBeamBoss.introPlayed) {
+                    startNightBossFight();
                 }
             }
         }
@@ -37965,8 +42656,21 @@
                 if (victorySubtext) victorySubtext.textContent = `Отличный паркур и результаты на Уровне ${currentLevelIndex}!`;
 
                 const nextLevelNum = currentLevelIndex + 1;
-                if (currentLevelIndex >= 101) {
+                if (currentLevelIndex >= 121) {
+                    unlockedPage7Levels = Math.max(unlockedPage7Levels, Math.min(140, nextLevelNum));
+                    generateLevelsGrid();
+                    if (victorySubtext) {
+                        if (currentLevelIndex === 139) {
+                            victorySubtext.textContent = 'НЕВЕРОЯТНО! 139 уровень пройден! Впереди 140 уровень — Поле боя Полуночного Архонта!';
+                        } else {
+                            victorySubtext.textContent = `Спокойный победный забег! Уровень ${currentLevelIndex} среди ночных улиц и кафе пройден!`;
+                        }
+                    }
+                } else if (currentLevelIndex >= 101) {
                     unlockedPage6Levels = Math.max(unlockedPage6Levels, Math.min(120, nextLevelNum));
+                    if (nextLevelNum > 120) {
+                        unlockedPage7Levels = Math.max(unlockedPage7Levels, 121);
+                    }
                     generateLevelsGrid();
                     if (victorySubtext) {
                         if (currentLevelIndex === 119) {
@@ -38039,7 +42743,9 @@
                                             ? '<span class="btn-icon">👹</span> К БОССУ: БАГРОВЫЙ САМУРАЙ (100)'
                                             : (nextLevelNum === 120)
                                                 ? '<span class="btn-icon">☀️</span> К БОССУ: БОГ СОЛНЦА (120)'
-                                                : '<span class="btn-icon">➡️</span> Следующий уровень';
+                                                : (nextLevelNum === 140)
+                                                    ? '<span class="btn-icon">⚡</span> К БОССУ: АРХОНТ (140)'
+                                                    : '<span class="btn-icon">➡️</span> Следующий уровень';
                 } else {
                     btnNextLevel.classList.add('hidden');
                 }
@@ -38054,6 +42760,29 @@
         }
 
         if (player.state === 'VICTORY_IDLE') {
+            return;
+        }
+
+        // Level 140 Single-Ability Boss Duel: lock normal movement/jumping/crouching/dashing/punching while fighting with the energy beam
+        if (currentLevelIndex === 140 && typeof nightBeamBoss !== 'undefined' && nightBeamBoss.active && !nightBeamBoss.isFallen) {
+            const arena140 = currentLevelData && currentLevelData.nightBossArena;
+            player.x = arena140 ? arena140.playerEnterX : player.x;
+            player.y = arena140 ? arena140.floorY : currentLevelData.groundY;
+            player.vx = 0;
+            player.vy = 0;
+            player.grounded = true;
+            player.facing = 1;
+            player.isCrouching = false;
+            player.height = 76;
+            player.punchTimer = 0;
+            player.state = 'IDLE';
+            if (player.damageCooldown > 0) {
+                player.damageCooldown = Math.max(0, player.damageCooldown - 0.016);
+            }
+            if (ledgeHint) ledgeHint.classList.add('hidden');
+            keys.shiftPressedThisFrame = false;
+            keys.jumpPressedThisFrame = false;
+            keys.interactPressedThisFrame = false;
             return;
         }
 
@@ -38192,6 +42921,7 @@
         function getNearbyLadder() {
             if (!currentLevelData.ladders) return null;
             for (const lad of currentLevelData.ladders) {
+                if (lad._magmaSliced) continue;
                 if (Math.abs(player.x - lad.x) < 55 && player.y >= lad.topY - 40 && player.y <= lad.bottomY + 30) {
                     return lad;
                 }
@@ -38329,8 +43059,22 @@
                         }
                     }
                 }
+                let nearNightRobot = null;
+                if (currentLevelData && currentLevelData.nightRobots && currentState === STATES.PLAYING && player.state !== 'DEFEAT') {
+                    for (const rob of currentLevelData.nightRobots) {
+                        if (rob.active && Math.abs(player.x - rob.x) < 185) {
+                            nearNightRobot = rob;
+                            break;
+                        }
+                    }
+                }
                 if (nearBamboo && player.state !== 'HANG' && player.state !== 'CLIMB') {
-                    ledgeHint.innerHTML = '<span class="hint-key">ЛКМ</span> Нажмите ЛКМ, чтобы разрубить бамбук катаной!';
+                    ledgeHint.innerHTML = isMagmaEventActive()
+                        ? '<span class="hint-key">ЛКМ</span> Огненный меч рубит ВСЕ препятствия и бамбук!'
+                        : '<span class="hint-key">ЛКМ</span> Нажмите ЛКМ, чтобы разрубить бамбук катаной!';
+                    ledgeHint.classList.remove('hidden');
+                } else if (nearNightRobot && player.state !== 'HANG' && player.state !== 'CLIMB') {
+                    ledgeHint.innerHTML = '<span class="hint-key">ЛКМ / F</span> Летающий робот преграждает путь — уничтожьте его ударами!';
                     ledgeHint.classList.remove('hidden');
                 } else if (player.state !== 'HANG' && player.state !== 'CLIMB') {
                     ledgeHint.classList.add('hidden');
@@ -38389,6 +43133,7 @@
             const pRight = x + 14;
             const pTop = y - 76; // standing height top
             for (const box of currentLevelData.boxes) {
+                if (box._magmaSliced) continue;
                 if (pRight > box.x && pLeft < box.x + box.w && pTop < box.y + box.h && y - 30 > box.y) {
                     return true;
                 }
@@ -38568,6 +43313,7 @@
         if (!player.grounded && currentLevelData.turniks && player.state !== 'DASH' && player.state !== 'ROLL' && !player.isBossMode) {
             const handY = nextY - 55;
             for (const tur of currentLevelData.turniks) {
+                if (tur._magmaSliced) continue;
                 // Ignore grab only if THIS specific turnik is on re-grab cooldown
                 if (player.lastTurnikId === tur.id && player.lastTurnikCooldown > 0) {
                     continue;
@@ -38596,6 +43342,7 @@
         // --- ROPE (КАНАТ) GRAB DETECTION ---
         if (!player.grounded && currentLevelData.ropes && player.state !== 'DASH' && player.state !== 'ROLL' && player.state !== 'ROPE' && !player.isBossMode) {
             for (const rope of currentLevelData.ropes) {
+                if (rope._magmaSliced) continue;
                 if (player.lastRopeId === rope.id && player.lastRopeCooldown > 0) {
                     continue;
                 }
@@ -38639,7 +43386,7 @@
         // --- LEDGE GRAB DETECTION ---
         if (!player.grounded && player.vy >= -8 && player.state !== 'DASH' && player.state !== 'ROLL' && !player.isBossMode) {
             for (const box of currentLevelData.boxes) {
-                if (box.noLedgeGrab) continue;
+                if (box._magmaSliced || box.noLedgeGrab) continue;
 
                 const leftCorner = { x: box.x, y: box.y };
                 const rightCorner = { x: box.x + box.w, y: box.y };
@@ -38685,6 +43432,7 @@
         player.grounded = false;
 
         for (const box of currentLevelData.boxes) {
+            if (box._magmaSliced) continue;
             const bLeft = box.x;
             const bRight = box.x + box.w;
             const bTop = box.y;
@@ -38747,6 +43495,54 @@
                         nextX = bamRight + 14;
                         if (player.vx < 0) player.vx = 0;
                         if (player.state === 'DASH') player.dashTimer = 0;
+                    }
+                }
+            }
+        }
+
+        // --- NIGHT CITY FLYING ROBOT FULL-HEIGHT BARRIER (Impassable at ANY height until destroyed!) ---
+        if (currentLevelData.nightRobots) {
+            for (const rob of currentLevelData.nightRobots) {
+                if (!rob.active) continue;
+                const rHalfW = (rob.w || 52) * 0.54;
+                const robLeft = rob.x - rHalfW;
+                const robRight = rob.x + rHalfW;
+                const robTop = -1200; // Sky-high vertical blockade: CANNOT jump or double-jump over!
+                const robBottom = currentLevelData.groundY + 80;
+
+                if (nextY > robTop && nextY - player.height < robBottom) {
+                    if (player.x <= rob.x && nextX + 15 > robLeft) {
+                        nextX = robLeft - 15;
+                        player.vx = -8.5;
+                        if (player.grounded) {
+                            player.vy = -3.8;
+                            player.grounded = false;
+                        } else {
+                            player.vy = Math.max(player.vy, -2.0);
+                        }
+                        if (player.state === 'DASH') {
+                            player.dashTimer = 0;
+                            player.state = 'JUMP';
+                        }
+                        if (player.state === 'ROLL') player.rollTimer = 0;
+                        player.setSquash(0.86, 1.14);
+                        triggerNightRobotPushFeedback(rob, -1);
+                    } else if (player.x > rob.x && nextX - 15 < robRight) {
+                        nextX = robRight + 15;
+                        player.vx = 8.5;
+                        if (player.grounded) {
+                            player.vy = -3.8;
+                            player.grounded = false;
+                        } else {
+                            player.vy = Math.max(player.vy, -2.0);
+                        }
+                        if (player.state === 'DASH') {
+                            player.dashTimer = 0;
+                            player.state = 'JUMP';
+                        }
+                        if (player.state === 'ROLL') player.rollTimer = 0;
+                        player.setSquash(0.86, 1.14);
+                        triggerNightRobotPushFeedback(rob, 1);
                     }
                 }
             }
@@ -38997,12 +43793,16 @@
             player.katanaSlashTimer = Math.max(0, player.katanaSlashTimer - 0.016);
             if (player.katanaSlashTimer > 0.08) {
                 checkKatanaBambooHits();
+                if (isMagmaEventActive()) {
+                    checkMagmaUniversalSlashHits();
+                }
             }
         }
         if (player.katanaCooldown > 0) {
             player.katanaCooldown = Math.max(0, player.katanaCooldown - 0.016);
         }
         updateSakuraBamboos();
+        updateMagmaEvent();
 
         // Cactus / Bamboo Spikes Collision Check (Desert & Sakura Biomes)
         if (currentLevelData.cacti && player.damageCooldown <= 0 && player.state !== 'DEFEAT' && player.state !== 'VICTORY' && player.state !== 'VICTORY_IDLE' && currentState === STATES.PLAYING) {
@@ -39012,13 +43812,14 @@
             const pBottom = player.y;
 
             for (const cactus of currentLevelData.cacti) {
+                if (cactus._magmaSliced) continue;
                 const cLeft = cactus.x - cactus.w * 0.42;
                 const cRight = cactus.x + cactus.w * 0.42;
                 const cTop = cactus.y - cactus.h;
                 const cBottom = cactus.y;
 
                 if (pRight > cLeft && pLeft < cRight && pBottom > cTop && pTop < cBottom) {
-                    const dmgSource = (cactus.isSkyHazard || currentLevelData.theme === 'sky' || currentLevelIndex >= 101)
+                    const dmgSource = (cactus.isSkyHazard || currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120))
                         ? 'skyHazard'
                         : ((cactus.isBambooSpikes || currentLevelData.theme === 'sakura' || currentLevelIndex >= 81) ? 'bamboo' : 'cactus');
                     playerTakeDamage(25, dmgSource);
@@ -39029,9 +43830,10 @@
 
         // Thirst System (Desert Biome / Level 62-80 only, disabled on Sakura Page 5, Sky Page 6, and during Mummy boss fight)
         const isMummyBossFight = (currentLevelIndex === 80 && (mummy.active || (typeof mummyIntroCutscene !== 'undefined' && mummyIntroCutscene.active) || (typeof mummyDefeatCutscene !== 'undefined' && mummyDefeatCutscene.active) || player.x >= 13150));
-        const isSkyBiome = (currentLevelData.theme === 'sky' || currentLevelIndex >= 101);
-        const isSakuraBiome = !isSkyBiome && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const hasThirstBiome = !isSkyBiome && !isSakuraBiome && (currentLevelData.hasThirst || (currentLevelIndex >= 62 && currentLevelIndex <= 80)) && !isMummyBossFight;
+        const isNightBiome = (currentLevelData.theme === 'night' || currentLevelIndex >= 121);
+        const isSkyBiome = !isNightBiome && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakuraBiome = !isNightBiome && !isSkyBiome && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const hasThirstBiome = !isNightBiome && !isSkyBiome && !isSakuraBiome && (currentLevelData.hasThirst || (currentLevelIndex >= 62 && currentLevelIndex <= 80)) && !isMummyBossFight;
         if (isMummyBossFight && thirstHud && !thirstHud.classList.contains('hidden')) {
             thirstHud.classList.add('hidden');
         }
@@ -39191,6 +43993,14 @@
                 const minCam = Math.max(0, sunGodBoss.pantheonX - 25);
                 const maxCam = Math.max(minCam, sunGodBoss.pantheonX + sunGodBoss.pantheonW + 25 - screenW);
                 cameraX = Math.max(minCam, Math.min(maxCam, cameraX));
+            } else if (currentLevelIndex === 140 && typeof nightBeamBoss !== 'undefined' && (nightBeamBoss.active || nightBeamBoss.isFallen)) {
+                // Level 140 Midnight Archon Battlefield camera: smoothly frame both beam duelists!
+                const targetMidX = (player.x + nightBeamBoss.x) * 0.5;
+                const targetCamX = targetMidX - screenW * 0.5;
+                cameraX += (targetCamX - cameraX) * 0.08;
+                const minCam = Math.max(0, nightBeamBoss.arenaX - 25);
+                const maxCam = Math.max(minCam, nightBeamBoss.arenaX + nightBeamBoss.arenaW + 25 - screenW);
+                cameraX = Math.max(minCam, Math.min(maxCam, cameraX));
             } else {
                 const targetCamX = player.x - screenW * 0.35;
                 cameraX += (targetCamX - cameraX) * 0.1;
@@ -39326,11 +44136,12 @@
             return;
 
         } else {
-            const isSky = currentLevelData.theme === 'sky' || currentLevelIndex >= 101;
-            const isSakura = !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-            const isDesert = !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-            const isSnow = !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-            const isNature = !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+            const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
+            const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+            const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+            const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+            const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+            const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
 
             if (typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active) {
                 drawCutscene101Scene(scale);
@@ -39338,149 +44149,160 @@
                 drawCutscene81Scene(scale);
             } else if (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) {
                 drawCutscene61Scene(scale);
+            } else if (isNight) {
+                drawNightCityBackground(scale);
             } else if (isSky) {
                 drawSkyBackground(scale);
             } else if (isSakura) {
                 // ==========================================
-                // SAKURA BLOSSOM THEME (PAGE 5: JAPAN, MOUNT FUJI, SAKURA TREES & PETALS)
+                // SAKURA BLOSSOM THEME (PAGE 5: JAPAN, MOUNT FUJI & OPTIONAL MAGMA ERUPTION EVENT)
                 // ==========================================
+                const magmaActive = isMagmaEventActive();
                 const sakuraSky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                sakuraSky.addColorStop(0, '#1e3a8a');   // deep serene spring zenith
-                sakuraSky.addColorStop(0.28, '#3b82f6'); // clear Japanese sky blue
-                sakuraSky.addColorStop(0.62, '#f9a8d4'); // warm cherry blossom pink
-                sakuraSky.addColorStop(0.88, '#fbcfe8'); // soft pastel petal mist
-                sakuraSky.addColorStop(1, '#fef3c7');    // golden sunlit horizon
+                if (magmaActive) {
+                    sakuraSky.addColorStop(0, '#1c0406');    // volcanic ash crimson-black zenith
+                    sakuraSky.addColorStop(0.26, '#7f1d1d'); // smoldering blood-crimson
+                    sakuraSky.addColorStop(0.56, '#c2410c'); // scorching magma orange
+                    sakuraSky.addColorStop(0.84, '#ea580c'); // molten furnace sky
+                    sakuraSky.addColorStop(1, '#fbbf24');    // incandescent lava horizon
+                } else {
+                    sakuraSky.addColorStop(0, '#1e3a8a');   // deep serene spring zenith
+                    sakuraSky.addColorStop(0.28, '#3b82f6'); // clear Japanese sky blue
+                    sakuraSky.addColorStop(0.62, '#f9a8d4'); // warm cherry blossom pink
+                    sakuraSky.addColorStop(0.88, '#fbcfe8'); // soft pastel petal mist
+                    sakuraSky.addColorStop(1, '#fef3c7');    // golden sunlit horizon
+                }
                 ctx.fillStyle = sakuraSky;
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                // Warm Rising Spring Sun (Hinomaru glow)
+                // Warm Rising Spring Sun OR Blazing Volcanic Magma Sun
                 const sSunX = canvas.width - 230 * scale;
                 const sSunY = 125 * scale;
                 const sSunR = 52 * scale;
                 const sSunHalo = ctx.createRadialGradient(sSunX, sSunY, 8 * scale, sSunX, sSunY, sSunR * 2.6);
-                sSunHalo.addColorStop(0, '#ffffff');
-                sSunHalo.addColorStop(0.3, '#fecdd3');
-                sSunHalo.addColorStop(0.65, 'rgba(244, 114, 182, 0.35)');
-                sSunHalo.addColorStop(1, 'rgba(244, 114, 182, 0)');
+                if (magmaActive) {
+                    sSunHalo.addColorStop(0, '#fef08a');
+                    sSunHalo.addColorStop(0.32, '#f97316');
+                    sSunHalo.addColorStop(0.68, 'rgba(220, 38, 38, 0.46)');
+                    sSunHalo.addColorStop(1, 'rgba(127, 29, 29, 0)');
+                } else {
+                    sSunHalo.addColorStop(0, '#ffffff');
+                    sSunHalo.addColorStop(0.3, '#fecdd3');
+                    sSunHalo.addColorStop(0.65, 'rgba(244, 114, 182, 0.35)');
+                    sSunHalo.addColorStop(1, 'rgba(244, 114, 182, 0)');
+                }
                 ctx.fillStyle = sSunHalo;
                 ctx.beginPath();
                 ctx.arc(sSunX, sSunY, sSunR * 2.6, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Soft Drifting Spring Clouds
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+                // Soft Drifting Spring Clouds OR Ember-Lit Volcanic Ash Clouds
                 const cloudStep = 380 * scale;
                 const cloudOffset = -(cameraX * 0.04 * scale) % cloudStep;
                 for (let cx = cloudOffset - cloudStep; cx < canvas.width + cloudStep; cx += cloudStep) {
                     const cy = 95 * scale + Math.sin(cx * 0.01) * 18 * scale;
+                    ctx.fillStyle = magmaActive ? 'rgba(24, 24, 27, 0.82)' : 'rgba(255, 255, 255, 0.78)';
                     ctx.beginPath();
                     ctx.arc(cx, cy, 22 * scale, 0, Math.PI * 2);
                     ctx.arc(cx + 20 * scale, cy - 5 * scale, 18 * scale, 0, Math.PI * 2);
                     ctx.arc(cx - 18 * scale, cy - 3 * scale, 16 * scale, 0, Math.PI * 2);
                     ctx.fill();
-                }
-
-                // Majestic Mount Fuji Silhouette in Parallax
-                const fujiX = canvas.width * 0.45 - (cameraX * 0.025 * scale);
-                const fujiBaseY = 440 * scale;
-                const fujiPeakY = 165 * scale;
-                ctx.save();
-                const fujiGrad = ctx.createLinearGradient(fujiX, fujiPeakY, fujiX, fujiBaseY);
-                fujiGrad.addColorStop(0, '#4f46e5');
-                fujiGrad.addColorStop(0.55, '#818cf8');
-                fujiGrad.addColorStop(1, 'rgba(244, 114, 182, 0.25)');
-                ctx.fillStyle = fujiGrad;
-                ctx.beginPath();
-                ctx.moveTo(fujiX - 360 * scale, fujiBaseY);
-                ctx.quadraticCurveTo(fujiX - 110 * scale, fujiPeakY + 55 * scale, fujiX - 34 * scale, fujiPeakY);
-                ctx.lineTo(fujiX + 34 * scale, fujiPeakY);
-                ctx.quadraticCurveTo(fujiX + 110 * scale, fujiPeakY + 55 * scale, fujiX + 360 * scale, fujiBaseY);
-                ctx.closePath();
-                ctx.fill();
-
-                // Mount Fuji Snow Crown
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.moveTo(fujiX - 34 * scale, fujiPeakY);
-                ctx.lineTo(fujiX + 34 * scale, fujiPeakY);
-                ctx.lineTo(fujiX + 82 * scale, fujiPeakY + 90 * scale);
-                ctx.lineTo(fujiX + 28 * scale, fujiPeakY + 68 * scale);
-                ctx.lineTo(fujiX, fujiPeakY + 95 * scale);
-                ctx.lineTo(fujiX - 28 * scale, fujiPeakY + 68 * scale);
-                ctx.lineTo(fujiX - 82 * scale, fujiPeakY + 90 * scale);
-                ctx.closePath();
-                ctx.fill();
-                ctx.restore();
-
-                // Traditional 5-Tier Japanese Pagoda Silhouette beside Mt. Fuji
-                const pagX = fujiX + 245 * scale;
-                const pagBaseY = 408 * scale;
-                ctx.save();
-                for (let tier = 0; tier < 5; tier++) {
-                    const tw = (52 - tier * 7.5) * scale;
-                    const ty = pagBaseY - tier * 20 * scale;
-                    ctx.fillStyle = 'rgba(49, 46, 129, 0.62)';
-                    ctx.fillRect(pagX - tw * 0.36, ty - 14 * scale, tw * 0.72, 14 * scale);
-                    // Curved pagoda eaves
-                    ctx.fillStyle = 'rgba(30, 27, 75, 0.78)';
-                    ctx.beginPath();
-                    ctx.moveTo(pagX - tw * 0.62, ty - 10 * scale);
-                    ctx.quadraticCurveTo(pagX, ty - 22 * scale, pagX + tw * 0.62, ty - 10 * scale);
-                    ctx.lineTo(pagX + tw * 0.46, ty - 15 * scale);
-                    ctx.lineTo(pagX - tw * 0.46, ty - 15 * scale);
-                    ctx.closePath();
-                    ctx.fill();
-                    // Warm lantern window glow
-                    if (tier < 3) {
-                        ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
-                        ctx.fillRect(pagX - 3 * scale, ty - 10 * scale, 6 * scale, 6 * scale);
+                    if (magmaActive) {
+                        ctx.fillStyle = 'rgba(249, 115, 22, 0.38)';
+                        ctx.beginPath();
+                        ctx.ellipse(cx, cy + 12 * scale, 34 * scale, 6 * scale, 0, 0, Math.PI * 2);
+                        ctx.fill();
                     }
                 }
-                // Pagoda finial spire (Sorin)
-                ctx.strokeStyle = 'rgba(30, 27, 75, 0.78)';
-                ctx.lineWidth = 2.4 * scale;
+
+                const sakT = Date.now() * 0.0018;
+                const sakRm = MOTION.rmScale();
+
+                // Distant Japanese Alps / Hakone Ridge Behind Mt. Fuji (Parallax 1)
+                ctx.save();
+                const alpsStep = 340 * scale;
+                const alpsOff = -(cameraX * 0.035 * scale) % alpsStep;
+                const ridgeBaseY = 448 * scale;
+                ctx.fillStyle = magmaActive ? 'rgba(69, 10, 10, 0.52)' : 'rgba(67, 56, 202, 0.36)';
                 ctx.beginPath();
-                ctx.moveTo(pagX, pagBaseY - 98 * scale);
-                ctx.lineTo(pagX, pagBaseY - 118 * scale);
-                ctx.stroke();
+                ctx.moveTo(0, ridgeBaseY);
+                for (let ax = alpsOff - alpsStep; ax < canvas.width + alpsStep * 2; ax += alpsStep) {
+                    const aIdx = Math.round((ax - alpsOff) / alpsStep);
+                    const p1Y = (275 + (Math.abs(aIdx) % 3) * 26) * scale;
+                    const p2Y = (305 + (Math.abs(aIdx + 1) % 2) * 22) * scale;
+                    ctx.quadraticCurveTo(ax + alpsStep * 0.25, p1Y, ax + alpsStep * 0.5, 365 * scale);
+                    ctx.quadraticCurveTo(ax + alpsStep * 0.78, p2Y, ax + alpsStep, 385 * scale);
+                }
+                ctx.lineTo(canvas.width, canvas.height);
+                ctx.lineTo(0, canvas.height);
+                ctx.closePath();
+                ctx.fill();
                 ctx.restore();
 
-                // Distant Rolling Cherry-Blossom Hills (Parallax 2)
+                // Hero Sculpted Mount Fuji in Parallax (Erupts with lava & smoke during Magma Event!)
+                const fujiSpan = Math.max(canvas.width + 920 * scale, 2200 * scale);
+                let fujiX = (canvas.width * 0.46 - (cameraX * 0.022 * scale)) % fujiSpan;
+                if (fujiX < -460 * scale) fujiX += fujiSpan;
+                drawDetailedMountFuji(fujiX, 148 * scale, 444 * scale, 415 * scale, scale, sakRm);
+
+                // Distant Rolling Foothills (Parallax 2)
                 ctx.save();
-                ctx.fillStyle = 'rgba(131, 24, 67, 0.28)';
+                ctx.fillStyle = magmaActive ? 'rgba(124, 45, 18, 0.44)' : 'rgba(131, 24, 67, 0.30)';
                 ctx.beginPath();
                 ctx.moveTo(0, canvas.height);
                 const hillStep = 320 * scale;
-                const hillOffset = -(cameraX * 0.1 * scale) % hillStep;
+                const hillOffset = -(cameraX * 0.08 * scale) % hillStep;
                 for (let hx = hillOffset - hillStep; hx < canvas.width + hillStep * 2; hx += hillStep) {
-                    ctx.quadraticCurveTo(hx + hillStep * 0.5, 345 * scale, hx + hillStep, 415 * scale);
+                    ctx.quadraticCurveTo(hx + hillStep * 0.5, 342 * scale, hx + hillStep, 418 * scale);
                 }
                 ctx.lineTo(canvas.width, canvas.height);
                 ctx.closePath();
                 ctx.fill();
                 ctx.restore();
 
-                // Parallax Background Blossoming Sakura Trees with Gentle Canopy Sway
-                const sakT = Date.now() * 0.0018;
-                const sakRm = MOTION.rmScale();
+                // Diverse Scrolling Edo / Kyoto Architectural Skyline (Castles, Machiya Houses, Pagodas, Shrines & Bridges)
+                const horizonY = (currentLevelData.groundY - cameraY) * scale;
+                const townStep = 235 * scale;
+                const townOff = -(cameraX * 0.12 * scale) % townStep;
+                for (let bx = townOff - townStep; bx < canvas.width + townStep * 1.5; bx += townStep) {
+                    const idx = Math.round((bx - townOff) / townStep);
+                    const landmarkType = ((idx % 5) + 5) % 5;
+                    const terraceLift = ((Math.abs(idx) * 19) % 24) * scale;
+                    drawSakuraSkylineLandmark(landmarkType, bx, horizonY - 22 * scale - terraceLift, scale * 0.92);
+                }
+
+                // Soft Ukiyo-e Kasumi Horizon Mist OR Fiery Magma Heat Haze
+                ctx.save();
+                const kasumiGrad = ctx.createLinearGradient(0, horizonY - 95 * scale, 0, horizonY + 12 * scale);
+                if (magmaActive) {
+                    kasumiGrad.addColorStop(0, 'rgba(234, 88, 12, 0)');
+                    kasumiGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.34)');
+                    kasumiGrad.addColorStop(1, 'rgba(254, 240, 138, 0.18)');
+                } else {
+                    kasumiGrad.addColorStop(0, 'rgba(251, 207, 232, 0)');
+                    kasumiGrad.addColorStop(0.55, 'rgba(251, 207, 232, 0.28)');
+                    kasumiGrad.addColorStop(1, 'rgba(254, 243, 199, 0.12)');
+                }
+                ctx.fillStyle = kasumiGrad;
+                ctx.fillRect(0, horizonY - 95 * scale, canvas.width, 107 * scale);
+                ctx.restore();
+
+                // Parallax Background Sakura Trees (Singed with glowing magma embers during Magma Event)
                 ctx.save();
                 const bgTreeStep = 210 * scale;
                 const bgTreeOffset = -(cameraX * 0.22 * scale) % bgTreeStep;
-                const horizonY = (currentLevelData.groundY - cameraY) * scale;
                 for (let tx = bgTreeOffset - bgTreeStep; tx < canvas.width + bgTreeStep; tx += bgTreeStep) {
                     const tIdx = Math.round((tx - bgTreeOffset) / bgTreeStep);
                     const swayX = Math.sin(sakT + tIdx * 1.7) * 3.5 * sakRm * scale;
-                    // Tree trunk
-                    ctx.fillStyle = 'rgba(69, 26, 3, 0.65)';
+                    ctx.fillStyle = magmaActive ? 'rgba(24, 15, 12, 0.82)' : 'rgba(69, 26, 3, 0.65)';
                     ctx.fillRect(tx - 5 * scale, horizonY - 105 * scale, 10 * scale, 105 * scale);
-                    // Pink sakura blossom canopy
-                    ctx.fillStyle = 'rgba(244, 114, 182, 0.72)';
+                    ctx.fillStyle = magmaActive ? 'rgba(153, 27, 27, 0.68)' : 'rgba(244, 114, 182, 0.72)';
                     ctx.beginPath();
                     ctx.arc(tx + swayX, horizonY - 118 * scale, 42 * scale, 0, Math.PI * 2);
                     ctx.arc(tx - 28 * scale + swayX * 0.8, horizonY - 102 * scale, 30 * scale, 0, Math.PI * 2);
                     ctx.arc(tx + 28 * scale + swayX * 0.8, horizonY - 102 * scale, 30 * scale, 0, Math.PI * 2);
                     ctx.fill();
-                    ctx.fillStyle = 'rgba(251, 207, 232, 0.8)';
+                    ctx.fillStyle = magmaActive ? 'rgba(251, 146, 60, 0.56)' : 'rgba(251, 207, 232, 0.8)';
                     ctx.beginPath();
                     ctx.arc(tx + swayX * 1.1, horizonY - 125 * scale, 28 * scale, 0, Math.PI * 2);
                     ctx.fill();
@@ -40004,11 +44826,12 @@
             }
         }
 
-        const isSky = currentLevelData.theme === 'sky' || currentLevelIndex >= 101;
-        const isSakura = !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const isDesert = !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-        const isSnow = !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-        const isNature = !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+        const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
+        const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+        const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+        const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
         const isCustomIntroCutscene = (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) ||
             (typeof cutsceneIntro81 !== 'undefined' && cutsceneIntro81 && cutsceneIntro81.active) ||
             (typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active);
@@ -40034,28 +44857,55 @@
                 const drawW = plat.w * scale;
                 const drawH = plat.h * scale;
 
-                if (isSakura) {
-                    // Japanese Stone-Paved & Mossy Garden Ground Platform with Fallen Sakura Petals
+                if (isNight) {
+                    // Night City Asphalt Boulevard, Sidewalk Curb & Dashed Lane Markings
+                    const roadGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
+                    roadGrad.addColorStop(0, '#1e293b');
+                    roadGrad.addColorStop(0.22, '#0f172a');
+                    roadGrad.addColorStop(1, '#020617');
+                    ctx.fillStyle = roadGrad;
+                    ctx.fillRect(drawX, drawY, drawW, drawH);
+
+                    // Crisp concrete sidewalk curb
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(drawX, drawY, drawW, 7 * scale);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(drawX, drawY, drawW, 2 * scale);
+
+                    // Dashed street lane divider
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+                    const dashStep = 76;
+                    const visMin = Math.max(plat.x, Math.floor((cameraX - 60) / dashStep) * dashStep);
+                    const visMax = Math.min(plat.x + plat.w, Math.ceil((cameraX + canvas.width / scale + 60) / dashStep) * dashStep);
+                    for (let wx = visMin; wx <= visMax; wx += dashStep) {
+                        const dx = (wx - cameraX) * scale;
+                        ctx.fillRect(dx, drawY + 28 * scale, 38 * scale, 4 * scale);
+                    }
+                } else if (isSakura) {
+                    const magmaGround = isMagmaEventActive();
+                    // Japanese Stone-Paved & Mossy Garden OR Scorched Volcanic Basalt Ground Platform
                     const stoneGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
-                    stoneGrad.addColorStop(0, '#334155');
-                    stoneGrad.addColorStop(0.25, '#1e293b');
+                    stoneGrad.addColorStop(0, magmaGround ? '#291515' : '#334155');
+                    stoneGrad.addColorStop(0.25, magmaGround ? '#1c1917' : '#1e293b');
                     stoneGrad.addColorStop(1, '#0f172a');
                     ctx.fillStyle = stoneGrad;
                     ctx.fillRect(drawX, drawY, drawW, drawH);
 
-                    // Top flagstone & mossy grass border
-                    ctx.fillStyle = '#22c55e';
+                    // Top flagstone & mossy grass OR glowing magma crust border
+                    ctx.fillStyle = magmaGround ? '#ea580c' : '#22c55e';
                     ctx.fillRect(drawX, drawY, drawW, 7 * scale);
-                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillStyle = magmaGround ? '#7c2d12' : '#94a3b8';
                     ctx.fillRect(drawX, drawY + 7 * scale, drawW, 4 * scale);
 
-                    // Carpet of fallen pink sakura petals along the ground
+                    // Carpet of fallen pink sakura petals OR smoldering embers along the ground
                     const petalStep = 26;
                     const visMin = Math.max(plat.x, Math.floor((cameraX - 50) / petalStep) * petalStep);
                     const visMax = Math.min(plat.x + plat.w, Math.ceil((cameraX + canvas.width / scale + 50) / petalStep) * petalStep);
                     for (let wx = visMin; wx <= visMax; wx += petalStep) {
                         const gx = (wx - cameraX) * scale;
-                        ctx.fillStyle = (wx % 52 === 0) ? '#fbcfe8' : '#f472b6';
+                        ctx.fillStyle = magmaGround
+                            ? ((wx % 52 === 0) ? '#fef08a' : '#fb923c')
+                            : ((wx % 52 === 0) ? '#fbcfe8' : '#f472b6');
                         ctx.beginPath();
                         ctx.ellipse(gx, drawY + 2.5 * scale, 4.5 * scale, 2 * scale, 0.15, 0, Math.PI * 2);
                         ctx.fill();
@@ -40203,7 +45053,12 @@
 
         // Box / Stone Obstacles / Desert Buildings / Japanese Buildings & Shrines / Celestial Sky Buildings
         if (!isCustomIntroCutscene) currentLevelData.boxes.forEach(box => {
-            if (isSky || box.isSkyBuilding) {
+            if (box._magmaSliced) return;
+            if (box.isNightCar) {
+                drawNightCar(box, scale);
+            } else if (isNight || box.isNightBuilding) {
+                drawNightBuilding(box, scale);
+            } else if (isSky || box.isSkyBuilding) {
                 drawSkyBuilding(box, scale);
             } else if (box.isSakuraShrine) {
                 drawSakuraShrine(box, scale);
@@ -40251,7 +45106,10 @@
         // Render Ladders
         if (currentLevelData.ladders && !isCustomIntroCutscene) {
             currentLevelData.ladders.forEach(lad => {
-                if (isSky || lad.isSkyLadder) {
+                if (lad._magmaSliced) return;
+                if (isNight || lad.isNightLadder) {
+                    drawNightLadder(lad, scale);
+                } else if (isSky || lad.isSkyLadder) {
                     drawSkyLadder(lad, scale);
                 } else if (isSakura || lad.isSakuraLadder) {
                     drawSakuraLadder(lad, scale);
@@ -40305,7 +45163,10 @@
         // Render Turniks / Trees / Bare Branches / Sakura Branches / Sky Wind-Bars
         if (currentLevelData.turniks && !isCustomIntroCutscene) {
             currentLevelData.turniks.forEach(tur => {
-                if (isSky || tur.isSkyTurnik) {
+                if (tur._magmaSliced) return;
+                if (isNight || tur.isNightTurnik) {
+                    drawNightTurnik(tur, scale);
+                } else if (isSky || tur.isSkyTurnik) {
                     drawSkyTurnik(tur, scale);
                 } else if (isSakura || tur.isSakuraTree) {
                     drawSakuraTreeTurnik(tur, scale);
@@ -40355,7 +45216,10 @@
         // Render Ropes / Vines / Dry Hanging Branches / Shrine Lantern Ropes / Sky Chains
         if (currentLevelData.ropes && !isCustomIntroCutscene) {
             currentLevelData.ropes.forEach(rope => {
-                if (isSky || rope.isSkyRope) {
+                if (rope._magmaSliced) return;
+                if (isNight || rope.isNightRope) {
+                    drawNightRope(rope, scale);
+                } else if (isSky || rope.isSkyRope) {
                     drawSkyRope(rope, scale);
                 } else if (isSakura || rope.isSakuraRope) {
                     drawSakuraRope(rope, scale);
@@ -40439,6 +45303,7 @@
         // Render Cacti (Desert Biome) / Bamboo Spikes (Sakura Biome) / Storm Crystals (Sky Islands)
         if (currentLevelData.cacti && !isCustomIntroCutscene) {
             currentLevelData.cacti.forEach(cactus => {
+                if (cactus._magmaSliced) return;
                 if (isSky || cactus.isSkyHazard) {
                     drawSkyHazard(cactus, scale);
                 } else if (isSakura || cactus.isBambooSpikes) {
@@ -40472,7 +45337,9 @@
 
         // Finish Flag
         if (currentLevelData.flag && !isCustomIntroCutscene) {
-            if (isSky || currentLevelData.flag.isSkyFlag) {
+            if (isNight || currentLevelData.flag.isNightFlag) {
+                drawNightFlag(currentLevelData.flag, scale);
+            } else if (isSky || currentLevelData.flag.isSkyFlag) {
                 drawSkyFlag(currentLevelData.flag, scale);
             } else if (isSakura || currentLevelData.flag.isSakuraFlag) {
                 drawSakuraFlag(currentLevelData.flag, scale);
@@ -40538,12 +45405,20 @@
         if (typeof drawSamuraiDojoBack === 'function') drawSamuraiDojoBack(scale);
         // Draw Level 120 Celestial Pantheon Arena (behind fighters)
         if (typeof drawPantheonBack === 'function') drawPantheonBack(scale);
+        // Draw Level 140 Midnight Archon Battlefield (behind fighters)
+        if (typeof drawNightBossArenaBack === 'function') drawNightBossArenaBack(scale);
+
+        // Render Night City Patrol Robots (Level 121+)
+        if (currentLevelData.nightRobots && !isCustomIntroCutscene) {
+            drawNightRobots(scale);
+        }
 
         // Render Particles
         drawParticles();
 
-        // Render Stickman
+        // Render Stickman & Magma Event World VFX (Cleaved Debris + Overhead Chasm Magma Rift)
         drawStickman();
+        drawMagmaEventWorldVfx(scale);
 
         // Draw Boss Robot
         drawBossRobot();
@@ -40567,6 +45442,10 @@
         // Draw Level 120 Sun God Boss & Solar / Mirror Combat VFX
         if (typeof drawSunGodBoss === 'function') drawSunGodBoss(scale);
         if (typeof drawSunGodCombatVfx === 'function') drawSunGodCombatVfx(scale);
+
+        // Draw Level 140 Midnight Archon Boss & Beam Clash VFX
+        if (typeof drawNightBeamBoss === 'function') drawNightBeamBoss(scale);
+        if (typeof drawNightBeamClashVfx === 'function') drawNightBeamClashVfx(scale);
 
         // Draw Snowy Biome & Cold Breath
         drawSnowyBiome(scale);
@@ -41332,9 +46211,49 @@
             ctx.restore();
         }
 
+        // Level 140 Beam Duel Pose Overlay (Two-handed beam charge & forward plasma discharge!)
+        if (currentLevelIndex === 140 && typeof nightBeamBoss !== 'undefined' && nightBeamBoss.active && !nightBeamBoss.isFallen && player.state !== 'DEFEAT') {
+            const isFiringBeam = (
+                nightBeamBoss.state === 'BEAM_CLASH' ||
+                nightBeamBoss.state === 'ROUND_WIN_BLAST' ||
+                nightBeamBoss.state === 'ROUND_LOSE_BLAST'
+            );
+            const isChargingBeam = (nightBeamBoss.state === 'PLAYER_EARLY_CHARGE');
+            if (isFiringBeam) {
+                const vib = Math.sin(Date.now() * 0.055) * 1.4;
+                shoulder.x += facing * 5;
+                head.x += facing * 6;
+                leftFoot = { x: -13 * facing, y: 0 };
+                rightFoot = { x: 12 * facing, y: 0 };
+                leftKnee = { x: -11 * facing, y: -18 };
+                rightKnee = { x: 11 * facing, y: -18 };
+                leftHand = { x: facing * 27 + vib, y: -50 };
+                rightHand = { x: facing * 28 + vib, y: -44 };
+            } else if (isChargingBeam) {
+                const vib = Math.sin(Date.now() * 0.04) * 1.2;
+                shoulder.x += facing * 3;
+                head.x += facing * 4;
+                leftFoot = { x: -11 * facing, y: 0 };
+                rightFoot = { x: 10 * facing, y: 0 };
+                leftHand = { x: facing * 23 + vib, y: -51 };
+                rightHand = { x: facing * 23 + vib, y: -43 };
+            } else {
+                // Braced martial stance awaiting V + T + R + Ctrl input
+                leftFoot = { x: -10 * facing, y: 0 };
+                rightFoot = { x: 10 * facing, y: 0 };
+                leftHand = { x: facing * 14, y: -47 };
+                rightHand = { x: facing * 17, y: -43 };
+            }
+        }
+
         // Dynamic Samurai Katana Slash Pose Overlay (LMB katana strike in Sakura biome)
+        const magmaActiveOnStickman = isMagmaEventActive();
         const isKatanaSlashing = !!(player.hasSamuraiOutfit && player.katanaSlashTimer && player.katanaSlashTimer > 0);
-        const isKatanaReadyInHand = !!(player.hasSamuraiOutfit && player.katanaDrawn && !isKatanaSlashing);
+        const isKatanaReadyInHand = !!(
+            player.hasSamuraiOutfit &&
+            (player.katanaDrawn || (magmaActiveOnStickman && !['ROPE', 'TURNIK', 'TURNIK_SWING', 'HANG', 'LADDER', 'CLIMB'].includes(player.state))) &&
+            !isKatanaSlashing
+        );
         if (typeof playerSamuraiSkills !== 'undefined' && playerSamuraiSkills.kickVfxTimer > 0) {
             // Dynamic spinning martial-arts kick pose for Skill 2 finisher!
             rightKnee = { x: facing * 18, y: -36 };
@@ -41443,8 +46362,10 @@
             const blinkCycle = Date.now() % 3900;
             const blinkY = blinkCycle < 130 ? Math.max(0.14, Math.abs(blinkCycle - 65) / 65) : 1;
             const isNarrowed = (player.state === 'RUN' || player.state === 'DASH' || player.isBossMode || isKatanaSlashing);
-            const eyeHue = player.hasSamuraiOutfit ? '#fef08a' : ((scarfCfg && scarfCfg.stripe) ? scarfCfg.stripe : (skinCfg.rim || '#38bdf8'));
-            drawStickmanEyes(ctx, pHeadX, pHeadY, facing, scale, eyeHue, blinkY, isNarrowed);
+            const eyeHue = magmaActiveOnStickman
+                ? '#fb923c'
+                : (player.hasSamuraiOutfit ? '#fef08a' : ((scarfCfg && scarfCfg.stripe) ? scarfCfg.stripe : (skinCfg.rim || '#38bdf8')));
+            drawStickmanEyes(ctx, pHeadX, pHeadY, facing, scale, eyeHue, magmaActiveOnStickman ? 1 : blinkY, isNarrowed);
         }
 
         // --- TRADITIONAL JAPANESE SAMURAI CLOTHING & WAIST KATANA (PAGE 5: ЦВЕТЕНИЕ САКУРЫ) ---
@@ -41581,10 +46502,83 @@
             ctx.stroke();
 
             // Golden sun disk emblem on forehead headband
-            ctx.fillStyle = '#fbbf24';
+            ctx.fillStyle = magmaActiveOnStickman ? '#fef08a' : '#fbbf24';
             ctx.beginPath();
             ctx.arc(hdX + facing * 6 * scale, hdY - 2 * scale, 2.5 * scale, 0, Math.PI * 2);
             ctx.fill();
+
+            // BLAZING MAGMA EYES OVERLAY (Flaring eyes + trailing fire wisps during Magma Event!)
+            if (magmaActiveOnStickman && player.state !== 'FREEZE') {
+                ctx.save();
+                const eyePulse = 0.85 + 0.15 * Math.sin(Date.now() * 0.022);
+                const eyeFrontX = hdX + facing * 5.6 * scale;
+                const eyeBackX = hdX + facing * 1.8 * scale;
+                const eyePosY = hdY + 1.2 * scale;
+                const eyeWave = Math.sin(Date.now() * 0.02 + player.x * 0.09) * 2.6 * scale;
+
+                // Trailing flame wisps streaming back from the blazing eyes
+                ctx.strokeStyle = 'rgba(249, 115, 22, 0.88)';
+                ctx.shadowColor = '#ea580c';
+                ctx.shadowBlur = 12 * scale;
+                ctx.lineWidth = 3.0 * scale;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(eyeFrontX, eyePosY);
+                ctx.quadraticCurveTo(
+                    eyeBackX - facing * 5 * scale,
+                    eyePosY - 4 * scale + eyeWave * 0.5,
+                    hdX - facing * 15 * scale,
+                    eyePosY - 6 * scale + eyeWave
+                );
+                ctx.stroke();
+
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 1.4 * scale;
+                ctx.beginPath();
+                ctx.moveTo(eyeFrontX, eyePosY);
+                ctx.lineTo(eyeBackX - facing * 6 * scale, eyePosY - 2.5 * scale + eyeWave * 0.35);
+                ctx.stroke();
+
+                // Twin incandescent golden-white eyes
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#f97316';
+                ctx.shadowBlur = 14 * scale * eyePulse;
+                ctx.beginPath();
+                ctx.ellipse(eyeBackX, eyePosY, 1.9 * scale * eyePulse, 2.2 * scale * eyePulse, 0, 0, Math.PI * 2);
+                ctx.ellipse(eyeFrontX, eyePosY, 2.1 * scale * eyePulse, 2.4 * scale * eyePulse, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Helper to wreathe any drawn katana blade in animated licking flames during Magma Event
+            const drawBladeFlames = (bladeTipX) => {
+                if (!magmaActiveOnStickman) return;
+                const fNow = Date.now() * 0.022;
+                ctx.save();
+                for (let f = 0; f < 7; f++) {
+                    const frac = f / 6;
+                    const fx = (7 + frac * (bladeTipX - 9)) * scale;
+                    const flickerH = (5.5 + Math.sin(fNow + f * 1.45) * 3.2 + (1 - Math.abs(frac - 0.5)) * 3.5) * scale;
+                    const tiltBack = (-2.5 + Math.cos(fNow * 0.9 + f) * 2.2) * scale;
+
+                    // Outer crimson-orange flame tongue
+                    ctx.fillStyle = (f % 2 === 0) ? 'rgba(234, 88, 12, 0.88)' : 'rgba(220, 38, 38, 0.82)';
+                    ctx.beginPath();
+                    ctx.moveTo(fx - 4.2 * scale, 1.2 * scale);
+                    ctx.quadraticCurveTo(fx + tiltBack, -flickerH * 1.35, fx + 4.8 * scale, 0.6 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Inner white-gold flame core
+                    ctx.fillStyle = 'rgba(254, 240, 138, 0.92)';
+                    ctx.beginPath();
+                    ctx.moveTo(fx - 2.1 * scale, 0.6 * scale);
+                    ctx.quadraticCurveTo(fx + tiltBack * 0.5, -flickerH * 0.82, fx + 2.4 * scale, 0.2 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            };
 
             // 5. KATANA AT THE WAIST (Катана в области талии в ножнах с гардой и рукоятью)
             ctx.save();
@@ -41664,25 +46658,29 @@
                 ctx.save();
                 ctx.translate(sX, sY + 4 * scale);
                 if (facing < 0) ctx.scale(-1, 1);
-                const arcRadius = 58 * scale;
+                const arcRadius = (magmaActiveOnStickman ? 72 : 58) * scale;
                 const arcStart = comboDir > 0 ? -1.45 : -1.25;
                 const arcEnd = comboDir > 0 ? 1.15 : 1.05;
 
-                // Outer Sakura-Pink Glow Crescent
-                ctx.strokeStyle = `rgba(244, 114, 182, ${0.58 * slashAlpha})`;
-                ctx.shadowColor = '#f472b6';
-                ctx.shadowBlur = 14 * scale;
-                ctx.lineWidth = (15 * slashAlpha) * scale;
+                // Outer Sakura-Pink OR Blazing Magma Glow Crescent
+                ctx.strokeStyle = magmaActiveOnStickman
+                    ? `rgba(234, 88, 12, ${0.84 * slashAlpha})`
+                    : `rgba(244, 114, 182, ${0.58 * slashAlpha})`;
+                ctx.shadowColor = magmaActiveOnStickman ? '#dc2626' : '#f472b6';
+                ctx.shadowBlur = (magmaActiveOnStickman ? 22 : 14) * scale;
+                ctx.lineWidth = ((magmaActiveOnStickman ? 21 : 15) * slashAlpha) * scale;
                 ctx.lineCap = 'round';
                 ctx.beginPath();
                 ctx.arc(4 * scale, 0, arcRadius, arcStart, arcEnd);
                 ctx.stroke();
 
-                // Crisp White-Silver Steel Core Crescent
-                ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * slashAlpha})`;
-                ctx.shadowColor = '#e0f2fe';
-                ctx.shadowBlur = 8 * scale;
-                ctx.lineWidth = (5.5 * slashAlpha) * scale;
+                // Crisp White-Silver Steel OR Molten Gold Core Crescent
+                ctx.strokeStyle = magmaActiveOnStickman
+                    ? `rgba(254, 240, 138, ${0.98 * slashAlpha})`
+                    : `rgba(255, 255, 255, ${0.95 * slashAlpha})`;
+                ctx.shadowColor = magmaActiveOnStickman ? '#fb923c' : '#e0f2fe';
+                ctx.shadowBlur = (magmaActiveOnStickman ? 12 : 8) * scale;
+                ctx.lineWidth = ((magmaActiveOnStickman ? 8 : 5.5) * slashAlpha) * scale;
                 ctx.beginPath();
                 ctx.arc(7 * scale, 0, arcRadius + 2 * scale, arcStart + 0.12, arcEnd - 0.12);
                 ctx.stroke();
@@ -41725,14 +46723,20 @@
                 ctx.fill();
                 ctx.stroke();
 
-                // Gleaming Curved Steel Katana Blade (Nagasa + Kissaki tip)
+                // Gleaming Curved Steel OR Molten Magma Katana Blade (Nagasa + Kissaki tip)
                 const bladeGrad = ctx.createLinearGradient(5 * scale, -3 * scale, 54 * scale, 3 * scale);
-                bladeGrad.addColorStop(0, '#cbd5e1');
-                bladeGrad.addColorStop(0.5, '#f8fafc');
-                bladeGrad.addColorStop(1, '#ffffff');
+                if (magmaActiveOnStickman) {
+                    bladeGrad.addColorStop(0, '#ea580c');
+                    bladeGrad.addColorStop(0.5, '#fb923c');
+                    bladeGrad.addColorStop(1, '#fef08a');
+                } else {
+                    bladeGrad.addColorStop(0, '#cbd5e1');
+                    bladeGrad.addColorStop(0.5, '#f8fafc');
+                    bladeGrad.addColorStop(1, '#ffffff');
+                }
                 ctx.fillStyle = bladeGrad;
-                ctx.shadowColor = '#f9a8d4';
-                ctx.shadowBlur = 6 * scale;
+                ctx.shadowColor = magmaActiveOnStickman ? '#f97316' : '#f9a8d4';
+                ctx.shadowBlur = (magmaActiveOnStickman ? 14 : 6) * scale;
                 ctx.beginPath();
                 ctx.moveTo(5 * scale, -2.2 * scale);
                 ctx.quadraticCurveTo(30 * scale, -3.8 * scale, 54 * scale, -5.2 * scale);
@@ -41741,8 +46745,10 @@
                 ctx.closePath();
                 ctx.fill();
 
+                drawBladeFlames(54);
+
                 // Spine shadow ridge (Mune)
-                ctx.strokeStyle = '#64748b';
+                ctx.strokeStyle = magmaActiveOnStickman ? '#fef9c3' : '#64748b';
                 ctx.lineWidth = 1.1 * scale;
                 ctx.beginPath();
                 ctx.moveTo(5 * scale, 1.5 * scale);
@@ -41750,7 +46756,7 @@
                 ctx.stroke();
                 ctx.restore();
             } else if (isKatanaReadyInHand) {
-                // Drawn Katana held combat-ready in hand during Level 100 Samurai Boss Duel!
+                // Drawn Katana held combat-ready in hand (Samurai Boss Duel OR Flaming Sword during Magma Event!)
                 const rhX = rightHand.x * scale;
                 const rhY = rightHand.y * scale;
                 ctx.save();
@@ -41768,9 +46774,19 @@
                 ctx.beginPath();
                 ctx.ellipse(4 * scale, 0, 2.3 * scale, 6 * scale, 0, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.fillStyle = '#f8fafc';
-                ctx.shadowColor = '#f9a8d4';
-                ctx.shadowBlur = 5 * scale;
+                if (magmaActiveOnStickman) {
+                    const readyBladeGrad = ctx.createLinearGradient(5 * scale, -2 * scale, 52 * scale, 2 * scale);
+                    readyBladeGrad.addColorStop(0, '#ea580c');
+                    readyBladeGrad.addColorStop(0.55, '#fb923c');
+                    readyBladeGrad.addColorStop(1, '#fef08a');
+                    ctx.fillStyle = readyBladeGrad;
+                    ctx.shadowColor = '#f97316';
+                    ctx.shadowBlur = 12 * scale;
+                } else {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.shadowColor = '#f9a8d4';
+                    ctx.shadowBlur = 5 * scale;
+                }
                 ctx.beginPath();
                 ctx.moveTo(5 * scale, -2.1 * scale);
                 ctx.quadraticCurveTo(29 * scale, -3.6 * scale, 52 * scale, -5 * scale);
@@ -41778,6 +46794,7 @@
                 ctx.quadraticCurveTo(27 * scale, 0.8 * scale, 5 * scale, 1.7 * scale);
                 ctx.closePath();
                 ctx.fill();
+                drawBladeFlames(52);
                 ctx.restore();
             }
             ctx.restore();
@@ -41988,12 +47005,15 @@
 
     // Game loop
     function gameLoop() {
-        const isSky = currentLevelData.theme === 'sky' || currentLevelIndex >= 101;
-        const isSakura = !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const isDesert = !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-        const isSnow = !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-        const isNature = !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
-        if (isSky) {
+        const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
+        const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+        const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+        const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+        if (isNight) {
+            updateAmbientNight();
+        } else if (isSky) {
             updateAmbientSky();
         } else if (isSakura) {
             updateAmbientSakura();
@@ -42007,6 +47027,7 @@
 
         if (currentState === STATES.PLAYING || currentState === STATES.VICTORY) {
             updatePlayer();
+            if (isNight) updateNightRobots();
             updateBoss();
             updateParticles();
             updateCamera();
@@ -42041,6 +47062,10 @@
                 updateSunGodIntroCutscene();
             } else if (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) {
                 updateSunGodDefeatCutscene();
+            } else if (typeof nightBossIntroCutscene !== 'undefined' && nightBossIntroCutscene && nightBossIntroCutscene.active) {
+                updateNightBossIntroCutscene();
+            } else if (typeof nightBossDefeatCutscene !== 'undefined' && nightBossDefeatCutscene && nightBossDefeatCutscene.active) {
+                updateNightBossDefeatCutscene();
             } else {
                 updateCutscene();
             }
@@ -42048,6 +47073,8 @@
             if (!((typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active) ||
                 (typeof cutsceneIntro81 !== 'undefined' && cutsceneIntro81 && cutsceneIntro81.active) ||
                 (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) ||
+                (typeof nightBossIntroCutscene !== 'undefined' && nightBossIntroCutscene && nightBossIntroCutscene.active) ||
+                (typeof nightBossDefeatCutscene !== 'undefined' && nightBossDefeatCutscene && nightBossDefeatCutscene.active) ||
                 (typeof sunGodIntroCutscene !== 'undefined' && sunGodIntroCutscene && sunGodIntroCutscene.active) ||
                 (typeof sunGodDefeatCutscene !== 'undefined' && sunGodDefeatCutscene && sunGodDefeatCutscene.active) ||
                 (typeof samuraiIntroCutscene !== 'undefined' && samuraiIntroCutscene && samuraiIntroCutscene.active) ||
@@ -42126,7 +47153,10 @@
         victoryScreen.classList.add('hidden');
 
         const nextLevelNum = currentLevelIndex + 1;
-        if (nextLevelNum > 100) {
+        if (nextLevelNum > 120) {
+            currentSelectPage = 7;
+            generateLevelsGrid();
+        } else if (nextLevelNum > 100) {
             currentSelectPage = 6;
             generateLevelsGrid();
         } else if (nextLevelNum > 80) {
@@ -42184,7 +47214,13 @@
 
         triggerFadeTransition(() => {
             player.reset();
-            if (currentLevelIndex >= 101) {
+            if (currentLevelIndex >= 121) {
+                currentSelectPage = 7;
+                generateLevelsGrid();
+                levelSelectScreen.classList.remove('hidden');
+                levelSelectScreen.classList.add('screen-active');
+                currentState = STATES.LEVEL_SELECT;
+            } else if (currentLevelIndex >= 101) {
                 currentSelectPage = 6;
                 generateLevelsGrid();
                 levelSelectScreen.classList.remove('hidden');
@@ -42243,6 +47279,8 @@
                     startSamuraiQuickRematchCutscene();
                 } else if (currentLevelIndex === 120 && typeof hasSunGodBossCheckpoint === 'function' && hasSunGodBossCheckpoint()) {
                     startSunGodQuickRematchCutscene();
+                } else if (currentLevelIndex === 140 && typeof hasNightBossCheckpoint === 'function' && hasNightBossCheckpoint()) {
+                    startNightBossQuickRematchCutscene();
                 } else {
                     currentState = STATES.PLAYING;
                 }
@@ -42259,7 +47297,13 @@
 
             triggerFadeTransition(() => {
                 player.reset();
-                if (currentLevelIndex >= 101) {
+                if (currentLevelIndex >= 121) {
+                    currentSelectPage = 7;
+                    generateLevelsGrid();
+                    levelSelectScreen.classList.remove('hidden');
+                    levelSelectScreen.classList.add('screen-active');
+                    currentState = STATES.LEVEL_SELECT;
+                } else if (currentLevelIndex >= 101) {
                     currentSelectPage = 6;
                     generateLevelsGrid();
                     levelSelectScreen.classList.remove('hidden');
@@ -42295,6 +47339,8 @@
                     startSamuraiQuickRematchCutscene();
                 } else if (currentLevelIndex === 120 && typeof hasSunGodBossCheckpoint === 'function' && hasSunGodBossCheckpoint()) {
                     startSunGodQuickRematchCutscene();
+                } else if (currentLevelIndex === 140 && typeof hasNightBossCheckpoint === 'function' && hasNightBossCheckpoint()) {
+                    startNightBossQuickRematchCutscene();
                 } else {
                     currentState = STATES.PLAYING;
                 }
@@ -42312,7 +47358,13 @@
 
             triggerFadeTransition(() => {
                 player.reset();
-                if (currentLevelIndex >= 101) {
+                if (currentLevelIndex >= 121) {
+                    currentSelectPage = 7;
+                    generateLevelsGrid();
+                    levelSelectScreen.classList.remove('hidden');
+                    levelSelectScreen.classList.add('screen-active');
+                    currentState = STATES.LEVEL_SELECT;
+                } else if (currentLevelIndex >= 101) {
                     currentSelectPage = 6;
                     generateLevelsGrid();
                     levelSelectScreen.classList.remove('hidden');
@@ -42386,6 +47438,13 @@
             description: 'Зайди впервые на локацию Небесные острова',
             image: 'assets/achievements/ach_sky_gates.svg'
         },
+        {
+            id: 'ach_night_serenity',
+            group: 'locations',
+            title: 'Ночная безмятежность',
+            description: 'Зайди впервые в 7 локацию',
+            image: 'assets/achievements/ach_night_serenity.svg'
+        },
 
         // --- Группа 2: Уровни ---
         {
@@ -42422,6 +47481,13 @@
             title: 'Круглое число',
             description: 'Пройди 100 уровень',
             image: 'assets/achievements/ach_round_number.svg'
+        },
+        {
+            id: 'ach_level_125',
+            group: 'levels',
+            title: 'Полуночный рубеж',
+            description: 'Пройди 125 уровень',
+            image: 'assets/achievements/ach_level_125.svg'
         },
 
         // --- Группа 3: Смерти ---
@@ -42830,6 +47896,8 @@
             unlockAchievement('ach_japan');
         } else if (levelNum >= 101 && levelNum <= 120) {
             unlockAchievement('ach_sky_gates');
+        } else if (levelNum >= 121 && levelNum <= 140) {
+            unlockAchievement('ach_night_serenity');
         }
     }
 
@@ -42858,6 +47926,7 @@
         else if (levelNum === 50) unlockAchievement('ach_three_locations');
         else if (levelNum === 75) unlockAchievement('ach_long_road');
         else if (levelNum === 100) unlockAchievement('ach_round_number');
+        else if (levelNum === 125) unlockAchievement('ach_level_125');
     }
 
     function openAchievementsModal() {

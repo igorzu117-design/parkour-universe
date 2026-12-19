@@ -8,6 +8,7 @@
 
     const noop = () => {};
     const BIOME_PALETTES = {
+        night:  { dust: 0x94a3b8, accent: 0x38bdf8, spark: 0xfde047 },
         sky:    { dust: 0xf8fafc, accent: 0x38bdf8, spark: 0xfde047 },
         sakura: { dust: 0xfbcfe8, accent: 0xf472b6, spark: 0xfef08a },
         desert: { dust: 0xfde68a, accent: 0xf59e0b, spark: 0xfb923c },
