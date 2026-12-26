@@ -8,6 +8,7 @@
 
     const noop = () => {};
     const BIOME_PALETTES = {
+        crystal:{ dust: 0x67e8f9, accent: 0xc084fc, spark: 0xfacc15 },
         night:  { dust: 0x94a3b8, accent: 0x38bdf8, spark: 0xfde047 },
         sky:    { dust: 0xf8fafc, accent: 0x38bdf8, spark: 0xfde047 },
         sakura: { dust: 0xfbcfe8, accent: 0xf472b6, spark: 0xfef08a },
@@ -25,7 +26,8 @@
         solar:    { core: 0xffffff, mid: 0xfde047, outer: 0xf97316, smoke: 0xfef08a, ring1: 0xffffff, ring2: 0xf59e0b, gravity: 0.08, count: 38 },
         bamboo:   { core: 0xffffff, mid: 0x86efac, outer: 0x22c55e, smoke: 0xf9a8d4, ring1: 0x4ade80, ring2: 0xf472b6, gravity: 0.20, count: 26 },
         electric: { core: 0xffffff, mid: 0x7dd3fc, outer: 0x8b5cf6, smoke: 0xbae6fd, ring1: 0x38bdf8, ring2: 0xfde047, gravity: 0.06, count: 30 },
-        arcane:   { core: 0xffffff, mid: 0xf472b6, outer: 0xa855f7, smoke: 0xfbcfe8, ring1: 0xf472b6, ring2: 0x38bdf8, gravity: 0.08, count: 34 }
+        arcane:   { core: 0xffffff, mid: 0xf472b6, outer: 0xa855f7, smoke: 0xfbcfe8, ring1: 0xf472b6, ring2: 0x38bdf8, gravity: 0.08, count: 34 },
+        crystal:  { core: 0xffffff, mid: 0x22d3ee, outer: 0xa855f7, smoke: 0x0f172a, ring1: 0x67e8f9, ring2: 0xfacc15, gravity: 0.16, count: 30 }
     };
 
     const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));

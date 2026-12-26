@@ -1030,6 +1030,41 @@ canvas {
     }
 }
 
+/* Theme 8: Crystal Caverns (Хрустальные недра - Deep Dark-Blue Stone & Bioluminescent Turquoise/Violet/Neon-Yellow Crystals) */
+.level-page-arrow.theme-crystal:not(.disabled) {
+    border-color: rgba(34, 211, 238, 0.78);
+    color: #cffafe;
+    box-shadow: 0 4px 18px rgba(2, 6, 23, 0.7), 0 0 16px rgba(6, 182, 212, 0.48);
+}
+
+.level-page-arrow.theme-crystal:hover:not(.disabled) {
+    background: rgba(8, 20, 44, 0.96);
+    border-color: #facc15;
+    color: #ffffff;
+    box-shadow: 0 0 28px rgba(34, 211, 238, 0.95), 0 0 46px rgba(168, 85, 247, 0.6);
+}
+
+.level-page-arrow.theme-crystal:active:not(.disabled) {
+    background: rgba(15, 23, 42, 0.98);
+}
+
+.level-page-arrow.theme-crystal.pulse-hint:not(.disabled) {
+    animation: arrowPulseCrystal 2.4s infinite ease-in-out;
+}
+
+@keyframes arrowPulseCrystal {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 14px rgba(34, 211, 238, 0.48);
+        border-color: rgba(34, 211, 238, 0.72);
+    }
+    50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 28px rgba(34, 211, 238, 0.92), 0 0 44px rgba(192, 132, 252, 0.55);
+        border-color: #fde047;
+    }
+}
+
 /* Pagination Dots */
 .level-pagination-indicator {
     display: flex;
@@ -1099,6 +1134,12 @@ canvas {
     box-shadow: 0 0 18px rgba(99, 102, 241, 0.85);
 }
 
+.indicator-dot.active.crystal {
+    background: linear-gradient(90deg, #06b6d4, #a855f7, #facc15);
+    border-color: #67e8f9;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.9);
+}
+
 .level-page-badge.page-building {
     color: #38bdf8;
     background: rgba(14, 165, 233, 0.16);
@@ -1146,6 +1187,13 @@ canvas {
     background: linear-gradient(135deg, rgba(30, 27, 75, 0.78) 0%, rgba(49, 46, 129, 0.62) 100%);
     border-color: rgba(129, 140, 248, 0.72);
     box-shadow: 0 0 20px rgba(99, 102, 241, 0.45);
+}
+
+.level-page-badge.page-crystal {
+    color: #cffafe;
+    background: linear-gradient(135deg, rgba(6, 14, 34, 0.92) 0%, rgba(15, 34, 68, 0.82) 55%, rgba(76, 29, 149, 0.62) 100%);
+    border-color: rgba(34, 211, 238, 0.78);
+    box-shadow: 0 0 22px rgba(6, 182, 212, 0.48), inset 0 0 12px rgba(168, 85, 247, 0.25);
 }
 
 /* Nature Level Tile Style */
@@ -1287,6 +1335,28 @@ canvas {
     background: rgba(30, 27, 75, 0.75);
     border: 1px dashed rgba(217, 70, 239, 0.5);
     color: rgba(244, 114, 182, 0.6);
+}
+
+/* Crystal Caverns Level Tile Style (Page 8: Хрустальные недра) */
+.level-tile.unlocked.crystal {
+    background: linear-gradient(135deg, #061024 0%, #0e2a47 46%, #4c1d95 86%, #0891b2 100%);
+    border: 1px solid rgba(34, 211, 238, 0.78);
+    box-shadow: 0 4px 20px rgba(6, 182, 212, 0.38), inset 0 0 12px rgba(192, 132, 252, 0.22);
+    color: #ecfeff;
+    text-shadow: 0 1px 5px rgba(2, 6, 23, 0.9);
+}
+
+.level-tile.unlocked.crystal:hover {
+    transform: translateY(-4px) scale(1.06);
+    background: linear-gradient(135deg, #091936 0%, #0e7490 45%, #7e22ce 82%, #eab308 100%);
+    border-color: #fde047;
+    box-shadow: 0 8px 30px rgba(34, 211, 238, 0.82), 0 0 18px rgba(250, 204, 21, 0.48);
+}
+
+.level-tile.locked.crystal {
+    background: rgba(4, 9, 22, 0.82);
+    border: 1px dashed rgba(34, 211, 238, 0.32);
+    color: rgba(103, 232, 249, 0.42);
 }
 
 /* Lighter Inventory HUD Badge (Below Controls Hint) */

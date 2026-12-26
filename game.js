@@ -88,7 +88,8 @@
 
     function getCurrentBiomeName() {
         const theme = currentLevelData && currentLevelData.theme;
-        if (theme === 'night' || currentLevelIndex >= 121) return 'night';
+        if (theme === 'crystal' || currentLevelIndex >= 141) return 'crystal';
+        if (theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140)) return 'night';
         if (theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120)) return 'sky';
         if (theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100)) return 'sakura';
         if (theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80)) return 'desert';
@@ -139,6 +140,7 @@
     const dotPage5 = document.getElementById('dotPage5');
     const dotPage6 = document.getElementById('dotPage6');
     const dotPage7 = document.getElementById('dotPage7');
+    const dotPage8 = document.getElementById('dotPage8');
     const levelPageBadge = document.getElementById('levelPageBadge');
     const cutsceneOverlay = document.getElementById('cutsceneOverlay');
     const cutsceneChapter = document.getElementById('cutsceneChapter');
@@ -1262,6 +1264,88 @@
                 gain.connect(audioCtx.destination);
                 osc.start(now);
                 osc.stop(now + 0.14);
+            } else if (type === 'caveDripEcho') {
+                // Hollow subterranean water droplet + resonant crystal cavern echo
+                [0, 0.19, 0.38].forEach((delay, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const t0 = now + delay;
+                    const vol = idx === 0 ? 0.12 : (idx === 1 ? 0.055 : 0.024);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(920 - idx * 60, t0);
+                    osc.frequency.exponentialRampToValueAtTime(1380 - idx * 80, t0 + 0.07);
+                    gain.gain.setValueAtTime(vol, t0);
+                    gain.gain.exponentialRampToValueAtTime(0.002, t0 + 0.14);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + 0.15);
+                });
+            } else if (type === 'bridgeCrack') {
+                // Brittle stone & crystal fissure warning snap
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(115, now + 0.18);
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.004, now + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            } else if (type === 'bridgeCollapse') {
+                // Echoing rock & crystal bridge collapse into cavern chasm
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.42);
+                gain.gain.setValueAtTime(0.30, now);
+                gain.gain.exponentialRampToValueAtTime(0.004, now + 0.45);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.46);
+            } else if (type === 'cartBoard') {
+                // Iron minecart boarding clank & wheel engage
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(310, now + 0.16);
+                gain.gain.setValueAtTime(0.26, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.19);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'cartSwitch') {
+                // Crisp metallic railroad switch lever clack + crystal ping
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'square';
+                osc1.frequency.setValueAtTime(280, now);
+                osc1.frequency.exponentialRampToValueAtTime(540, now + 0.09);
+                gain1.gain.setValueAtTime(0.2, now);
+                gain1.gain.exponentialRampToValueAtTime(0.004, now + 0.11);
+                osc1.connect(gain1);
+                gain1.connect(audioCtx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.12);
+            } else if (type === 'cartCrash') {
+                // Splintering wooden planks & derailing iron minecart crash with cavern echo!
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(210, now);
+                osc.frequency.exponentialRampToValueAtTime(36, now + 0.56);
+                gain.gain.setValueAtTime(0.42, now);
+                gain.gain.exponentialRampToValueAtTime(0.004, now + 0.6);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.62);
             }
         } catch (e) {
             console.error(e);
@@ -1309,6 +1393,13 @@
         jumpPressedThisFrame: false,
         interact: false,
         interactPressedThisFrame: false
+    };
+
+    // Strict physical S / A / D key state for Location 8 Minecart (Arrow keys intentionally excluded!)
+    const cartKeys = {
+        sDown: false,
+        aPressedThisFrame: false,
+        dPressedThisFrame: false
     };
 
     function togglePause() {
@@ -1491,9 +1582,19 @@
                     playSound('jump');
                     generateLevelsGrid();
                     return;
+                } else if (currentSelectPage === 7) {
+                    currentSelectPage = 8;
+                    playSound('jump');
+                    generateLevelsGrid();
+                    return;
                 }
             } else if (e.code === 'ArrowLeft') {
-                if (currentSelectPage === 7) {
+                if (currentSelectPage === 8) {
+                    currentSelectPage = 7;
+                    playSound('jump');
+                    generateLevelsGrid();
+                    return;
+                } else if (currentSelectPage === 7) {
                     currentSelectPage = 6;
                     playSound('jump');
                     generateLevelsGrid();
@@ -1543,6 +1644,23 @@
             return;
         }
 
+        // Strict physical S / A / D controls for Location 8 Minecart (Arrow keys do NOT turn or duck!)
+        if (e.code === 'KeyS') {
+            cartKeys.sDown = true;
+        }
+        if (e.code === 'KeyA' && !e.repeat) {
+            cartKeys.aPressedThisFrame = true;
+            if (currentState === STATES.PLAYING && player.state === 'MINECART' && typeof handleMinecartSwitchKey === 'function') {
+                handleMinecartSwitchKey('KeyA');
+            }
+        }
+        if (e.code === 'KeyD' && !e.repeat) {
+            cartKeys.dPressedThisFrame = true;
+            if (currentState === STATES.PLAYING && player.state === 'MINECART' && typeof handleMinecartSwitchKey === 'function') {
+                handleMinecartSwitchKey('KeyD');
+            }
+        }
+
         if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
         if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
         if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
@@ -1565,7 +1683,11 @@
                 }
             } else if (currentState === STATES.PLAYING && currentLevelIndex === 120 && typeof sunGodBoss !== 'undefined' && sunGodBoss.active && !sunGodBoss.isFallen && player.state !== 'DEFEAT') {
                 activatePlayerMirror();
-            } else if (currentState === STATES.PLAYING && currentLevelData && (currentLevelData.theme === 'night' || currentLevelIndex >= 121) && player.state !== 'DEFEAT') {
+            } else if (currentState === STATES.PLAYING && currentLevelData && (currentLevelData.theme === 'crystal' || currentLevelIndex >= 141) && player.state !== 'DEFEAT' && player.state !== 'MINECART') {
+                if (typeof tryBoardNearbyMinecart === 'function') {
+                    tryBoardNearbyMinecart();
+                }
+            } else if (currentState === STATES.PLAYING && currentLevelData && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140)) && player.state !== 'DEFEAT') {
                 if (e.code === 'KeyF') {
                     playerPunch();
                 } else {
@@ -1634,6 +1756,7 @@
             e.preventDefault();
         }
 
+        if (e.code === 'KeyS') cartKeys.sDown = false;
         if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
         if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
         if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
@@ -1652,7 +1775,8 @@
     let unlockedPage5Levels = 100; // 5th Page (Цветение сакуры): levels 81-100 unlocked (Boss Level 100)!
     let unlockedPage6Levels = 120; // 6th Page (Небесные острова): levels 101-120 unlocked (Boss Level 120)!
     let unlockedPage7Levels = 140; // 7th Page (Ночная Безмятежность): levels 121-140 unlocked (Boss Level 140)!
-    let currentSelectPage = 1;    // 1: Building (1-20), 2: Nature (21-40), 3: Eternal Cold (41-60), 4: Dried Earth (61-80), 5: Sakura Blossom (81-100), 6: Sky Islands (101-120), 7: Night Serenity (121-140)
+    let unlockedPage8Levels = 159; // 8th Page (Хрустальные недра): levels 141-159 unlocked (160 reserved for Boss)!
+    let currentSelectPage = 1;    // 1..8 pages
     let currentLevelIndex = 1;
 
     const levelsData = {
@@ -19983,6 +20107,373 @@
         };
     })();
 
+    // --- POPULATE PAGE 8: CRYSTAL CAVERNS («ХРУСТАЛЬНЫЕ НЕДРА», LEVELS 141-159 — 100 OBJECTS EACH!) ---
+    (function buildCrystalCavernsLevels141To159() {
+        const CRYSTAL_LEVEL_SPECS = [
+            { id: 141, title: "Уровень 141: Вход в Хрустальные недра", forks1: 2, extraCart: false },
+            { id: 142, title: "Уровень 142: Озеро Зеркальных Сталактитов", forks1: 2, extraCart: false },
+            { id: 143, title: "Уровень 143: Хрупкая Переправа", forks1: 2, extraCart: false },
+            { id: 144, title: "Уровень 144: Заброшенная Рельсовая Шахта", forks1: 2, extraCart: false },
+            { id: 145, title: "Уровень 145: Бирюзовый Разлом", forks1: 3, extraCart: false },
+            { id: 146, title: "Уровень 146: Развилка Старых Вагонеток", forks1: 3, extraCart: false },
+            { id: 147, title: "Уровень 147: Аметистовый Свод", forks1: 3, extraCart: false },
+            { id: 148, title: "Уровень 148: Гулкое Эхо Глубин", forks1: 3, extraCart: true },
+            { id: 149, title: "Уровень 149: Мосты над Тёмной Водой", forks1: 3, extraCart: false },
+            { id: 150, title: "Уровень 150: Собор Светящихся Друз", forks1: 3, extraCart: true },
+            { id: 151, title: "Уровень 151: Золотые Жилы Бездны", forks1: 3, extraCart: false },
+            { id: 152, title: "Уровень 152: Скоростной Спуск в Недра", forks1: 3, extraCart: true },
+            { id: 153, title: "Уровень 153: Хрустальный Лабиринт", forks1: 3, extraCart: false },
+            { id: 154, title: "Уровень 154: Затопленная Галерея", forks1: 3, extraCart: true },
+            { id: 155, title: "Уровень 155: Перекрёсток Заколоченных Путей", forks1: 3, extraCart: true },
+            { id: 156, title: "Уровень 156: Острые Грани Обсидиана", forks1: 3, extraCart: true },
+            { id: 157, title: "Уровень 157: Сияние Подземного Моря", forks1: 4, extraCart: false },
+            { id: 158, title: "Уровень 158: Древний Туннель Кристаллов", forks1: 4, extraCart: true },
+            { id: 159, title: "Уровень 159: Преддверие Хрустального Трона", forks1: 4, extraCart: true }
+        ];
+
+        const COLORS = ['turquoise', 'violet', 'yellow'];
+        // Word-only signboards (STRICTLY WORDS, ZERO ARROWS!)
+        const LEFT_SIGN_WORDS = ['НАЛЕВО', 'ПУТЬ СЛЕВА', 'ДЕРЖИСЬ ЛЕВЕЕ', 'СВЕРНИ ВЛЕВО'];
+        const RIGHT_SIGN_WORDS = ['НАПРАВО', 'ПУТЬ СПРАВА', 'ДЕРЖИСЬ ПРАВЕЕ', 'СВЕРНИ ВПРАВО'];
+
+        function makeCrystalRng(seed) {
+            let s = (seed * 2654435761) >>> 0;
+            return () => {
+                s = (s * 1664525 + 1013904223) >>> 0;
+                return s / 4294967296;
+            };
+        }
+        function randInt(rng, min, max) {
+            return Math.floor(rng() * (max - min + 1)) + min;
+        }
+
+        CRYSTAL_LEVEL_SPECS.forEach(spec => {
+            const lvl = spec.id;
+            const diff = (lvl - 141) / 18; // 0 .. 1
+            const rng = makeCrystalRng(lvl * 313 + 9187);
+            const groundY = 540;
+            const prefix = `c${lvl}`;
+
+            const boxes = [];
+            const ladders = [];
+            const turniks = [];
+            const ropes = [];
+            const chasms = [];
+            const fragileBridges = [];
+            const minecarts = [];
+            const cacti = []; // Crystal spike hazards
+
+            let bIdx = 1, ladIdx = 1, turIdx = 1, ropIdx = 1, brIdx = 1, cartIdx = 1;
+            let colorCursor = lvl % 3;
+            const nextColor = () => COLORS[(colorCursor++) % COLORS.length];
+
+            const buildMinecartRun = (stationStartX, forkCount, cartSpeed) => {
+                const startX = stationStartX + 115;
+                const railY = 532;
+                const obstacles = [];
+                const forks = [];
+
+                let cur = startX + 350;
+                // Opening overhead stalactite crystal requiring [S] duck!
+                obstacles.push({
+                    id: `${prefix}_obs_${cartIdx}_0`,
+                    x: cur,
+                    w: 58,
+                    crystalColor: nextColor()
+                });
+                cur += 275;
+
+                // Guarantee both LEFT (A) and RIGHT (D) directions appear on every minecart run!
+                const dirs = [];
+                for (let f = 0; f < forkCount; f++) {
+                    dirs.push(rng() < 0.5 ? 'LEFT' : 'RIGHT');
+                }
+                if (forkCount >= 2 && dirs.every(d => d === dirs[0])) {
+                    dirs[1] = (dirs[0] === 'LEFT') ? 'RIGHT' : 'LEFT';
+                }
+
+                for (let f = 0; f < forkCount; f++) {
+                    const reqDir = dirs[f];
+                    const wordPool = (reqDir === 'LEFT') ? LEFT_SIGN_WORDS : RIGHT_SIGN_WORDS;
+                    const signText = wordPool[(lvl + f + cartIdx) % wordPool.length];
+                    const signX = cur + 90;
+                    const switchX = signX + 335;
+                    const barricadeX = switchX + 145;
+                    const mergeX = switchX + 330;
+
+                    forks.push({
+                        id: `${prefix}_fork_${cartIdx}_${f + 1}`,
+                        signX: signX,
+                        signText: signText,
+                        requiredDir: reqDir,
+                        selectedDir: (reqDir === 'LEFT') ? 'RIGHT' : 'LEFT',
+                        switchX: switchX,
+                        barricadeX: barricadeX,
+                        mergeX: mergeX,
+                        switchFlash: 0,
+                        planksBroken: false
+                    });
+                    cur = mergeX + 250;
+
+                    // Overhead obstacle between forks (or after last fork) requiring [S] duck!
+                    if (f < forkCount - 1 || lvl >= 145) {
+                        obstacles.push({
+                            id: `${prefix}_obs_${cartIdx}_${f + 1}`,
+                            x: cur,
+                            w: 58,
+                            crystalColor: nextColor()
+                        });
+                        cur += 275;
+                    }
+                }
+
+                const endX = cur + 95;
+                // Vast Underground Mirror Lake beneath the entire minecart trestle!
+                chasms.push({
+                    startX: startX + 75,
+                    endX: endX - 55,
+                    hasLake: true,
+                    waterY: groundY + 32
+                });
+
+                minecarts.push({
+                    id: `${prefix}_cart${cartIdx++}`,
+                    startX: startX,
+                    endX: endX,
+                    railY: railY,
+                    x: startX,
+                    y: railY,
+                    speed: cartSpeed,
+                    state: 'WAITING',
+                    obstacles: obstacles,
+                    forks: forks
+                });
+
+                return endX + 120;
+            };
+
+            const baseCartSpeed = Number((7.25 + diff * 1.35).toFixed(2));
+            const bridgeDelay = Number((0.64 - diff * 0.08).toFixed(2));
+            let cursorX = 380;
+
+            // 20 Subterranean Crystal Grottoes × 5 Giant Crystal Formations = EXACTLY 100 OBJECTS per level!
+            for (let g = 0; g < 20; g++) {
+                const isLastGrotto = (g === 19);
+                let prevY = 384;
+                let lakeChasmStart = 0;
+                let lakeChasmEnd = 0;
+
+                for (let b = 0; b < 5; b++) {
+                    const isObject100 = isLastGrotto && (b === 4);
+                    const hasHazard = !isObject100 && (b === 1) && ((g + lvl) % 3 === 0);
+
+                    let bW, bY;
+                    if (isObject100) {
+                        // 100th Giant Crystal Object: Grand Prismatic Crystal Dais holding the finish beacon!
+                        bW = 350;
+                        bY = 330;
+                    } else if (b === 0) {
+                        bW = randInt(rng, 218, 238);
+                        bY = randInt(rng, 368, 396);
+                    } else if (b === 1) {
+                        bW = hasHazard ? 292 : randInt(rng, 242, 266);
+                        bY = Math.max(255, prevY - randInt(rng, 56, 72));
+                    } else if (b === 2) {
+                        bW = randInt(rng, 228, 250);
+                        bY = Math.max(216, prevY - randInt(rng, 42, 58));
+                    } else if (b === 3) {
+                        bW = randInt(rng, 224, 246);
+                        bY = Math.min(384, prevY + randInt(rng, 48, 64));
+                    } else {
+                        bW = randInt(rng, 220, 240);
+                        bY = Math.min(396, prevY + randInt(rng, 32, 52));
+                    }
+
+                    if (b === 4) {
+                        lakeChasmEnd = cursorX - 24;
+                    }
+
+                    const crystalBox = {
+                        id: `${prefix}_b${bIdx++}`,
+                        x: cursorX,
+                        y: bY,
+                        w: bW,
+                        h: groundY - bY,
+                        isCrystalFormation: true,
+                        crystalColor: isObject100 ? 'turquoise' : nextColor()
+                    };
+                    boxes.push(crystalBox);
+
+                    // Recovery iron-crystal ladder on b === 1 (and on Object #100), always anchored over solid cavern floor!
+                    if (b === 1 || isObject100) {
+                        ladders.push({
+                            id: `${prefix}_lad${ladIdx++}`,
+                            x: crystalBox.x + 18,
+                            topY: crystalBox.y,
+                            bottomY: groundY,
+                            w: 38,
+                            isCrystalLadder: true
+                        });
+                    }
+
+                    if (hasHazard) {
+                        cacti.push({
+                            x: crystalBox.x + Math.round(bW * 0.5),
+                            y: crystalBox.y,
+                            w: 38,
+                            h: 42,
+                            isCrystalHazard: true
+                        });
+                    }
+
+                    prevY = bY;
+
+                    if (b === 1) {
+                        lakeChasmStart = cursorX + bW + 24;
+                    }
+
+                    // Connectors within the 5-crystal grotto
+                    if (b === 0 || b === 2 || b === 3) {
+                        cursorX += bW + randInt(rng, 108, 124);
+                    } else if (b === 1) {
+                        // Crossing over the Underground Reflective Lake between Crystal #2 and Crystal #3!
+                        const connMode = (g + (lvl % 3 === 0 ? 0 : (g === 0 ? 0 : lvl))) % 3;
+                        if (connMode === 0) {
+                            // High Fragile Bridge over the Underground Lake!
+                            const gap = 282;
+                            fragileBridges.push({
+                                id: `${prefix}_br${brIdx++}`,
+                                x: cursorX + bW + 70,
+                                y: bY + 18,
+                                w: 142,
+                                h: 16,
+                                breakDelay: bridgeDelay,
+                                state: 'INTACT',
+                                timer: 0
+                            });
+                            cursorX += bW + gap;
+                        } else if (connMode === 1) {
+                            // Suspended Glowing Crystal Turnik Bar
+                            const gap = 208;
+                            turniks.push({
+                                id: `${prefix}_tur${turIdx++}`,
+                                x: cursorX + bW + Math.round(gap * 0.5),
+                                y: Math.max(185, bY - 24),
+                                boxBottomY: groundY,
+                                length: 92,
+                                isCrystalTurnik: true
+                            });
+                            cursorX += bW + gap;
+                        } else {
+                            // Mineral-lit Hanging Chain Rope
+                            const gap = 252;
+                            ropes.push({
+                                id: `${prefix}_rop${ropIdx++}`,
+                                x: cursorX + bW + Math.round(gap * 0.5),
+                                anchorY: 56,
+                                length: 186,
+                                isCrystalRope: true
+                            });
+                            cursorX += bW + gap;
+                        }
+                    } else {
+                        cursorX += bW;
+                    }
+                }
+
+                if (lakeChasmEnd > lakeChasmStart + 180) {
+                    chasms.push({
+                        startX: lakeChasmStart,
+                        endX: lakeChasmEnd,
+                        hasLake: true,
+                        waterY: groundY + 32
+                    });
+                }
+
+                // Inter-Grotto Setpieces: Minecart Railways & Low Underground Lake Fragile Bridge Crossings!
+                if (!isLastGrotto) {
+                    if (g === 4) {
+                        // After 25 Crystal Objects: Signature Minecart Ride #1
+                        cursorX = buildMinecartRun(cursorX + 40, spec.forks1, baseCartSpeed);
+                    } else if (g === 11) {
+                        // After 60 Crystal Objects: Signature Minecart Ride #2
+                        cursorX = buildMinecartRun(cursorX + 40, Math.max(2, spec.forks1 - 1), Number((baseCartSpeed + 0.22).toFixed(2)));
+                    } else if (g === 16 && spec.extraCart) {
+                        // After 85 Crystal Objects (on advanced levels): Express Minecart Ride #3
+                        cursorX = buildMinecartRun(cursorX + 40, 2 + (lvl >= 156 ? 1 : 0), Number((baseCartSpeed + 0.38).toFixed(2)));
+                    } else if (g % 4 === 1) {
+                        // Low Underground Mirror Lake spanned by Twin Fragile Bridges!
+                        const lowLakeStart = cursorX + 54;
+                        const br1X = lowLakeStart + 82;
+                        const br2X = br1X + 138 + 88;
+                        fragileBridges.push({
+                            id: `${prefix}_br${brIdx++}`,
+                            x: br1X,
+                            y: 526,
+                            w: 138,
+                            h: 16,
+                            breakDelay: bridgeDelay,
+                            state: 'INTACT',
+                            timer: 0
+                        });
+                        fragileBridges.push({
+                            id: `${prefix}_br${brIdx++}`,
+                            x: br2X,
+                            y: 526,
+                            w: 138,
+                            h: 16,
+                            breakDelay: bridgeDelay,
+                            state: 'INTACT',
+                            timer: 0
+                        });
+                        const lowLakeEnd = br2X + 138 + 82;
+                        chasms.push({
+                            startX: lowLakeStart,
+                            endX: lowLakeEnd,
+                            hasLake: true,
+                            waterY: groundY + 32
+                        });
+                        cursorX = lowLakeEnd + 64;
+                    } else {
+                        cursorX += 116;
+                    }
+                }
+            }
+
+            const finBox = boxes[boxes.length - 1];
+            const worldWidth = finBox.x + finBox.w + 320;
+
+            levelsData[lvl] = {
+                id: lvl,
+                title: spec.title,
+                theme: "crystal",
+                hasThirst: false,
+                worldWidth: worldWidth,
+                groundY: groundY,
+                playerStartX: 160,
+                platforms: [
+                    { x: 0, y: groundY, w: worldWidth, h: 200, type: 'ground' }
+                ],
+                boxes: boxes,
+                ladders: ladders,
+                turniks: turniks,
+                ropes: ropes,
+                chasms: chasms,
+                fragileBridges: fragileBridges,
+                minecarts: minecarts,
+                cacti: cacti,
+                flag: {
+                    x: finBox.x + 255,
+                    y: finBox.y,
+                    poleHeight: 118,
+                    bannerW: 48,
+                    bannerH: 34,
+                    isCrystalFlag: true
+                }
+            };
+        });
+    })();
+
     let currentLevelData = levelsData[1];
 
     // --- LOCATION 5 (SAKURA, LEVELS 81-100) MAGMA EVENT & DEV COMMAND CONSOLE ---
@@ -20003,7 +20494,8 @@
         const lvl = levelObj || currentLevelData;
         const num = (typeof idx === 'number') ? idx : currentLevelIndex;
         if (!lvl) return (num >= 81 && num <= 100);
-        if (lvl.theme === 'night' || num >= 121) return false;
+        if (lvl.theme === 'crystal' || num >= 141) return false;
+        if (lvl.theme === 'night' || (num >= 121 && num <= 140)) return false;
         if (lvl.theme === 'sky' || (num >= 101 && num <= 120)) return false;
         return lvl.theme === 'sakura' || (num >= 81 && num <= 100);
     }
@@ -20208,12 +20700,13 @@
         resetMagmaSlicedObjects(currentLevelData);
 
         // Dynamic HUD control descriptions
-        const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
-        const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
-        const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-        const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-        const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+        const isCrystal = currentLevelData.theme === 'crystal' || currentLevelIndex >= 141;
+        const isNight = !isCrystal && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140));
+        const isSky = !isCrystal && !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakura = !isCrystal && !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const isDesert = !isCrystal && !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+        const isSnow = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+        const isNature = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
 
         // Location 5 (Sakura, Levels 81-100) Magma Event: 10% random chance or forced via MAGMA EVENT console command
         if (isSakura) {
@@ -20240,7 +20733,9 @@
                 ctrlTurnik.style.display = 'none';
             } else {
                 ctrlTurnik.style.display = 'block';
-                if (isNight) {
+                if (isCrystal) {
+                    ctrlTurnik.innerHTML = '<span>КРИСТАЛЛ-БАЛКА</span> A/D раскачка, Пробел рывок';
+                } else if (isNight) {
                     ctrlTurnik.innerHTML = '<span>НЕОН-ТУРНИК</span> A/D раскачка, Пробел рывок';
                 } else if (isSky) {
                     ctrlTurnik.innerHTML = '<span>ОБЛАКА / ПЕРЕКЛАДИНА</span> Отскок от облаков, раскачка A/D';
@@ -20260,7 +20755,9 @@
                 ctrlRope.style.display = 'none';
             } else {
                 ctrlRope.style.display = 'block';
-                if (isNight) {
+                if (isCrystal) {
+                    ctrlRope.innerHTML = '<span>ЦЕПЬ ШАХТЫ</span> A/D раскачка, Пробел рывок';
+                } else if (isNight) {
                     ctrlRope.innerHTML = '<span>ГОРОДСКОЙ ТРОС</span> A/D раскачка, Пробел рывок';
                 } else if (isSky) {
                     ctrlRope.innerHTML = '<span>НЕБЕСНАЯ ЦЕПЬ</span> Раскачка A/D, рывок Пробел';
@@ -20276,7 +20773,9 @@
             }
         }
         if (ctrlLadder) {
-            if (isNight) {
+            if (isCrystal) {
+                ctrlLadder.innerHTML = '<span>E</span> Шахтная лестница';
+            } else if (isNight) {
                 ctrlLadder.innerHTML = '<span>E</span> Пожарная лестница';
             } else if (isSky) {
                 ctrlLadder.innerHTML = '<span>E</span> Небесная лестница';
@@ -20293,7 +20792,10 @@
             }
         }
         if (ctrlKatana) {
-            if (isNight) {
+            if (isCrystal) {
+                ctrlKatana.style.display = 'block';
+                ctrlKatana.innerHTML = '<span>ВАГОН</span> S пригнуться &bull; A / D поворот';
+            } else if (isNight) {
                 ctrlKatana.style.display = 'block';
                 ctrlKatana.innerHTML = (levelNum === 140)
                     ? '<span>ЛКМ / F</span> Ударить робота &bull; Босс: <span>V+T+R+Ctrl</span>'
@@ -20337,7 +20839,7 @@
         }
 
         if (healthHud) {
-            if ((isDesert || isSakura || isSky || levelNum === 140) && currentState === STATES.PLAYING) {
+            if ((isDesert || isSakura || isSky || isCrystal || levelNum === 140) && currentState === STATES.PLAYING) {
                 healthHud.classList.remove('hidden');
                 updateHealthHud();
             } else {
@@ -20619,6 +21121,11 @@
                         defeatSubtextEl.textContent = 'Луч Полуночного Архонта пересилил ваш в столкновении (50 ур.)! Быстро нажимайте меняющиеся кнопки [A / W / S], чтобы пробить босса!';
                     }
                 }
+            } else if (source === 'crystalHazard') {
+                const defeatTitleEl = defeatScreen ? defeatScreen.querySelector('.defeat-title') : null;
+                const defeatSubtextEl = defeatScreen ? defeatScreen.querySelector('.defeat-subtext') : null;
+                if (defeatTitleEl) defeatTitleEl.textContent = '💎 Острые кристаллы пещеры';
+                if (defeatSubtextEl) defeatSubtextEl.textContent = 'Острые грани светящихся кристаллов нанесли смертельный урон! Перепрыгивайте кристальные наросты и берегите здоровье.';
             }
         }
     }
@@ -20631,11 +21138,12 @@
         4: { name: 'Исохшая земля', shortName: 'Исохшая земля', themeClass: 'theme-desert' },
         5: { name: 'Цветение сакуры', shortName: 'Цветение сакуры', themeClass: 'theme-sakura' },
         6: { name: 'Небесные острова', shortName: 'Небесные острова', themeClass: 'theme-sky' },
-        7: { name: 'Ночная Безмятежность', shortName: 'Ночная Безмятежность', themeClass: 'theme-night' }
+        7: { name: 'Ночная Безмятежность', shortName: 'Ночная Безмятежность', themeClass: 'theme-night' },
+        8: { name: 'Хрустальные недра', shortName: 'Хрустальные недра', themeClass: 'theme-crystal' }
     };
 
     function updatePaginationArrows(page) {
-        const allThemes = ['theme-building', 'theme-nature', 'theme-snow', 'theme-desert', 'theme-sakura', 'theme-sky', 'theme-night'];
+        const allThemes = ['theme-building', 'theme-nature', 'theme-snow', 'theme-desert', 'theme-sakura', 'theme-sky', 'theme-night', 'theme-crystal'];
 
         // Left / Previous Arrow (leads to page - 1)
         if (btnPrevPage) {
@@ -20660,7 +21168,7 @@
         if (btnNextPage) {
             btnNextPage.classList.remove(...allThemes, 'pulse-hint');
             const nextPage = page + 1;
-            if (nextPage <= 7 && PAGE_NAV_THEMES[nextPage]) {
+            if (nextPage <= 8 && PAGE_NAV_THEMES[nextPage]) {
                 const nextTheme = PAGE_NAV_THEMES[nextPage];
                 btnNextPage.disabled = false;
                 btnNextPage.classList.remove('disabled');
@@ -20681,8 +21189,9 @@
         if (!levelsGrid) return;
         levelsGrid.innerHTML = '';
         updatePaginationArrows(currentSelectPage);
-        if (dotPage6) dotPage6.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
-        if (dotPage7) dotPage7.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
+        if (dotPage6) dotPage6.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night', 'crystal');
+        if (dotPage7) dotPage7.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night', 'crystal');
+        if (dotPage8) dotPage8.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night', 'crystal');
 
         if (currentSelectPage === 1) {
             if (levelPageBadge) {
@@ -20920,18 +21429,18 @@
                 }
                 levelsGrid.appendChild(tile);
             }
-        } else {
-            // Page 7: Ночная Безмятежность (Level 121+)
+        } else if (currentSelectPage === 7) {
+            // Page 7: Ночная Безмятежность (Levels 121-140)
             if (levelPageBadge) {
                 levelPageBadge.textContent = '7 страница - Ночная Безмятежность';
                 levelPageBadge.className = 'level-page-badge page-night';
             }
-            [dotPage1, dotPage2, dotPage3, dotPage4, dotPage5, dotPage6].forEach(d => {
-                if (d) d.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night');
+            [dotPage1, dotPage2, dotPage3, dotPage4, dotPage5, dotPage6, dotPage8].forEach(d => {
+                if (d) d.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night', 'crystal');
             });
             if (dotPage7) {
                 dotPage7.classList.add('active', 'night');
-                dotPage7.classList.remove('nature', 'snow', 'desert', 'sakura', 'sky');
+                dotPage7.classList.remove('nature', 'snow', 'desert', 'sakura', 'sky', 'crystal');
             }
 
             for (let i = 121; i <= 140; i++) {
@@ -20957,13 +21466,42 @@
                 }
                 levelsGrid.appendChild(tile);
             }
+        } else {
+            // Page 8: Хрустальные недра (Levels 141-160, 141-159 unlocked, 160 reserved for Boss)
+            if (levelPageBadge) {
+                levelPageBadge.textContent = '8 страница - Хрустальные недра';
+                levelPageBadge.className = 'level-page-badge page-crystal';
+            }
+            [dotPage1, dotPage2, dotPage3, dotPage4, dotPage5, dotPage6, dotPage7].forEach(d => {
+                if (d) d.classList.remove('active', 'nature', 'snow', 'desert', 'sakura', 'sky', 'night', 'crystal');
+            });
+            if (dotPage8) {
+                dotPage8.classList.add('active', 'crystal');
+                dotPage8.classList.remove('nature', 'snow', 'desert', 'sakura', 'sky', 'night');
+            }
+
+            for (let i = 141; i <= 160; i++) {
+                const tile = document.createElement('div');
+                if (i <= unlockedPage8Levels && levelsData[i]) {
+                    tile.className = 'level-tile unlocked crystal';
+                    tile.innerHTML = `<span>${i}</span><span style="font-size: 0.62rem; display: block; font-weight: 700; letter-spacing: 0.4px;">💎 НЕДРА</span>`;
+                    const levelNum = i;
+                    tile.addEventListener('click', () => {
+                        startLevelWithFade(levelNum);
+                    });
+                } else {
+                    tile.className = 'level-tile locked crystal';
+                    tile.innerHTML = `<span>${i}</span><span class="lock-icon">🔒</span>`;
+                }
+                levelsGrid.appendChild(tile);
+            }
         }
     }
 
     if (btnNextPage) {
         btnNextPage.addEventListener('click', () => {
             initAudio();
-            if (currentSelectPage < 7) {
+            if (currentSelectPage < 8) {
                 currentSelectPage++;
                 playSound('jump');
                 generateLevelsGrid();
@@ -21059,6 +21597,17 @@
         });
     }
 
+    if (dotPage8) {
+        dotPage8.addEventListener('click', () => {
+            if (currentSelectPage !== 8) {
+                initAudio();
+                currentSelectPage = 8;
+                playSound('jump');
+                generateLevelsGrid();
+            }
+        });
+    }
+
     generateLevelsGrid();
 
     // Smooth Fade Transition Handler
@@ -21099,11 +21648,12 @@
                 startNightBossQuickRematchCutscene();
             } else {
                 hudOverlay.classList.remove('hidden');
-                const isNight = (currentLevelData.theme === 'night' || currentLevelIndex >= 121);
-                const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
-                const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-                const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-                const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+                const isCrystal = (currentLevelData.theme === 'crystal' || currentLevelIndex >= 141);
+                const isNight = !isCrystal && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140));
+                const isSky = !isCrystal && !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+                const isSakura = !isCrystal && !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+                const isDesert = !isCrystal && !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+                const isSnow = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
                 if (inventoryHud && isSnow) {
                     inventoryHud.classList.remove('hidden');
                 }
@@ -21111,7 +21661,7 @@
                     coldHud.classList.remove('hidden');
                     updateColdHud();
                 }
-                if (healthHud && (isDesert || isSakura || isSky || currentLevelIndex === 140)) {
+                if (healthHud && (isDesert || isSakura || isSky || isCrystal || currentLevelIndex === 140)) {
                     healthHud.classList.remove('hidden');
                     updateHealthHud();
                 }
@@ -34360,6 +34910,1704 @@
     }
 
     // =========================================================================
+    // --- PAGE 8: CRYSTAL CAVERNS («ХРУСТАЛЬНЫЕ НЕДРА», LEVELS 141-159) ---
+    // =========================================================================
+    const CRYSTAL_PALETTES = {
+        turquoise: {
+            dark: '#062c3d',
+            mid: '#0891b2',
+            bright: '#22d3ee',
+            edge: '#cffafe',
+            glow: 'rgba(34, 211, 238, 0.36)',
+            refl: 'rgba(34, 211, 238, 0.24)'
+        },
+        violet: {
+            dark: '#2e1065',
+            mid: '#7e22ce',
+            bright: '#c084fc',
+            edge: '#fae8ff',
+            glow: 'rgba(192, 132, 252, 0.36)',
+            refl: 'rgba(192, 132, 252, 0.24)'
+        },
+        yellow: {
+            dark: '#422006',
+            mid: '#ca8a04',
+            bright: '#facc15',
+            edge: '#fefce8',
+            glow: 'rgba(250, 204, 21, 0.34)',
+            refl: 'rgba(250, 204, 21, 0.22)'
+        }
+    };
+
+    function getCrystalPalette(kind) {
+        if (kind === 'violet') return CRYSTAL_PALETTES.violet;
+        if (kind === 'yellow') return CRYSTAL_PALETTES.yellow;
+        return CRYSTAL_PALETTES.turquoise;
+    }
+
+    // Floating bioluminescent crystal dust motes + falling cavern water droplets + water ripples
+    const crystalAmbientDust = [];
+    for (let i = 0; i < 54; i++) {
+        const col = i % 3 === 0 ? '#22d3ee' : (i % 3 === 1 ? '#c084fc' : '#facc15');
+        crystalAmbientDust.push({
+            x: (i * 89) % 1800,
+            y: 45 + ((i * 67) % 490),
+            r: 1.3 + (i % 4) * 0.65,
+            speedX: (i % 2 === 0 ? 1 : -1) * (0.12 + (i % 3) * 0.07),
+            speedY: -0.10 - (i % 3) * 0.05,
+            phase: i * 0.93,
+            color: col
+        });
+    }
+
+    const crystalWaterDrops = [];
+    const crystalWaterRipples = [];
+    let crystalDropSpawnTimer = 0.45;
+    let crystalEchoSoundTimer = 4.2;
+
+    function updateAmbientCrystal() {
+        const rm = MOTION.rmScale();
+        const dt = 0.016;
+
+        for (const d of crystalAmbientDust) {
+            d.x += d.speedX * rm;
+            d.y += d.speedY * rm;
+            d.phase += 0.03 * rm;
+            if (d.x < -40) d.x += 1840;
+            if (d.x > 1800) d.x -= 1840;
+            if (d.y < 30) d.y = 545;
+        }
+
+        // Periodic hollow subterranean water-drop echo during active cavern exploration
+        if (currentState === STATES.PLAYING && player.state !== 'DEFEAT') {
+            crystalEchoSoundTimer -= dt;
+            if (crystalEchoSoundTimer <= 0) {
+                crystalEchoSoundTimer = 6.2 + Math.random() * 3.6;
+                playSound('caveDripEcho');
+            }
+        }
+
+        // Spawn ceiling stalactite water droplets in visible world range
+        crystalDropSpawnTimer -= dt;
+        if (crystalDropSpawnTimer <= 0 && crystalWaterDrops.length < 18) {
+            crystalDropSpawnTimer = 0.24 + Math.random() * 0.34;
+            const scale = canvas.height / 675 || 1;
+            const viewW = canvas.width / scale;
+            const dropWorldX = cameraX + 60 + Math.random() * Math.max(400, viewW - 120);
+            crystalWaterDrops.push({
+                x: dropWorldX,
+                y: 36 + Math.random() * 54,
+                vy: 2.2 + Math.random() * 1.4,
+                color: Math.random() < 0.65 ? '#67e8f9' : '#e9d5ff'
+            });
+        }
+
+        const gY = currentLevelData ? currentLevelData.groundY : 540;
+        for (let i = crystalWaterDrops.length - 1; i >= 0; i--) {
+            const dr = crystalWaterDrops[i];
+            dr.vy = Math.min(11.5, dr.vy + 0.22);
+            dr.y += dr.vy;
+
+            let hitLake = false;
+            let surfaceY = gY;
+            if (currentLevelData && currentLevelData.chasms) {
+                for (const ch of currentLevelData.chasms) {
+                    if (dr.x >= ch.startX && dr.x <= ch.endX) {
+                        hitLake = true;
+                        surfaceY = ch.waterY || (gY + 32);
+                        break;
+                    }
+                }
+            }
+
+            if (dr.y >= surfaceY) {
+                crystalWaterRipples.push({
+                    x: dr.x,
+                    y: surfaceY,
+                    rx: 3,
+                    maxRx: hitLake ? 28 : 15,
+                    life: 1.0,
+                    color: dr.color
+                });
+                crystalWaterDrops.splice(i, 1);
+            }
+        }
+
+        for (let i = crystalWaterRipples.length - 1; i >= 0; i--) {
+            const rp = crystalWaterRipples[i];
+            rp.rx += (rp.maxRx - rp.rx) * 0.12 + 0.45;
+            rp.life -= 0.032;
+            if (rp.life <= 0) crystalWaterRipples.splice(i, 1);
+        }
+    }
+
+    function drawAmbientCrystal(scale) {
+        const rm = MOTION.rmScale();
+        ctx.save();
+
+        // 1. Floating bioluminescent crystal dust
+        for (const d of crystalAmbientDust) {
+            const sx = (((d.x - cameraX * 0.28) % 1800 + 1800) % 1800) * scale;
+            const sy = (d.y + Math.sin(d.phase) * 7 * rm - cameraY * 0.2) * scale;
+            if (sx < -20 || sx > canvas.width + 20) continue;
+
+            const alpha = 0.30 + 0.35 * (0.5 + 0.5 * Math.sin(d.phase * 1.5));
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = d.color;
+            ctx.shadowColor = d.color;
+            ctx.shadowBlur = 7 * scale;
+            ctx.beginPath();
+            ctx.arc(sx, sy, d.r * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // 2. Falling stalactite water droplets
+        for (const dr of crystalWaterDrops) {
+            const dx = (dr.x - cameraX) * scale;
+            const dy = (dr.y - cameraY) * scale;
+            if (dx < -20 || dx > canvas.width + 20) continue;
+            ctx.globalAlpha = 0.78;
+            ctx.strokeStyle = dr.color;
+            ctx.lineWidth = 1.6 * scale;
+            ctx.beginPath();
+            ctx.moveTo(dx, dy - 7 * scale);
+            ctx.lineTo(dx, dy);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(dx, dy, 1.7 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 3. Expanding droplet ripples on wet stone & underground lakes
+        for (const rp of crystalWaterRipples) {
+            const rx = (rp.x - cameraX) * scale;
+            const ry = (rp.y - cameraY) * scale;
+            if (rx < -50 || rx > canvas.width + 50) continue;
+            ctx.globalAlpha = Math.max(0, rp.life * 0.65);
+            ctx.strokeStyle = rp.color;
+            ctx.lineWidth = 1.4 * scale;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, rp.rx * scale, rp.rx * 0.24 * scale, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function drawCrystalCavernBackground(scale) {
+        const t = Date.now() * 0.001;
+        const horizonY = ((currentLevelData ? currentLevelData.groundY : 540) - cameraY) * scale;
+
+        // 1. Deep Abyssal Dark-Blue & Obsidian Black Cavern Vault Gradient
+        const caveGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        caveGrad.addColorStop(0, '#02040a');
+        caveGrad.addColorStop(0.28, '#050b1c');
+        caveGrad.addColorStop(0.66, '#0a1631');
+        caveGrad.addColorStop(0.92, '#071024');
+        caveGrad.addColorStop(1, '#02050d');
+        ctx.fillStyle = caveGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 2. Ancient Untouched Subterranean Rock Arches & Rare Wet-Wall Light Glints (Parallax 0.06)
+        ctx.save();
+        const archStep = 280 * scale;
+        const archOff = -(cameraX * 0.06 * scale) % archStep;
+        for (let ax = archOff - archStep; ax < canvas.width + archStep * 2; ax += archStep) {
+            const idx = Math.abs(Math.round((ax - archOff) / archStep));
+
+            // Massive dark slate cavern pillar
+            ctx.fillStyle = idx % 2 === 0 ? '#040814' : '#070f23';
+            const pilW = (64 + (idx % 3) * 18) * scale;
+            ctx.beginPath();
+            ctx.moveTo(ax, 0);
+            ctx.lineTo(ax + pilW * 1.35, 0);
+            ctx.lineTo(ax + pilW * 0.85, horizonY * 0.55);
+            ctx.lineTo(ax + pilW * 1.25, canvas.height);
+            ctx.lineTo(ax - pilW * 0.15, canvas.height);
+            ctx.lineTo(ax + pilW * 0.18, horizonY * 0.48);
+            ctx.closePath();
+            ctx.fill();
+
+            // Rare shimmering wet-stone specular highlight catching crystal light!
+            const glintPulse = 0.08 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.85 + idx * 1.9), 3);
+            const glintCol = idx % 3 === 0
+                ? `rgba(103, 232, 249, ${glintPulse.toFixed(3)})`
+                : (idx % 3 === 1 ? `rgba(216, 180, 254, ${glintPulse.toFixed(3)})` : `rgba(254, 240, 138, ${glintPulse.toFixed(3)})`);
+            ctx.strokeStyle = glintCol;
+            ctx.lineWidth = 2.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(ax + pilW * 0.78, 70 * scale);
+            ctx.lineTo(ax + pilW * 0.64, 235 * scale);
+            ctx.lineTo(ax + pilW * 0.82, 390 * scale);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // 3. Mid-Ground Bioluminescent Geode Spires & Jagged Ceiling Stalactites (Parallax 0.14)
+        ctx.save();
+        const spireStep = 230 * scale;
+        const spireOff = -(cameraX * 0.14 * scale) % spireStep;
+        const palKeys = ['turquoise', 'violet', 'yellow'];
+        for (let sx = spireOff - spireStep; sx < canvas.width + spireStep * 2; sx += spireStep) {
+            const idx = Math.abs(Math.round((sx - spireOff) / spireStep));
+            const pal = getCrystalPalette(palKeys[idx % 3]);
+
+            // Jagged dark ceiling stalactite cluster
+            const stalH = (76 + (idx * 29) % 88) * scale;
+            ctx.fillStyle = '#040812';
+            ctx.beginPath();
+            ctx.moveTo(sx - 36 * scale, 0);
+            ctx.lineTo(sx + 42 * scale, 0);
+            ctx.lineTo(sx + 6 * scale, stalH);
+            ctx.lineTo(sx - 12 * scale, stalH * 0.68);
+            ctx.closePath();
+            ctx.fill();
+
+            // Glowing crystal tip embedded in ceiling stalactite
+            ctx.fillStyle = pal.bright;
+            ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 1.6 + idx);
+            ctx.beginPath();
+            ctx.moveTo(sx - 4 * scale, stalH * 0.62);
+            ctx.lineTo(sx + 12 * scale, stalH * 0.66);
+            ctx.lineTo(sx + 5 * scale, stalH + 14 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            // Distant glowing background crystal cluster rising from cavern mist
+            const bgCrystalH = (85 + (idx * 37) % 95) * scale;
+            const bgY = horizonY + 12 * scale;
+            const halo = ctx.createRadialGradient(sx + 70 * scale, bgY - bgCrystalH * 0.5, 4 * scale, sx + 70 * scale, bgY - bgCrystalH * 0.5, 85 * scale);
+            halo.addColorStop(0, pal.glow);
+            halo.addColorStop(1, 'rgba(2, 6, 23, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(sx + 70 * scale, bgY - bgCrystalH * 0.5, 85 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = pal.mid;
+            ctx.globalAlpha = 0.42;
+            ctx.beginPath();
+            ctx.moveTo(sx + 48 * scale, bgY);
+            ctx.lineTo(sx + 64 * scale, bgY - bgCrystalH);
+            ctx.lineTo(sx + 78 * scale, bgY - bgCrystalH * 0.86);
+            ctx.lineTo(sx + 92 * scale, bgY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+
+        // 4. Floating glowing crystal dust & water droplets
+        drawAmbientCrystal(scale);
+    }
+
+    function drawCrystalGroundPlatform(plat, scale) {
+        const drawX = (plat.x - cameraX) * scale;
+        const drawY = (plat.y - cameraY) * scale;
+        const drawW = plat.w * scale;
+        const drawH = plat.h * scale;
+
+        // Deep dark-blue & obsidian stone slab
+        const rockGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
+        rockGrad.addColorStop(0, '#0d1b38');
+        rockGrad.addColorStop(0.24, '#070f22');
+        rockGrad.addColorStop(1, '#02050c');
+        ctx.fillStyle = rockGrad;
+        ctx.fillRect(drawX, drawY, drawW, drawH);
+
+        // Damp cavern stone rim with cool wet glint
+        ctx.fillStyle = '#1e3a5f';
+        ctx.fillRect(drawX, drawY, drawW, 6 * scale);
+        ctx.fillStyle = 'rgba(103, 232, 249, 0.38)';
+        ctx.fillRect(drawX, drawY, drawW, 2 * scale);
+
+        // Embedded small glowing crystal veins along the dark stone floor
+        const veinStep = 130;
+        const visMin = Math.max(plat.x, Math.floor((cameraX - 80) / veinStep) * veinStep);
+        const visMax = Math.min(plat.x + plat.w, Math.ceil((cameraX + canvas.width / scale + 80) / veinStep) * veinStep);
+        for (let wx = visMin; wx <= visMax; wx += veinStep) {
+            const vx = (wx - cameraX) * scale;
+            const kind = (Math.abs(wx / veinStep) % 3 === 0) ? '#22d3ee' : ((Math.abs(wx / veinStep) % 3 === 1) ? '#c084fc' : '#facc15');
+            ctx.strokeStyle = kind;
+            ctx.globalAlpha = 0.42;
+            ctx.lineWidth = 1.8 * scale;
+            ctx.beginPath();
+            ctx.moveTo(vx, drawY + 11 * scale);
+            ctx.lineTo(vx + 18 * scale, drawY + 19 * scale);
+            ctx.lineTo(vx + 34 * scale, drawY + 14 * scale);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    function drawCrystalChasmsAndLakes(scale) {
+        if (!currentLevelData || !currentLevelData.chasms) return;
+        const gY = currentLevelData.groundY;
+        const t = Date.now() * 0.002;
+
+        for (const ch of currentLevelData.chasms) {
+            const x1 = (ch.startX - cameraX) * scale;
+            const x2 = (ch.endX - cameraX) * scale;
+            const w = x2 - x1;
+            if (x2 < -120 * scale || x1 > canvas.width + 120 * scale) continue;
+
+            const topY = (gY - cameraY) * scale;
+            const waterWorldY = ch.waterY || (gY + 32);
+            const waterY = (waterWorldY - cameraY) * scale;
+            const botY = canvas.height + 80 * scale;
+
+            ctx.save();
+            // Carve out the ground platform across the chasm
+            ctx.fillStyle = '#030713';
+            ctx.fillRect(x1, topY - 2 * scale, w, botY - topY + 10 * scale);
+
+            // Underground Mirror Lake with Crystal Reflections!
+            const lakeGrad = ctx.createLinearGradient(0, waterY, 0, botY);
+            lakeGrad.addColorStop(0, 'rgba(8, 25, 56, 0.94)');
+            lakeGrad.addColorStop(0.45, 'rgba(4, 12, 30, 0.98)');
+            lakeGrad.addColorStop(1, '#010308');
+            ctx.fillStyle = lakeGrad;
+            ctx.fillRect(x1, waterY, w, botY - waterY);
+
+            // Inverted glowing reflections of crystals & cavern lights in the calm subterranean lake!
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x1, waterY, w, botY - waterY);
+            ctx.clip();
+
+            const reflKinds = ['turquoise', 'violet', 'yellow'];
+            const stepWorld = 135;
+            const startRefl = Math.floor(ch.startX / stepWorld) * stepWorld;
+            for (let rxWorld = startRefl; rxWorld <= ch.endX + stepWorld; rxWorld += stepWorld) {
+                const pal = getCrystalPalette(reflKinds[Math.abs(Math.round(rxWorld / stepWorld)) % 3]);
+                const rx = (rxWorld - cameraX) * scale;
+                const shimmer = Math.sin(t * 1.8 + rxWorld * 0.03) * 4 * scale;
+                const reflH = (48 + (Math.abs(rxWorld) % 40)) * scale;
+
+                const rGrad = ctx.createLinearGradient(rx, waterY, rx, waterY + reflH);
+                rGrad.addColorStop(0, pal.refl);
+                rGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+                ctx.fillStyle = rGrad;
+                ctx.beginPath();
+                ctx.moveTo(rx - 22 * scale + shimmer * 0.4, waterY);
+                ctx.lineTo(rx + 22 * scale + shimmer * 0.4, waterY);
+                ctx.lineTo(rx + 5 * scale + shimmer, waterY + reflH);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Also mirror any foreground giant crystal formations standing above/near this lake!
+            if (currentLevelData.boxes) {
+                for (const b of currentLevelData.boxes) {
+                    if (b.x + b.w < ch.startX - 40 || b.x > ch.endX + 40) continue;
+                    const pal = getCrystalPalette(b.crystalColor);
+                    const bx = (b.x - cameraX) * scale;
+                    const bw = b.w * scale;
+                    const rGrad = ctx.createLinearGradient(0, waterY, 0, waterY + 68 * scale);
+                    rGrad.addColorStop(0, pal.glow);
+                    rGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+                    ctx.fillStyle = rGrad;
+                    ctx.fillRect(bx, waterY, bw, 68 * scale);
+                }
+            }
+
+            // Gentle horizontal water-surface caustic reflection lines
+            ctx.strokeStyle = 'rgba(103, 232, 249, 0.32)';
+            ctx.lineWidth = 1.4 * scale;
+            for (let row = 0; row < 3; row++) {
+                const wy = waterY + (5 + row * 12) * scale;
+                const waveX = Math.sin(t * 1.5 + row * 1.7) * 10 * scale;
+                ctx.beginPath();
+                ctx.moveTo(x1 + 12 * scale + waveX, wy);
+                ctx.lineTo(x2 - 12 * scale + waveX, wy);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Crisp luminous water meniscus line
+            const surfGrad = ctx.createLinearGradient(x1, waterY, x2, waterY);
+            surfGrad.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
+            surfGrad.addColorStop(0.5, 'rgba(192, 132, 252, 0.65)');
+            surfGrad.addColorStop(1, 'rgba(250, 204, 21, 0.50)');
+            ctx.fillStyle = surfGrad;
+            ctx.fillRect(x1, waterY, w, 2.2 * scale);
+
+            // Jagged rocky chasm ledges on left and right banks
+            ctx.fillStyle = '#071126';
+            ctx.fillRect(x1 - 7 * scale, topY, 9 * scale, botY - topY);
+            ctx.fillRect(x2 - 2 * scale, topY, 9 * scale, botY - topY);
+
+            ctx.restore();
+        }
+    }
+
+    // Giant Sharp Glowing Crystal Formations (replaces ordinary rectangular platforms/obstacles!)
+    function drawCrystalFormation(box, scale) {
+        const drawX = (box.x - cameraX) * scale;
+        const drawY = (box.y - cameraY) * scale;
+        const drawW = box.w * scale;
+        const drawH = box.h * scale;
+        if (drawX + drawW < -140 * scale || drawX > canvas.width + 140 * scale) return;
+
+        const pal = getCrystalPalette(box.crystalColor);
+        const botY = drawY + drawH;
+
+        ctx.save();
+
+        // 1. Soft bioluminescent aura around the crystal formation
+        const cx = drawX + drawW * 0.5;
+        const cy = drawY + Math.min(drawH * 0.45, 90 * scale);
+        const haloR = Math.max(drawW * 0.72, 95 * scale);
+        const halo = ctx.createRadialGradient(cx, cy, 8 * scale, cx, cy, haloR);
+        halo.addColorStop(0, pal.glow);
+        halo.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Jagged Side Crystal Shards jutting out from the base rock
+        const drawSideShard = (baseX, baseY, tipX, tipY, shardW) => {
+            ctx.fillStyle = pal.mid;
+            ctx.beginPath();
+            ctx.moveTo(baseX - shardW * 0.5, baseY);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(baseX + shardW * 0.5, baseY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = pal.edge;
+            ctx.lineWidth = 1.3 * scale;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(baseX, baseY);
+            ctx.stroke();
+        };
+
+        if (drawH > 70 * scale) {
+            drawSideShard(drawX + 8 * scale, botY, drawX - 15 * scale, botY - Math.min(58 * scale, drawH * 0.55), 22 * scale);
+            drawSideShard(drawX + drawW - 8 * scale, botY, drawX + drawW + 15 * scale, botY - Math.min(54 * scale, drawH * 0.5), 22 * scale);
+        }
+
+        // 3. Main Multi-Faceted Giant Crystal Cluster Body (exact top shelf [drawX, drawX+drawW] at drawY!)
+        const bodyGrad = ctx.createLinearGradient(drawX, drawY, drawX + drawW, botY);
+        bodyGrad.addColorStop(0, pal.bright);
+        bodyGrad.addColorStop(0.42, pal.mid);
+        bodyGrad.addColorStop(1, pal.dark);
+        ctx.fillStyle = bodyGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(drawX, drawY + 6 * scale);
+        ctx.lineTo(drawX + 8 * scale, drawY);
+        ctx.lineTo(drawX + drawW - 8 * scale, drawY);
+        ctx.lineTo(drawX + drawW, drawY + 6 * scale);
+        ctx.lineTo(drawX + drawW - 6 * scale, botY);
+        ctx.lineTo(drawX + 6 * scale, botY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Internal geometric crystal prism columns & bright facet planes
+        const colCount = Math.max(2, Math.min(6, Math.round(box.w / 62)));
+        const colW = drawW / colCount;
+        for (let c = 0; c < colCount; c++) {
+            const lx = drawX + c * colW;
+            const mx = lx + colW * 0.5;
+            const rx = lx + colW;
+
+            // Left bright lit facet of each hexagonal prism
+            ctx.fillStyle = c % 2 === 0 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.08)';
+            ctx.beginPath();
+            ctx.moveTo(lx + 2 * scale, drawY + 8 * scale);
+            ctx.lineTo(mx, drawY);
+            ctx.lineTo(mx, botY);
+            ctx.lineTo(lx + 3 * scale, botY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Vertical crystal ridge line
+            ctx.strokeStyle = pal.edge;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 1.4 * scale;
+            ctx.beginPath();
+            ctx.moveTo(mx, drawY);
+            ctx.lineTo(mx, botY - 10 * scale);
+            ctx.stroke();
+
+            if (c > 0) {
+                ctx.globalAlpha = 0.32;
+                ctx.beginPath();
+                ctx.moveTo(lx, drawY + 4 * scale);
+                ctx.lineTo(lx, botY);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // Top Crystalline Walkable Ridge Crown (glowing bevel)
+        ctx.fillStyle = pal.edge;
+        ctx.fillRect(drawX + 6 * scale, drawY, drawW - 12 * scale, 3.5 * scale);
+
+        // Dark obsidian stone collar gripping the base of the crystal cluster
+        const baseH = Math.min(24 * scale, drawH * 0.28);
+        ctx.fillStyle = '#050b18';
+        ctx.beginPath();
+        ctx.moveTo(drawX - 6 * scale, botY);
+        ctx.lineTo(drawX + 10 * scale, botY - baseH);
+        ctx.lineTo(drawX + drawW * 0.35, botY - baseH * 0.55);
+        ctx.lineTo(drawX + drawW * 0.68, botY - baseH * 1.05);
+        ctx.lineTo(drawX + drawW - 8 * scale, botY - baseH * 0.7);
+        ctx.lineTo(drawX + drawW + 6 * scale, botY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawCrystalLadder(lad, scale) {
+        const drawX = (lad.x - cameraX) * scale;
+        const topY = (lad.topY - cameraY) * scale;
+        const botY = (lad.bottomY - cameraY) * scale;
+        if (drawX < -80 * scale || drawX > canvas.width + 80 * scale) return;
+
+        const w = (lad.w || 38) * scale;
+        const lx = drawX - w * 0.5;
+        const rx = drawX + w * 0.5;
+
+        ctx.save();
+        // Dark forged-iron miner's rails with glowing turquoise crystal rivets
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4.2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(lx, topY);
+        ctx.lineTo(lx, botY);
+        ctx.moveTo(rx, topY);
+        ctx.lineTo(rx, botY);
+        ctx.stroke();
+
+        const step = 22;
+        for (let ryWorld = lad.topY + 12; ryWorld <= lad.bottomY - 8; ryWorld += step) {
+            const ry = (ryWorld - cameraY) * scale;
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = 3 * scale;
+            ctx.beginPath();
+            ctx.moveTo(lx + 2 * scale, ry);
+            ctx.lineTo(rx - 2 * scale, ry);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(lx, topY, 4 * scale, 0, Math.PI * 2);
+        ctx.arc(rx, topY, 4 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawCrystalTurnik(tur, scale) {
+        const drawX = (tur.x - cameraX) * scale;
+        const drawY = (tur.y - cameraY) * scale;
+        const barLen = (tur.length || 90) * scale;
+        if (drawX < -140 * scale || drawX > canvas.width + 140 * scale) return;
+
+        ctx.save();
+        // Ceiling chains anchoring the crystal bar
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(drawX - barLen * 0.42, 0);
+        ctx.lineTo(drawX - barLen * 0.42, drawY);
+        ctx.moveTo(drawX + barLen * 0.42, 0);
+        ctx.lineTo(drawX + barLen * 0.42, drawY);
+        ctx.stroke();
+
+        // Glowing Turquoise-Violet Crystal Bar
+        const grad = ctx.createLinearGradient(drawX - barLen * 0.5, drawY, drawX + barLen * 0.5, drawY);
+        grad.addColorStop(0, '#22d3ee');
+        grad.addColorStop(0.5, '#e879f9');
+        grad.addColorStop(1, '#22d3ee');
+        ctx.strokeStyle = grad;
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 10 * scale;
+        ctx.lineWidth = 6.5 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(drawX - barLen * 0.5, drawY);
+        ctx.lineTo(drawX + barLen * 0.5, drawY);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(drawX - barLen * 0.5, drawY, 4.8 * scale, 0, Math.PI * 2);
+        ctx.arc(drawX + barLen * 0.5, drawY, 4.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawCrystalRope(rope, scale) {
+        const ax = (rope.x - cameraX) * scale;
+        const ay = (rope.anchorY - cameraY) * scale;
+        const len = (rope.length || 190) * scale;
+        if (ax < -160 * scale || ax > canvas.width + 160 * scale) return;
+
+        let angle = 0;
+        if (player.state === 'ROPE' && player.activeRope && player.activeRope.id === rope.id) {
+            angle = player.ropeAngle;
+        } else {
+            angle = Math.sin(Date.now() * 0.002 + rope.x) * 0.04;
+        }
+        const ex = ax + Math.sin(angle) * len;
+        const ey = ay + Math.cos(angle) * len;
+
+        ctx.save();
+        // Ceiling crystal cluster anchor
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.moveTo(ax - 12 * scale, ay - 4 * scale);
+        ctx.lineTo(ax + 12 * scale, ay - 4 * scale);
+        ctx.lineTo(ax, ay + 12 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mineral-lit iron chain cable
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 5 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 1.8 * scale;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Glowing neon-yellow crystal lantern handle at the bottom knot
+        ctx.fillStyle = '#facc15';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 10 * scale;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - 8 * scale);
+        ctx.lineTo(ex + 6 * scale, ey);
+        ctx.lineTo(ex, ey + 9 * scale);
+        ctx.lineTo(ex - 6 * scale, ey);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawCrystalHazard(haz, scale) {
+        const cx = (haz.x - cameraX) * scale;
+        const cy = (haz.y - cameraY) * scale;
+        const w = (haz.w || 38) * scale;
+        const h = (haz.h || 42) * scale;
+        if (cx < -90 * scale || cx > canvas.width + 90 * scale) return;
+
+        ctx.save();
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 10 * scale;
+        const spikes = [
+            { ox: -w * 0.34, th: h * 0.72, tw: w * 0.28, col: '#eab308' },
+            { ox: 0, th: h, tw: w * 0.36, col: '#fde047' },
+            { ox: w * 0.34, th: h * 0.76, tw: w * 0.28, col: '#facc15' }
+        ];
+        for (const sp of spikes) {
+            ctx.fillStyle = sp.col;
+            ctx.beginPath();
+            ctx.moveTo(cx + sp.ox - sp.tw * 0.5, cy);
+            ctx.lineTo(cx + sp.ox, cy - sp.th);
+            ctx.lineTo(cx + sp.ox + sp.tw * 0.5, cy);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawCrystalFlag(flag, scale) {
+        const fx = (flag.x - cameraX) * scale;
+        const fy = (flag.y - cameraY) * scale;
+        if (fx < -120 * scale || fx > canvas.width + 120 * scale) return;
+
+        const poleH = (flag.poleHeight || 116) * scale;
+        const t = Date.now() * 0.004;
+
+        ctx.save();
+        // Dark obsidian pedestal
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(fx - 18 * scale, fy);
+        ctx.lineTo(fx - 11 * scale, fy - 14 * scale);
+        ctx.lineTo(fx + 11 * scale, fy - 14 * scale);
+        ctx.lineTo(fx + 18 * scale, fy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Crystalline resonance staff
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy - 14 * scale);
+        ctx.lineTo(fx, fy - poleH);
+        ctx.stroke();
+
+        // Levitating Prismatic Crystal Diamond Beacon at the apex
+        const bob = Math.sin(t) * 4 * scale;
+        const topY = fy - poleH - 12 * scale + bob;
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 16 * scale;
+        const gemGrad = ctx.createLinearGradient(fx, topY - 16 * scale, fx, topY + 16 * scale);
+        gemGrad.addColorStop(0, '#fef08a');
+        gemGrad.addColorStop(0.5, '#22d3ee');
+        gemGrad.addColorStop(1, '#c084fc');
+        ctx.fillStyle = gemGrad;
+        ctx.beginPath();
+        ctx.moveTo(fx, topY - 17 * scale);
+        ctx.lineTo(fx + 12 * scale, topY);
+        ctx.lineTo(fx, topY + 17 * scale);
+        ctx.lineTo(fx - 12 * scale, topY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Holographic shimmering crystal pennant banner
+        const wave = Math.sin(t * 1.4) * 5 * scale;
+        const bTop = fy - poleH + 6 * scale;
+        const bW = (flag.bannerW || 48) * scale;
+        const bH = (flag.bannerH || 32) * scale;
+        const bGrad = ctx.createLinearGradient(fx, bTop, fx + bW, bTop + bH);
+        bGrad.addColorStop(0, 'rgba(34, 211, 238, 0.92)');
+        bGrad.addColorStop(0.6, 'rgba(168, 85, 247, 0.9)');
+        bGrad.addColorStop(1, 'rgba(250, 204, 21, 0.92)');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.moveTo(fx, bTop);
+        ctx.quadraticCurveTo(fx + bW * 0.5, bTop + wave, fx + bW, bTop + bH * 0.5 + wave * 0.5);
+        ctx.quadraticCurveTo(fx + bW * 0.5, bTop + bH + wave, fx, bTop + bH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // --- FRAGILE BRIDGES (ХРУПКИЕ МОСТЫ НАД ОЗЁРАМИ И ПРОПАСТЯМИ) ---
+    function resetFragileBridges() {
+        if (!currentLevelData || !currentLevelData.fragileBridges) return;
+        for (const br of currentLevelData.fragileBridges) {
+            br.state = 'INTACT';
+            br.timer = 0;
+        }
+    }
+
+    function updateFragileBridges() {
+        if (!currentLevelData || !currentLevelData.fragileBridges) return;
+        const dt = 0.016;
+        for (const br of currentLevelData.fragileBridges) {
+            if (br.state === 'SHAKING') {
+                br.timer += dt;
+                if (Math.random() < 0.35) {
+                    particles.push({
+                        x: br.x + Math.random() * br.w,
+                        y: br.y + 8,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: 1.2 + Math.random() * 2.2,
+                        size: 2.2 + Math.random() * 2.6,
+                        color: Math.random() < 0.5 ? '#67e8f9' : '#475569',
+                        life: 0.45,
+                        decay: 0.035
+                    });
+                }
+                if (br.timer >= (br.breakDelay || 0.62)) {
+                    br.state = 'BROKEN';
+                    br.timer = 0;
+                    playSound('bridgeCollapse');
+                    vfx()?.explosion({ x: br.x + br.w * 0.5, y: br.y + 6, preset: 'crystal', scale: 0.72 });
+                    for (let p = 0; p < 16; p++) {
+                        particles.push({
+                            x: br.x + Math.random() * br.w,
+                            y: br.y + (Math.random() - 0.5) * 10,
+                            vx: (Math.random() - 0.5) * 5,
+                            vy: 1 + Math.random() * 4.5,
+                            size: 3.5 + Math.random() * 4.5,
+                            color: p % 3 === 0 ? '#22d3ee' : (p % 2 === 0 ? '#334155' : '#92400e'),
+                            life: 0.7,
+                            decay: 0.028
+                        });
+                    }
+                }
+            } else if (br.state === 'BROKEN') {
+                br.timer += dt;
+                if (br.timer >= 3.8) {
+                    br.state = 'INTACT';
+                    br.timer = 0;
+                }
+            }
+        }
+    }
+
+    function drawFragileBridges(scale) {
+        if (!currentLevelData || !currentLevelData.fragileBridges) return;
+        for (const br of currentLevelData.fragileBridges) {
+            const bx = (br.x - cameraX) * scale;
+            const by = (br.y - cameraY) * scale;
+            const bw = br.w * scale;
+            const bh = (br.h || 16) * scale;
+            if (bx + bw < -100 * scale || bx > canvas.width + 100 * scale) continue;
+
+            ctx.save();
+            // Anchor posts at both ends of the fragile bridge
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 1.6 * scale;
+            ctx.fillRect(bx - 5 * scale, by - 6 * scale, 8 * scale, 22 * scale);
+            ctx.strokeRect(bx - 5 * scale, by - 6 * scale, 8 * scale, 22 * scale);
+            ctx.fillRect(bx + bw - 3 * scale, by - 6 * scale, 8 * scale, 22 * scale);
+            ctx.strokeRect(bx + bw - 3 * scale, by - 6 * scale, 8 * scale, 22 * scale);
+
+            if (br.state === 'BROKEN') {
+                // Broken dangling rope stubs on both sides
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 2.2 * scale;
+                ctx.beginPath();
+                ctx.moveTo(bx + 2 * scale, by + 4 * scale);
+                ctx.lineTo(bx + 14 * scale, by + 22 * scale);
+                ctx.moveTo(bx + bw - 2 * scale, by + 4 * scale);
+                ctx.lineTo(bx + bw - 14 * scale, by + 22 * scale);
+                ctx.stroke();
+                ctx.restore();
+                continue;
+            }
+
+            const jitterX = br.state === 'SHAKING' ? (Math.random() - 0.5) * 4.5 * scale : 0;
+            const jitterY = br.state === 'SHAKING' ? (Math.random() - 0.5) * 3.5 * scale : 0;
+            ctx.translate(jitterX, jitterY);
+
+            // Suspension cable underneath
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2.2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(bx, by + bh * 0.7);
+            ctx.quadraticCurveTo(bx + bw * 0.5, by + bh * 1.25, bx + bw, by + bh * 0.7);
+            ctx.stroke();
+
+            // Segmented weathered slate & timber slabs with glowing crystal fracture seams!
+            const segCount = Math.max(4, Math.round(br.w / 30));
+            const segW = bw / segCount;
+            for (let s = 0; s < segCount; s++) {
+                const sx = bx + s * segW + 1.5 * scale;
+                const sw = segW - 3 * scale;
+                ctx.fillStyle = s % 2 === 0 ? '#1e293b' : '#0f172a';
+                ctx.strokeStyle = br.state === 'SHAKING' ? '#facc15' : 'rgba(103, 232, 249, 0.55)';
+                ctx.lineWidth = (br.state === 'SHAKING' ? 2.0 : 1.3) * scale;
+                ctx.fillRect(sx, by, sw, bh * 0.75);
+                ctx.strokeRect(sx, by, sw, bh * 0.75);
+
+                // Glowing crack fissure down the slab
+                ctx.strokeStyle = br.state === 'SHAKING' ? '#fde047' : 'rgba(192, 132, 252, 0.7)';
+                ctx.lineWidth = 1.4 * scale;
+                ctx.beginPath();
+                ctx.moveTo(sx + sw * 0.45, by);
+                ctx.lineTo(sx + sw * 0.62, by + bh * 0.4);
+                ctx.lineTo(sx + sw * 0.38, by + bh * 0.75);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+    }
+
+    // --- CAVERN MINECART SYSTEM (ВАГОНЕТКА: S — ПРИГНУТЬСЯ, A / D — ПОВЕРНУТЬ ПО СЛОВАМ НА ТАБЛИЧКЕ, СТРЕЛКИ НЕ РАБОТАЮТ!) ---
+    const minecartSplinters = [];
+
+    function resetCrystalMinecarts() {
+        minecartSplinters.length = 0;
+        cartKeys.sDown = false;
+        cartKeys.aPressedThisFrame = false;
+        cartKeys.dPressedThisFrame = false;
+        if (player) player.activeMinecart = null;
+        if (!currentLevelData || !currentLevelData.minecarts) return;
+        for (const cart of currentLevelData.minecarts) {
+            cart.x = cart.startX;
+            cart.y = cart.railY;
+            cart.state = 'WAITING'; // 'WAITING' | 'RIDING' | 'ARRIVED' | 'DERAILED'
+            cart.currentSpeed = 0;
+            cart.isDucking = false;
+            cart.branchOffsetY = 0;
+            cart.wheelAngle = 0;
+            cart.derailVx = 0;
+            cart.derailVy = 0;
+            cart.derailAngle = 0;
+            cart.derailRotVel = 0;
+            if (cart.forks) {
+                for (const fk of cart.forks) {
+                    // Default unswitched track points toward the boarded-up dead end unless player reads the sign & presses A or D!
+                    fk.selectedDir = (fk.requiredDir === 'LEFT') ? 'RIGHT' : 'LEFT';
+                    fk.switchFlash = 0;
+                    fk.planksBroken = false;
+                }
+            }
+        }
+    }
+
+    function boardCrystalMinecart(cart) {
+        if (!cart || cart.state !== 'WAITING' || player.state === 'DEFEAT' || player.state === 'VICTORY') return false;
+        cart.state = 'RIDING';
+        cart.x = cart.startX;
+        cart.y = cart.railY;
+        cart.currentSpeed = 3.8;
+        cart.isDucking = Boolean(cartKeys.sDown);
+        cart.branchOffsetY = 0;
+
+        player.state = 'MINECART';
+        player.activeMinecart = cart;
+        player.x = cart.x;
+        player.y = cart.railY - 8;
+        player.vx = 0;
+        player.vy = 0;
+        player.facing = 1;
+        player.grounded = false;
+        player.isCrouching = false;
+        player.height = 76;
+        if (ledgeHint) ledgeHint.classList.add('hidden');
+        playSound('cartBoard');
+        return true;
+    }
+
+    function tryBoardNearbyMinecart() {
+        if (!currentLevelData || !currentLevelData.minecarts || player.state === 'MINECART') return false;
+        for (const cart of currentLevelData.minecarts) {
+            if (cart.state === 'WAITING' && Math.abs(player.x - cart.x) < 68 && Math.abs(player.y - cart.railY) < 64) {
+                return boardCrystalMinecart(cart);
+            }
+        }
+        return false;
+    }
+
+    function handleMinecartSwitchKey(keyCode) {
+        const cart = player && player.activeMinecart;
+        if (!cart || cart.state !== 'RIDING' || !cart.forks) return false;
+        // STRICT RULE: Only KeyA and KeyD switch tracks! ArrowLeft / ArrowRight NEVER work!
+        if (keyCode !== 'KeyA' && keyCode !== 'KeyD') return false;
+
+        const chosenDir = (keyCode === 'KeyA') ? 'LEFT' : 'RIGHT';
+        for (const fk of cart.forks) {
+            // Allow switching as soon as the word signboard comes into view up until the switch point!
+            if (cart.x >= fk.signX - 240 && cart.x <= fk.switchX + 28) {
+                if (fk.selectedDir !== chosenDir) {
+                    fk.selectedDir = chosenDir;
+                    fk.switchFlash = 1.0;
+                    playSound('cartSwitch');
+                    for (let p = 0; p < 8; p++) {
+                        particles.push({
+                            x: fk.switchX,
+                            y: cart.railY - 6,
+                            vx: (Math.random() - 0.5) * 5,
+                            vy: -1.5 - Math.random() * 4,
+                            size: 2.5 + Math.random() * 2.5,
+                            color: chosenDir === 'LEFT' ? '#22d3ee' : '#facc15',
+                            life: 0.45,
+                            decay: 0.04
+                        });
+                    }
+                } else {
+                    fk.switchFlash = 0.85;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function triggerMinecartDerail(cart, reason, hitObj) {
+        if (!cart || player.state === 'DEFEAT') return;
+        cart.state = 'DERAILED';
+        cart.derailVx = 5.4;
+        cart.derailVy = -8.2;
+        cart.derailRotVel = 0.14;
+        player.activeMinecart = null;
+
+        if (reason === 'PLANKS' && hitObj) {
+            hitObj.planksBroken = true;
+            const bY = cart.railY + (hitObj.selectedDir === 'LEFT' ? -30 : 26) - 18;
+            for (let s = 0; s < 16; s++) {
+                minecartSplinters.push({
+                    x: hitObj.barricadeX + (Math.random() - 0.3) * 26,
+                    y: bY + (Math.random() - 0.5) * 34,
+                    vx: 3.5 + Math.random() * 7.5,
+                    vy: -6.5 + Math.random() * 7,
+                    len: 18 + Math.random() * 18,
+                    thick: 4 + Math.random() * 3,
+                    angle: Math.random() * Math.PI,
+                    rotVel: (Math.random() - 0.5) * 0.32,
+                    life: 1.15
+                });
+            }
+        }
+
+        playSound('cartCrash');
+        screenShake = Math.max(screenShake, 14);
+        vfx()?.explosion({
+            x: cart.x + 18,
+            y: cart.railY + cart.branchOffsetY - 22,
+            preset: 'crystal',
+            scale: 1.1
+        });
+
+        // Eject player off the derailed minecart!
+        triggerDefeat(true);
+        player.vx = 4.6;
+        player.vy = -8.8;
+
+        if (defeatScreen) {
+            const defeatTitleEl = defeatScreen.querySelector('.defeat-title');
+            const defeatSubtextEl = defeatScreen.querySelector('.defeat-subtext');
+            if (defeatTitleEl) {
+                defeatTitleEl.textContent = '💥 Вагонетка слетела с рельс!';
+            }
+            if (defeatSubtextEl) {
+                if (reason === 'PLANKS') {
+                    defeatSubtextEl.textContent = 'Путь был заколочен досками — вы врезались и слетели с рельс! Читайте слова на табличке впереди и поворачивайте клавишами [A] — влево или [D] — вправо (стрелки не работают)!';
+                } else {
+                    defeatSubtextEl.textContent = 'Вагонетка врезалась в верхнее препятствие и слетела с рельс! Зажимайте клавишу [S], чтобы вовремя пригнуться в вагоне (стрелка вниз не работает)!';
+                }
+            }
+        }
+    }
+
+    function updateCrystalMinecarts() {
+        const dt = 0.016;
+        for (let i = minecartSplinters.length - 1; i >= 0; i--) {
+            const sp = minecartSplinters[i];
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.vy += 0.34;
+            sp.angle += sp.rotVel;
+            sp.life -= dt;
+            if (sp.life <= 0) minecartSplinters.splice(i, 1);
+        }
+
+        if (!currentLevelData || !currentLevelData.minecarts) return;
+
+        for (const cart of currentLevelData.minecarts) {
+            if (cart.forks) {
+                for (const fk of cart.forks) {
+                    if (fk.switchFlash > 0) fk.switchFlash = Math.max(0, fk.switchFlash - dt * 2.4);
+                }
+            }
+
+            if (cart.state === 'WAITING') {
+                // Auto-board when the player jumps/walks onto the waiting minecart!
+                if (currentState === STATES.PLAYING && player.state !== 'MINECART' && player.state !== 'DEFEAT' && player.state !== 'VICTORY') {
+                    if (Math.abs(player.x - cart.x) < 38 && Math.abs(player.y - cart.railY) < 46 && player.vy >= -4) {
+                        boardCrystalMinecart(cart);
+                    }
+                }
+            } else if (cart.state === 'DERAILED') {
+                cart.x += cart.derailVx;
+                cart.y += cart.derailVy;
+                cart.derailVy += 0.44;
+                cart.derailAngle += cart.derailRotVel;
+            }
+        }
+    }
+
+    function updateActivePlayerMinecart() {
+        const cart = player.activeMinecart;
+        if (!cart || cart.state !== 'RIDING') {
+            player.state = 'JUMP';
+            player.activeMinecart = null;
+            return;
+        }
+
+        // 1. Ducking ONLY via physical KeyS (ArrowDown does NOT duck!)
+        cart.isDucking = Boolean(cartKeys.sDown);
+
+        // 2. Process buffered KeyA / KeyD track switch presses (ArrowLeft / ArrowRight ignored!)
+        if (cartKeys.aPressedThisFrame) {
+            handleMinecartSwitchKey('KeyA');
+        }
+        if (cartKeys.dPressedThisFrame) {
+            handleMinecartSwitchKey('KeyD');
+        }
+        cartKeys.aPressedThisFrame = false;
+        cartKeys.dPressedThisFrame = false;
+
+        // 3. Smoothly accelerate & roll along the subterranean rails
+        const targetSpd = cart.speed || 7.6;
+        cart.currentSpeed += (targetSpd - cart.currentSpeed) * 0.08;
+        cart.x += cart.currentSpeed;
+        cart.wheelAngle += cart.currentSpeed * 0.09;
+
+        // Occasional rail wheel sparks
+        if (Math.random() < 0.35) {
+            particles.push({
+                x: cart.x - 18 + (Math.random() - 0.5) * 14,
+                y: cart.railY + cart.branchOffsetY - 2,
+                vx: -2 - Math.random() * 2.5,
+                vy: -(0.5 + Math.random() * 2),
+                size: 2 + Math.random() * 1.8,
+                color: Math.random() < 0.6 ? '#fde047' : '#fb923c',
+                life: 0.32,
+                decay: 0.05
+            });
+        }
+
+        // 4. Evaluate 2.5D Branching Forks & Boarded-Up Dead Ends!
+        let desiredOffsetY = 0;
+        if (cart.forks) {
+            for (const fk of cart.forks) {
+                if (cart.x >= fk.switchX && cart.x <= fk.mergeX) {
+                    const branchY = (fk.selectedDir === 'LEFT') ? -30 : 26;
+                    if (cart.x > fk.mergeX - 75 && fk.selectedDir === fk.requiredDir) {
+                        const tMerge = (cart.x - (fk.mergeX - 75)) / 75;
+                        desiredOffsetY = branchY * (1 - Math.max(0, Math.min(1, tMerge)));
+                    } else {
+                        desiredOffsetY = branchY;
+                    }
+
+                    // If on the WRONG path, slam into the boarded-up wooden planks at barricadeX!
+                    if (fk.selectedDir !== fk.requiredDir && !fk.planksBroken && cart.x >= fk.barricadeX - 22) {
+                        cart.branchOffsetY = desiredOffsetY;
+                        player.x = cart.x;
+                        player.y = cart.railY + cart.branchOffsetY - 8;
+                        triggerMinecartDerail(cart, 'PLANKS', fk);
+                        return;
+                    }
+                }
+            }
+        }
+        cart.branchOffsetY += (desiredOffsetY - cart.branchOffsetY) * 0.24;
+        cart.y = cart.railY + cart.branchOffsetY;
+
+        // 5. Evaluate Overhead Crystal / Timber Beam Obstacles (Must hold KeyS to duck!)
+        if (cart.obstacles) {
+            for (const obs of cart.obstacles) {
+                const halfW = (obs.w || 58) * 0.42;
+                if (cart.x + 16 > obs.x - halfW && cart.x - 16 < obs.x + halfW) {
+                    if (!cart.isDucking) {
+                        player.x = cart.x;
+                        player.y = cart.y - 8;
+                        triggerMinecartDerail(cart, 'OVERHEAD', obs);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Sync stickman position inside the rolling cart tub
+        player.x = cart.x;
+        player.y = cart.y - 8;
+        player.vx = cart.currentSpeed;
+        player.vy = 0;
+        player.facing = 1;
+        player.isCrouching = cart.isDucking;
+        if (player.damageCooldown > 0) {
+            player.damageCooldown = Math.max(0, player.damageCooldown - 0.016);
+        }
+
+        // 6. Arrive at Destination Station Bumper & Hop Out!
+        if (cart.x >= cart.endX) {
+            cart.x = cart.endX;
+            cart.branchOffsetY = 0;
+            cart.y = cart.railY;
+            cart.state = 'ARRIVED';
+            cart.isDucking = false;
+
+            player.activeMinecart = null;
+            player.isCrouching = false;
+            player.height = 76;
+            player.state = 'JUMP';
+            player.x = cart.endX + 34;
+            player.y = cart.railY - 8;
+            player.vx = 4.5;
+            player.vy = -8.2;
+            player.grounded = false;
+            player.canDoubleJump = true;
+            playSound('jump');
+            vfx()?.jump({ x: player.x, y: player.y, biome: 'crystal' });
+        }
+    }
+
+    function getForkTrackYOffset(cart, wx, dir) {
+        if (!cart.forks) return 0;
+        for (const fk of cart.forks) {
+            if (wx >= fk.switchX && wx <= fk.mergeX) {
+                const peak = (dir === 'LEFT') ? -30 : 26;
+                if (wx < fk.switchX + 70) {
+                    const p = (wx - fk.switchX) / 70;
+                    return peak * (p * (2 - p));
+                } else if (wx > fk.mergeX - 70) {
+                    const p = (fk.mergeX - wx) / 70;
+                    return peak * (p * (2 - p));
+                }
+                return peak;
+            }
+        }
+        return 0;
+    }
+
+    function drawMinecartRailSegment(x1World, x2World, yFn, railColor, sleeperColor, scale) {
+        const viewLeft = cameraX - 120;
+        const viewRight = cameraX + canvas.width / scale + 120;
+        const segStart = Math.max(x1World, viewLeft);
+        const segEnd = Math.min(x2World, viewRight);
+        if (segEnd <= segStart) return;
+
+        // Wooden sleepers
+        const sleeperStep = 28;
+        const firstSl = Math.floor(segStart / sleeperStep) * sleeperStep;
+        ctx.fillStyle = sleeperColor;
+        for (let wx = firstSl; wx <= segEnd; wx += sleeperStep) {
+            if (wx < x1World || wx > x2World) continue;
+            const sx = (wx - cameraX) * scale;
+            const sy = (yFn(wx) - cameraY) * scale;
+            ctx.fillRect(sx - 4 * scale, sy - 2 * scale, 8 * scale, 7 * scale);
+        }
+
+        // Steel rail beam
+        ctx.strokeStyle = railColor;
+        ctx.lineWidth = 3.2 * scale;
+        ctx.beginPath();
+        const step = 18;
+        let started = false;
+        for (let wx = segStart; wx <= segEnd; wx += step) {
+            const sx = (wx - cameraX) * scale;
+            const sy = (yFn(wx) - cameraY) * scale;
+            if (!started) {
+                ctx.moveTo(sx, sy);
+                started = true;
+            } else {
+                ctx.lineTo(sx, sy);
+            }
+        }
+        const endSx = (segEnd - cameraX) * scale;
+        const endSy = (yFn(segEnd) - cameraY) * scale;
+        ctx.lineTo(endSx, endSy);
+        ctx.stroke();
+    }
+
+    function drawCrystalMinecartsBack(scale) {
+        if (!currentLevelData || !currentLevelData.minecarts) return;
+        const t = Date.now() * 0.003;
+
+        for (const cart of currentLevelData.minecarts) {
+            const rY = cart.railY;
+            const drawStart = (cart.startX - cameraX) * scale;
+            const drawEnd = (cart.endX - cameraX) * scale;
+            if (drawEnd < -220 * scale || drawStart > canvas.width + 220 * scale) continue;
+
+            ctx.save();
+
+            // 1. Subterranean Trestle Support Pillars under the track across chasms/lakes
+            const pillarStep = 175;
+            const pMin = Math.max(cart.startX + 40, Math.floor((cameraX - 100) / pillarStep) * pillarStep);
+            const pMax = Math.min(cart.endX - 40, Math.ceil((cameraX + canvas.width / scale + 100) / pillarStep) * pillarStep);
+            ctx.fillStyle = '#0b1528';
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.55)';
+            ctx.lineWidth = 1.4 * scale;
+            for (let wx = pMin; wx <= pMax; wx += pillarStep) {
+                const px = (wx - cameraX) * scale;
+                const py = (rY - cameraY) * scale;
+                ctx.fillRect(px - 6 * scale, py + 3 * scale, 12 * scale, 165 * scale);
+                ctx.strokeRect(px - 6 * scale, py + 3 * scale, 12 * scale, 165 * scale);
+            }
+
+            // 2. Draw Straight Main Rail Segments & 2.5D Split Left/Right Fork Rails!
+            let curX = cart.startX - 28;
+            const forks = cart.forks || [];
+            for (const fk of forks) {
+                if (fk.switchX > curX) {
+                    drawMinecartRailSegment(curX, fk.switchX, () => rY, '#94a3b8', '#451a03', scale);
+                }
+                // Upper/Inner Track = LEFT ('A'), Lower/Outer Track = RIGHT ('D')
+                const leftActive = (fk.selectedDir === 'LEFT');
+                drawMinecartRailSegment(
+                    fk.switchX,
+                    fk.mergeX,
+                    (wx) => rY + getForkTrackYOffset(cart, wx, 'LEFT'),
+                    leftActive ? '#22d3ee' : '#475569',
+                    '#3b1704',
+                    scale
+                );
+                drawMinecartRailSegment(
+                    fk.switchX,
+                    fk.mergeX,
+                    (wx) => rY + getForkTrackYOffset(cart, wx, 'RIGHT'),
+                    !leftActive ? '#facc15' : '#475569',
+                    '#451a03',
+                    scale
+                );
+                curX = fk.mergeX;
+            }
+            if (curX < cart.endX + 28) {
+                drawMinecartRailSegment(curX, cart.endX + 28, () => rY, '#94a3b8', '#451a03', scale);
+            }
+
+            // Station End Bumper at endX
+            const endScreenX = (cart.endX + 26 - cameraX) * scale;
+            const endScreenY = (rY - cameraY) * scale;
+            ctx.fillStyle = '#78350f';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2 * scale;
+            ctx.fillRect(endScreenX - 6 * scale, endScreenY - 22 * scale, 12 * scale, 24 * scale);
+            ctx.strokeRect(endScreenX - 6 * scale, endScreenY - 22 * scale, 12 * scale, 24 * scale);
+
+            // 3. Draw Word-Only Signboards (БЕЗ СТРЕЛОК — ТОЛЬКО СЛОВАМИ!), Switch Levers & Wooden Plank Barricades!
+            for (const fk of forks) {
+                // 3a. Word-Only Signboard ahead of the fork!
+                const sx = (fk.signX - cameraX) * scale;
+                const sy = (rY - cameraY) * scale;
+                if (sx > -160 * scale && sx < canvas.width + 160 * scale) {
+                    // Iron/timber signpost
+                    ctx.fillStyle = '#451a03';
+                    ctx.fillRect(sx - 3.5 * scale, sy - 86 * scale, 7 * scale, 88 * scale);
+
+                    // Glowing crystal lantern hanging above the sign so words stand out clearly in the dark cave
+                    const lampCol = fk.requiredDir === 'LEFT' ? '#22d3ee' : '#facc15';
+                    const lampHalo = ctx.createRadialGradient(sx, sy - 92 * scale, 2 * scale, sx, sy - 92 * scale, 48 * scale);
+                    lampHalo.addColorStop(0, fk.requiredDir === 'LEFT' ? 'rgba(34, 211, 238, 0.38)' : 'rgba(250, 204, 21, 0.38)');
+                    lampHalo.addColorStop(1, 'rgba(2, 6, 23, 0)');
+                    ctx.fillStyle = lampHalo;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy - 92 * scale, 48 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Weathered slate-wood plaque (STRICTLY WORDS ONLY — NO ARROWS!)
+                    const boardW = 132 * scale;
+                    const boardH = 40 * scale;
+                    const boardX = sx - boardW * 0.5;
+                    const boardY = sy - 94 * scale;
+
+                    ctx.fillStyle = '#1c1917';
+                    ctx.strokeStyle = lampCol;
+                    ctx.lineWidth = 2.2 * scale;
+                    ctx.beginPath();
+                    ctx.roundRect(boardX, boardY, boardW, boardH, 6 * scale);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.font = `700 ${Math.round(9.5 * scale)}px Outfit, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillText('ПУТЬ ОТКРЫТ:', sx, boardY + 11 * scale);
+
+                    ctx.font = `900 ${Math.round(14 * scale)}px Outfit, sans-serif`;
+                    ctx.fillStyle = '#fefce8';
+                    ctx.fillText(fk.signText, sx, boardY + 27 * scale);
+                }
+
+                // 3b. Railroad Switch Lever at switchX + subtle branch labels
+                const swX = (fk.switchX - cameraX) * scale;
+                const swY = (rY - cameraY) * scale;
+                if (swX > -120 * scale && swX < canvas.width + 120 * scale) {
+                    const tilt = fk.selectedDir === 'LEFT' ? -0.45 : 0.45;
+                    ctx.strokeStyle = fk.selectedDir === 'LEFT' ? '#22d3ee' : '#facc15';
+                    ctx.lineWidth = 3.2 * scale;
+                    ctx.beginPath();
+                    ctx.moveTo(swX, swY);
+                    ctx.lineTo(swX + Math.sin(tilt) * 24 * scale, swY - Math.cos(tilt) * 24 * scale);
+                    ctx.stroke();
+
+                    ctx.fillStyle = fk.selectedDir === 'LEFT' ? '#22d3ee' : '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(swX + Math.sin(tilt) * 24 * scale, swY - Math.cos(tilt) * 24 * scale, 4.2 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Small discrete branch plaques ("ЛЕВЫЙ [A]" / "ПРАВЫЙ [D]") on the split rails
+                    ctx.font = `800 ${Math.round(10 * scale)}px Outfit, sans-serif`;
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = fk.selectedDir === 'LEFT' ? '#67e8f9' : 'rgba(148, 163, 184, 0.65)';
+                    ctx.fillText('ЛЕВЫЙ [A]', swX + 18 * scale, swY - 36 * scale);
+                    ctx.fillStyle = fk.selectedDir === 'RIGHT' ? '#fde047' : 'rgba(148, 163, 184, 0.65)';
+                    ctx.fillText('ПРАВЫЙ [D]', swX + 18 * scale, swY + 38 * scale);
+                }
+
+                // 3c. Boarded-Up Dead End («ЗАКРЫТО ДОСКАМИ») on the wrong branch!
+                if (!fk.planksBroken) {
+                    const wrongDir = (fk.requiredDir === 'LEFT') ? 'RIGHT' : 'LEFT';
+                    const barOffY = (wrongDir === 'LEFT') ? -30 : 26;
+                    const bx = (fk.barricadeX - cameraX) * scale;
+                    const by = (rY + barOffY - cameraY) * scale;
+                    if (bx > -120 * scale && bx < canvas.width + 120 * scale) {
+                        // Two vertical support posts driven across the track
+                        ctx.fillStyle = '#451a03';
+                        ctx.strokeStyle = '#78350f';
+                        ctx.lineWidth = 1.5 * scale;
+                        ctx.fillRect(bx - 16 * scale, by - 46 * scale, 7 * scale, 48 * scale);
+                        ctx.fillRect(bx + 9 * scale, by - 46 * scale, 7 * scale, 48 * scale);
+
+                        // Heavy nailed wooden planks & diagonal X-board blocking the rail!
+                        const planks = [
+                            { x1: -24, y1: -40, x2: 24, y2: -33, col: '#92400e' },
+                            { x1: -25, y1: -25, x2: 25, y2: -28, col: '#b45309' },
+                            { x1: -23, y1: -12, x2: 24, y2: -9, col: '#78350f' },
+                            { x1: -22, y1: -42, x2: 22, y2: -8, col: '#d97706' }
+                        ];
+                        ctx.lineCap = 'square';
+                        for (const pl of planks) {
+                            ctx.strokeStyle = '#291002';
+                            ctx.lineWidth = 7.5 * scale;
+                            ctx.beginPath();
+                            ctx.moveTo(bx + pl.x1 * scale, by + pl.y1 * scale);
+                            ctx.lineTo(bx + pl.x2 * scale, by + pl.y2 * scale);
+                            ctx.stroke();
+
+                            ctx.strokeStyle = pl.col;
+                            ctx.lineWidth = 5.2 * scale;
+                            ctx.beginPath();
+                            ctx.moveTo(bx + pl.x1 * scale, by + pl.y1 * scale);
+                            ctx.lineTo(bx + pl.x2 * scale, by + pl.y2 * scale);
+                            ctx.stroke();
+                        }
+                        // Iron nails on planks
+                        ctx.fillStyle = '#cbd5e1';
+                        [[-12, -36], [12, -34], [-12, -26], [12, -27], [-12, -11], [12, -10]].forEach(([nx, ny]) => {
+                            ctx.beginPath();
+                            ctx.arc(bx + nx * scale, by + ny * scale, 1.5 * scale, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                    }
+                }
+            }
+
+            // 4. Overhead Hanging Crystal Stalactites & Low Mine Beams (Require holding [S] to duck!)
+            if (cart.obstacles) {
+                for (const obs of cart.obstacles) {
+                    const ox = (obs.x - cameraX) * scale;
+                    const oy = (rY - cameraY) * scale;
+                    if (ox < -120 * scale || ox > canvas.width + 120 * scale) continue;
+
+                    const ow = (obs.w || 58) * scale;
+                    const clearanceBottomY = oy - 31 * scale; // Hits upright rider (head at -62), clears ducking rider (head at -24)!
+                    const topCeilY = Math.min(0, oy - 240 * scale);
+
+                    // Dark stone ceiling root column
+                    ctx.fillStyle = '#070e20';
+                    ctx.beginPath();
+                    ctx.moveTo(ox - ow * 0.62, topCeilY);
+                    ctx.lineTo(ox + ow * 0.62, topCeilY);
+                    ctx.lineTo(ox + ow * 0.44, clearanceBottomY - 26 * scale);
+                    ctx.lineTo(ox - ow * 0.44, clearanceBottomY - 26 * scale);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Razor-sharp glowing neon-yellow / violet crystal fangs hanging at head height!
+                    const pal = (obs.crystalColor === 'violet') ? CRYSTAL_PALETTES.violet : CRYSTAL_PALETTES.yellow;
+                    ctx.shadowColor = pal.bright;
+                    ctx.shadowBlur = 12 * scale;
+                    const fangs = [
+                        { dx: -ow * 0.30, w: ow * 0.28, bot: clearanceBottomY - 5 * scale },
+                        { dx: 0, w: ow * 0.38, bot: clearanceBottomY + 2 * scale },
+                        { dx: ow * 0.30, w: ow * 0.28, bot: clearanceBottomY - 4 * scale }
+                    ];
+                    for (const fg of fangs) {
+                        ctx.fillStyle = pal.bright;
+                        ctx.beginPath();
+                        ctx.moveTo(ox + fg.dx - fg.w * 0.5, clearanceBottomY - 34 * scale);
+                        ctx.lineTo(ox + fg.dx + fg.w * 0.5, clearanceBottomY - 34 * scale);
+                        ctx.lineTo(ox + fg.dx, fg.bot);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.shadowBlur = 0;
+
+                    // Subtle "[S] ПРИГНИСЬ" warning badge when approaching
+                    if (cart.state === 'RIDING' && obs.x - cart.x > -30 && obs.x - cart.x < 340) {
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+                        ctx.strokeStyle = '#facc15';
+                        ctx.lineWidth = 1.6 * scale;
+                        ctx.beginPath();
+                        ctx.roundRect(ox - 44 * scale, clearanceBottomY - 62 * scale, 88 * scale, 22 * scale, 6 * scale);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.font = `800 ${Math.round(10.5 * scale)}px Outfit, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#fef08a';
+                        ctx.fillText('[S] ПРИГНИСЬ!', ox, clearanceBottomY - 51 * scale);
+                    }
+                }
+            }
+
+            // 5. Back Interior Rim of the Iron Minecart (drawn behind the stickman!)
+            const cx = (cart.x - cameraX) * scale;
+            const cy = (cart.y - cameraY) * scale;
+            if (cx > -120 * scale && cx < canvas.width + 120 * scale) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                if (cart.state === 'DERAILED') ctx.rotate(cart.derailAngle);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.moveTo(-30 * scale, -34 * scale);
+                ctx.lineTo(32 * scale, -34 * scale);
+                ctx.lineTo(25 * scale, -8 * scale);
+                ctx.lineTo(-25 * scale, -8 * scale);
+                ctx.closePath();
+                ctx.fill();
+
+                // Boarding prompt above waiting cart
+                if (cart.state === 'WAITING' && Math.abs(player.x - cart.x) < 220) {
+                    const bob = Math.sin(t * 1.6) * 3 * scale;
+                    ctx.fillStyle = 'rgba(8, 20, 44, 0.88)';
+                    ctx.strokeStyle = '#22d3ee';
+                    ctx.lineWidth = 1.6 * scale;
+                    ctx.beginPath();
+                    ctx.roundRect(-64 * scale, -72 * scale + bob, 128 * scale, 24 * scale, 7 * scale);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.font = `800 ${Math.round(10.5 * scale)}px Outfit, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#cffafe';
+                    ctx.fillText('🚃 ВАГОН (ЗАПРЫГНИ)', 0, -60 * scale + bob);
+                }
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+    }
+
+    function drawCrystalMinecartsFront(scale) {
+        if (!currentLevelData || !currentLevelData.minecarts) return;
+
+        for (const cart of currentLevelData.minecarts) {
+            const cx = (cart.x - cameraX) * scale;
+            const cy = (cart.y - cameraY) * scale;
+            if (cx < -140 * scale || cx > canvas.width + 140 * scale) continue;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (cart.state === 'DERAILED') ctx.rotate(cart.derailAngle);
+
+            // Front Armored Iron Minecart Tub overlapping lower stickman body!
+            const tubGrad = ctx.createLinearGradient(0, -34 * scale, 0, -6 * scale);
+            tubGrad.addColorStop(0, '#334155');
+            tubGrad.addColorStop(0.5, '#1e293b');
+            tubGrad.addColorStop(1, '#0f172a');
+            ctx.fillStyle = tubGrad;
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.moveTo(-31 * scale, -32 * scale);
+            ctx.lineTo(33 * scale, -32 * scale);
+            ctx.lineTo(26 * scale, -7 * scale);
+            ctx.lineTo(-26 * scale, -7 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Heavy riveted top iron lip & vertical rib straps
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-33 * scale, -35 * scale, 68 * scale, 5 * scale);
+            ctx.fillStyle = '#22d3ee';
+            ctx.fillRect(-14 * scale, -29 * scale, 3 * scale, 20 * scale);
+            ctx.fillRect(11 * scale, -29 * scale, 3 * scale, 20 * scale);
+
+            // Glowing Turquoise Crystal Headlamp & Forward Light Cone on front of Minecart!
+            if (cart.state === 'RIDING' || cart.state === 'WAITING') {
+                const beamGrad = ctx.createLinearGradient(32 * scale, -24 * scale, 185 * scale, -12 * scale);
+                beamGrad.addColorStop(0, 'rgba(103, 232, 249, 0.34)');
+                beamGrad.addColorStop(1, 'rgba(103, 232, 249, 0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(33 * scale, -27 * scale);
+                ctx.lineTo(188 * scale, -56 * scale);
+                ctx.lineTo(188 * scale, 14 * scale);
+                ctx.lineTo(33 * scale, -20 * scale);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.fillStyle = '#cffafe';
+            ctx.shadowColor = '#22d3ee';
+            ctx.shadowBlur = 10 * scale;
+            ctx.beginPath();
+            ctx.arc(32 * scale, -24 * scale, 4.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Rolling Spoked Iron Minecart Wheels
+            [-17, 17].forEach(wx => {
+                ctx.save();
+                ctx.translate(wx * scale, -5 * scale);
+                ctx.rotate(cart.wheelAngle || 0);
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2.4 * scale;
+                ctx.beginPath();
+                ctx.arc(0, 0, 7.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1.6 * scale;
+                ctx.beginPath();
+                ctx.moveTo(-6 * scale, 0);
+                ctx.lineTo(6 * scale, 0);
+                ctx.moveTo(0, -6 * scale);
+                ctx.lineTo(0, 6 * scale);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        // Flying shattered wooden plank splinters when crashing into a boarded-up rail!
+        if (minecartSplinters.length > 0) {
+            ctx.save();
+            for (const sp of minecartSplinters) {
+                const sx = (sp.x - cameraX) * scale;
+                const sy = (sp.y - cameraY) * scale;
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.rotate(sp.angle);
+                ctx.globalAlpha = Math.max(0, Math.min(1, sp.life));
+                ctx.fillStyle = '#b45309';
+                ctx.strokeStyle = '#451a03';
+                ctx.lineWidth = 1.2 * scale;
+                ctx.fillRect(-sp.len * 0.5 * scale, -sp.thick * 0.5 * scale, sp.len * scale, sp.thick * scale);
+                ctx.strokeRect(-sp.len * 0.5 * scale, -sp.thick * 0.5 * scale, sp.len * scale, sp.thick * scale);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        // On-Screen Minecart Controls Banner while actively riding!
+        if (currentState === STATES.PLAYING && player.state === 'MINECART' && player.activeMinecart) {
+            const hudW = 430 * scale;
+            const hudH = 42 * scale;
+            const hudX = canvas.width * 0.5 - hudW * 0.5;
+            const hudY = canvas.height - 58 * scale;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(6, 14, 34, 0.90)';
+            ctx.strokeStyle = player.activeMinecart.isDucking ? '#facc15' : 'rgba(34, 211, 238, 0.82)';
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.roundRect(hudX, hudY, hudW, hudH, 11 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = `800 ${Math.round(13 * scale)}px Outfit, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ecfeff';
+            ctx.fillText('🚃 [S] Пригнуться  •  [A / D] Поворот по табличке (стрелки не работают)', canvas.width * 0.5, hudY + hudH * 0.5);
+            ctx.restore();
+        }
+    }
+
+    // =========================================================================
     // --- LEVEL 100: CRIMSON SAMURAI BOSS FIGHT & CINEMATIC DIALOGUE SYSTEM ---
     // =========================================================================
     const SAMURAI_INTRO_LINES = [
@@ -39634,8 +41882,10 @@
         }
         if (btnNextLevel) {
             if (levelsData[141]) {
+                unlockedPage8Levels = Math.max(unlockedPage8Levels, 141);
+                generateLevelsGrid();
                 btnNextLevel.classList.remove('hidden');
-                btnNextLevel.innerHTML = '<span class="btn-icon">➡️</span> Следующий уровень';
+                btnNextLevel.innerHTML = '<span class="btn-icon">💎</span> Хрустальные недра: Уровень 141';
             } else {
                 btnNextLevel.classList.add('hidden');
             }
@@ -42292,6 +44542,13 @@
             if (typeof resetNightRobots === 'function') {
                 resetNightRobots();
             }
+            if (typeof resetFragileBridges === 'function') {
+                resetFragileBridges();
+            }
+            if (typeof resetCrystalMinecarts === 'function') {
+                resetCrystalMinecarts();
+            }
+            this.activeMinecart = null;
             if (currentLevelData && currentLevelData.bounceClouds) {
                 currentLevelData.bounceClouds.forEach(c => { c.squishTimer = 0; });
             }
@@ -42314,8 +44571,10 @@
                     currentLevelData.theme === 'desert' ||
                     currentLevelData.theme === 'sakura' ||
                     currentLevelData.theme === 'sky' ||
+                    currentLevelData.theme === 'crystal' ||
                     (currentLevelIndex >= 61 && currentLevelIndex <= 120) ||
-                    currentLevelIndex === 140
+                    currentLevelIndex === 140 ||
+                    currentLevelIndex >= 141
                 );
                 if (isHealthLevel && currentState === STATES.PLAYING) {
                     healthHud.classList.remove('hidden');
@@ -42375,16 +44634,23 @@
     };
 
     function getSolidFloorY(x, y) {
-        if (isOverChasm(x)) {
-            return 9999;
-        }
-        let floorY = currentLevelData.groundY;
+        let floorY = isOverChasm(x) ? 9999 : currentLevelData.groundY;
         if (currentLevelData.boxes) {
             for (const box of currentLevelData.boxes) {
                 if (box._magmaSliced) continue;
                 if (x + 14 > box.x && x - 14 < box.x + box.w) {
                     if (box.y >= y - 15 && box.y < floorY) {
                         floorY = box.y;
+                    }
+                }
+            }
+        }
+        if (currentLevelData.fragileBridges) {
+            for (const br of currentLevelData.fragileBridges) {
+                if (br.state === 'BROKEN') continue;
+                if (x + 14 > br.x && x - 14 < br.x + br.w) {
+                    if (br.y >= y - 15 && br.y < floorY) {
+                        floorY = br.y;
                     }
                 }
             }
@@ -42656,8 +44922,21 @@
                 if (victorySubtext) victorySubtext.textContent = `Отличный паркур и результаты на Уровне ${currentLevelIndex}!`;
 
                 const nextLevelNum = currentLevelIndex + 1;
-                if (currentLevelIndex >= 121) {
+                if (currentLevelIndex >= 141) {
+                    unlockedPage8Levels = Math.max(unlockedPage8Levels, Math.min(159, nextLevelNum));
+                    generateLevelsGrid();
+                    if (victorySubtext) {
+                        if (currentLevelIndex === 159) {
+                            victorySubtext.textContent = 'НЕВЕРОЯТНО! Все 159 уровней Хрустальных недр пройдены! Вы покорили древние пещеры, мосты и рельсовые шахты!';
+                        } else {
+                            victorySubtext.textContent = `Блестящий спуск! Уровень ${currentLevelIndex} среди светящихся кристаллов и подземных озёр пройден!`;
+                        }
+                    }
+                } else if (currentLevelIndex >= 121) {
                     unlockedPage7Levels = Math.max(unlockedPage7Levels, Math.min(140, nextLevelNum));
+                    if (nextLevelNum > 140) {
+                        unlockedPage8Levels = Math.max(unlockedPage8Levels, 141);
+                    }
                     generateLevelsGrid();
                     if (victorySubtext) {
                         if (currentLevelIndex === 139) {
@@ -42760,6 +45039,12 @@
         }
 
         if (player.state === 'VICTORY_IDLE') {
+            return;
+        }
+
+        // Location 8 (Хрустальные недра): Active Cavern Minecart Ride State
+        if (player.state === 'MINECART') {
+            updateActivePlayerMinecart();
             return;
         }
 
@@ -43473,6 +45758,29 @@
             }
         }
 
+        // --- FRAGILE BRIDGES COLLISION & CRUMBLE TRIGGER (PAGE 8: ХРУСТАЛЬНЫЕ НЕДРА) ---
+        if (currentLevelData.fragileBridges) {
+            for (const br of currentLevelData.fragileBridges) {
+                if (br.state === 'BROKEN') continue;
+                if (player.vy >= 0 && nextX + 13 > br.x && nextX - 13 < br.x + br.w &&
+                    player.y <= br.y + 18 && nextY >= br.y) {
+                    if (player.vy > 3.5) {
+                        const sq = Math.min(0.18, player.vy * 0.01);
+                        player.setSquash(1 + sq, 1 - sq * 0.8);
+                        vfx()?.land({ x: nextX, y: br.y, impactVy: player.vy, biome: getCurrentBiomeName() });
+                    }
+                    nextY = br.y;
+                    player.vy = 0;
+                    player.grounded = true;
+                    if (br.state === 'INTACT') {
+                        br.state = 'SHAKING';
+                        br.timer = 0;
+                        playSound('bridgeCrack');
+                    }
+                }
+            }
+        }
+
         // --- SAKURA BAMBOO SOLID BARRIER COLLISIONS (Impassable until sliced with Katana!) ---
         if (currentLevelData.bamboos) {
             for (const bam of currentLevelData.bamboos) {
@@ -43711,7 +46019,7 @@
         }
 
         // Ground platform collision & Chasm check
-        if (nextY >= currentLevelData.groundY) {
+        if (!player.grounded && nextY >= currentLevelData.groundY) {
             if (isOverChasm(nextX)) {
                 // Falling into chasm!
                 player.grounded = false;
@@ -43819,9 +46127,11 @@
                 const cBottom = cactus.y;
 
                 if (pRight > cLeft && pLeft < cRight && pBottom > cTop && pTop < cBottom) {
-                    const dmgSource = (cactus.isSkyHazard || currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120))
-                        ? 'skyHazard'
-                        : ((cactus.isBambooSpikes || currentLevelData.theme === 'sakura' || currentLevelIndex >= 81) ? 'bamboo' : 'cactus');
+                    const dmgSource = (cactus.isCrystalHazard || currentLevelData.theme === 'crystal' || currentLevelIndex >= 141)
+                        ? 'crystalHazard'
+                        : ((cactus.isSkyHazard || currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120))
+                            ? 'skyHazard'
+                            : ((cactus.isBambooSpikes || currentLevelData.theme === 'sakura' || currentLevelIndex >= 81) ? 'bamboo' : 'cactus'));
                     playerTakeDamage(25, dmgSource);
                     break;
                 }
@@ -43830,8 +46140,9 @@
 
         // Thirst System (Desert Biome / Level 62-80 only, disabled on Sakura Page 5, Sky Page 6, and during Mummy boss fight)
         const isMummyBossFight = (currentLevelIndex === 80 && (mummy.active || (typeof mummyIntroCutscene !== 'undefined' && mummyIntroCutscene.active) || (typeof mummyDefeatCutscene !== 'undefined' && mummyDefeatCutscene.active) || player.x >= 13150));
-        const isNightBiome = (currentLevelData.theme === 'night' || currentLevelIndex >= 121);
-        const isSkyBiome = !isNightBiome && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isCrystalBiome = (currentLevelData.theme === 'crystal' || currentLevelIndex >= 141);
+        const isNightBiome = !isCrystalBiome && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140));
+        const isSkyBiome = !isCrystalBiome && !isNightBiome && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
         const isSakuraBiome = !isNightBiome && !isSkyBiome && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
         const hasThirstBiome = !isNightBiome && !isSkyBiome && !isSakuraBiome && (currentLevelData.hasThirst || (currentLevelIndex >= 62 && currentLevelIndex <= 80)) && !isMummyBossFight;
         if (isMummyBossFight && thirstHud && !thirstHud.classList.contains('hidden')) {
@@ -44136,12 +46447,13 @@
             return;
 
         } else {
-            const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
-            const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
-            const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-            const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-            const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-            const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+            const isCrystal = currentLevelData.theme === 'crystal' || currentLevelIndex >= 141;
+            const isNight = !isCrystal && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140));
+            const isSky = !isCrystal && !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+            const isSakura = !isCrystal && !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+            const isDesert = !isCrystal && !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+            const isSnow = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+            const isNature = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
 
             if (typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active) {
                 drawCutscene101Scene(scale);
@@ -44149,6 +46461,8 @@
                 drawCutscene81Scene(scale);
             } else if (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) {
                 drawCutscene61Scene(scale);
+            } else if (isCrystal) {
+                drawCrystalCavernBackground(scale);
             } else if (isNight) {
                 drawNightCityBackground(scale);
             } else if (isSky) {
@@ -44826,12 +47140,13 @@
             }
         }
 
-        const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
-        const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
-        const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-        const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-        const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+        const isCrystal = currentLevelData.theme === 'crystal' || currentLevelIndex >= 141;
+        const isNight = !isCrystal && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140));
+        const isSky = !isCrystal && !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakura = !isCrystal && !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const isDesert = !isCrystal && !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+        const isSnow = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+        const isNature = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
         const isCustomIntroCutscene = (typeof cutsceneIntro61 !== 'undefined' && cutsceneIntro61 && cutsceneIntro61.active) ||
             (typeof cutsceneIntro81 !== 'undefined' && cutsceneIntro81 && cutsceneIntro81.active) ||
             (typeof cutsceneIntro101 !== 'undefined' && cutsceneIntro101 && cutsceneIntro101.active);
@@ -44857,7 +47172,9 @@
                 const drawW = plat.w * scale;
                 const drawH = plat.h * scale;
 
-                if (isNight) {
+                if (isCrystal) {
+                    drawCrystalGroundPlatform(plat, scale);
+                } else if (isNight) {
                     // Night City Asphalt Boulevard, Sidewalk Curb & Dashed Lane Markings
                     const roadGrad = ctx.createLinearGradient(0, drawY, 0, drawY + drawH);
                     roadGrad.addColorStop(0, '#1e293b');
@@ -45049,12 +47366,17 @@
                     ctx.fillRect(drawX, drawY, drawW, 4 * scale);
                 }
             });
+            if (isCrystal && currentLevelData.chasms) {
+                drawCrystalChasmsAndLakes(scale);
+            }
         }
 
-        // Box / Stone Obstacles / Desert Buildings / Japanese Buildings & Shrines / Celestial Sky Buildings
+        // Box / Stone Obstacles / Desert Buildings / Japanese Buildings & Shrines / Celestial Sky Buildings / Giant Cavern Crystals
         if (!isCustomIntroCutscene) currentLevelData.boxes.forEach(box => {
             if (box._magmaSliced) return;
-            if (box.isNightCar) {
+            if (isCrystal || box.isCrystalFormation) {
+                drawCrystalFormation(box, scale);
+            } else if (box.isNightCar) {
                 drawNightCar(box, scale);
             } else if (isNight || box.isNightBuilding) {
                 drawNightBuilding(box, scale);
@@ -45103,11 +47425,18 @@
             }
         });
 
+        // Render Fragile Bridges over Cavern Lakes & Chasms (Page 8: Хрустальные недра)
+        if (currentLevelData.fragileBridges && !isCustomIntroCutscene) {
+            drawFragileBridges(scale);
+        }
+
         // Render Ladders
         if (currentLevelData.ladders && !isCustomIntroCutscene) {
             currentLevelData.ladders.forEach(lad => {
                 if (lad._magmaSliced) return;
-                if (isNight || lad.isNightLadder) {
+                if (isCrystal || lad.isCrystalLadder) {
+                    drawCrystalLadder(lad, scale);
+                } else if (isNight || lad.isNightLadder) {
                     drawNightLadder(lad, scale);
                 } else if (isSky || lad.isSkyLadder) {
                     drawSkyLadder(lad, scale);
@@ -45164,7 +47493,9 @@
         if (currentLevelData.turniks && !isCustomIntroCutscene) {
             currentLevelData.turniks.forEach(tur => {
                 if (tur._magmaSliced) return;
-                if (isNight || tur.isNightTurnik) {
+                if (isCrystal || tur.isCrystalTurnik) {
+                    drawCrystalTurnik(tur, scale);
+                } else if (isNight || tur.isNightTurnik) {
                     drawNightTurnik(tur, scale);
                 } else if (isSky || tur.isSkyTurnik) {
                     drawSkyTurnik(tur, scale);
@@ -45217,7 +47548,9 @@
         if (currentLevelData.ropes && !isCustomIntroCutscene) {
             currentLevelData.ropes.forEach(rope => {
                 if (rope._magmaSliced) return;
-                if (isNight || rope.isNightRope) {
+                if (isCrystal || rope.isCrystalRope) {
+                    drawCrystalRope(rope, scale);
+                } else if (isNight || rope.isNightRope) {
                     drawNightRope(rope, scale);
                 } else if (isSky || rope.isSkyRope) {
                     drawSkyRope(rope, scale);
@@ -45304,7 +47637,9 @@
         if (currentLevelData.cacti && !isCustomIntroCutscene) {
             currentLevelData.cacti.forEach(cactus => {
                 if (cactus._magmaSliced) return;
-                if (isSky || cactus.isSkyHazard) {
+                if (isCrystal || cactus.isCrystalHazard) {
+                    drawCrystalHazard(cactus, scale);
+                } else if (isSky || cactus.isSkyHazard) {
                     drawSkyHazard(cactus, scale);
                 } else if (isSakura || cactus.isBambooSpikes) {
                     drawSakuraHazard(cactus, scale);
@@ -45337,7 +47672,9 @@
 
         // Finish Flag
         if (currentLevelData.flag && !isCustomIntroCutscene) {
-            if (isNight || currentLevelData.flag.isNightFlag) {
+            if (isCrystal || currentLevelData.flag.isCrystalFlag) {
+                drawCrystalFlag(currentLevelData.flag, scale);
+            } else if (isNight || currentLevelData.flag.isNightFlag) {
                 drawNightFlag(currentLevelData.flag, scale);
             } else if (isSky || currentLevelData.flag.isSkyFlag) {
                 drawSkyFlag(currentLevelData.flag, scale);
@@ -45413,12 +47750,22 @@
             drawNightRobots(scale);
         }
 
+        // Render Cavern Minecart Tracks, Word Signboards, Plank Barricades & Cart Back Wall (behind stickman)
+        if (currentLevelData.minecarts && !isCustomIntroCutscene) {
+            drawCrystalMinecartsBack(scale);
+        }
+
         // Render Particles
         drawParticles();
 
         // Render Stickman & Magma Event World VFX (Cleaved Debris + Overhead Chasm Magma Rift)
         drawStickman();
         drawMagmaEventWorldVfx(scale);
+
+        // Render Cavern Minecart Front Armored Tub, Headlamp, Wheels & Splinters (in front of stickman!)
+        if (currentLevelData.minecarts && !isCustomIntroCutscene) {
+            drawCrystalMinecartsFront(scale);
+        }
 
         // Draw Boss Robot
         drawBossRobot();
@@ -45753,6 +48100,33 @@
             rightKnee = { x: facing * 10, y: -24 };
             leftFoot = { x: -facing * 4, y: -10 };
             rightFoot = { x: facing * 6, y: -10 };
+
+        } else if (player.state === 'MINECART') {
+            const duck = Boolean(player.activeMinecart && player.activeMinecart.isDucking);
+            if (duck) {
+                // Tucked low inside the iron minecart tub to dodge hanging cavern crystals ([S])!
+                hip = { x: -facing * 5, y: -10 };
+                shoulder = { x: facing * 6, y: -18 };
+                head = { x: facing * 12, y: -23 };
+                leftHand = { x: facing * 18, y: -23 };
+                rightHand = { x: facing * 22, y: -22 };
+                leftKnee = { x: facing * 6, y: -10 };
+                rightKnee = { x: facing * 10, y: -10 };
+                leftFoot = { x: facing * 8, y: -4 };
+                rightFoot = { x: facing * 12, y: -4 };
+            } else {
+                // Riding upright inside the iron minecart, hands gripping the front iron rim!
+                const rumble = Math.sin(Date.now() * 0.035) * 1.1;
+                hip = { x: -facing * 3, y: -14 + rumble };
+                shoulder = { x: facing * 3, y: -38 + rumble };
+                head = { x: facing * 5, y: -52 + rumble };
+                leftHand = { x: facing * 21, y: -27 + rumble };
+                rightHand = { x: facing * 25, y: -26 + rumble };
+                leftKnee = { x: facing * 8, y: -12 };
+                rightKnee = { x: facing * 12, y: -12 };
+                leftFoot = { x: facing * 10, y: -4 };
+                rightFoot = { x: facing * 14, y: -4 };
+            }
 
         } else if (player.isCrouching) {
             hip = { x: -facing * 4, y: -18 };
@@ -47005,13 +49379,16 @@
 
     // Game loop
     function gameLoop() {
-        const isNight = currentLevelData.theme === 'night' || currentLevelIndex >= 121;
-        const isSky = !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
-        const isSakura = !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
-        const isDesert = !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
-        const isSnow = !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
-        const isNature = !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
-        if (isNight) {
+        const isCrystal = currentLevelData.theme === 'crystal' || currentLevelIndex >= 141;
+        const isNight = !isCrystal && (currentLevelData.theme === 'night' || (currentLevelIndex >= 121 && currentLevelIndex <= 140));
+        const isSky = !isCrystal && !isNight && (currentLevelData.theme === 'sky' || (currentLevelIndex >= 101 && currentLevelIndex <= 120));
+        const isSakura = !isCrystal && !isNight && !isSky && (currentLevelData.theme === 'sakura' || (currentLevelIndex >= 81 && currentLevelIndex <= 100));
+        const isDesert = !isCrystal && !isNight && !isSky && !isSakura && (currentLevelData.theme === 'desert' || (currentLevelIndex >= 61 && currentLevelIndex <= 80));
+        const isSnow = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && (currentLevelData.theme === 'snow' || (currentLevelIndex >= 41 && currentLevelIndex <= 60));
+        const isNature = !isCrystal && !isNight && !isSky && !isSakura && !isDesert && !isSnow && (currentLevelData.theme === 'nature' || currentLevelIndex >= 21);
+        if (isCrystal) {
+            updateAmbientCrystal();
+        } else if (isNight) {
             updateAmbientNight();
         } else if (isSky) {
             updateAmbientSky();
@@ -47026,6 +49403,10 @@
         }
 
         if (currentState === STATES.PLAYING || currentState === STATES.VICTORY) {
+            if (isCrystal) {
+                updateFragileBridges();
+                updateCrystalMinecarts();
+            }
             updatePlayer();
             if (isNight) updateNightRobots();
             updateBoss();
@@ -47153,7 +49534,10 @@
         victoryScreen.classList.add('hidden');
 
         const nextLevelNum = currentLevelIndex + 1;
-        if (nextLevelNum > 120) {
+        if (nextLevelNum > 140) {
+            currentSelectPage = 8;
+            generateLevelsGrid();
+        } else if (nextLevelNum > 120) {
             currentSelectPage = 7;
             generateLevelsGrid();
         } else if (nextLevelNum > 100) {
@@ -47214,7 +49598,13 @@
 
         triggerFadeTransition(() => {
             player.reset();
-            if (currentLevelIndex >= 121) {
+            if (currentLevelIndex >= 141) {
+                currentSelectPage = 8;
+                generateLevelsGrid();
+                levelSelectScreen.classList.remove('hidden');
+                levelSelectScreen.classList.add('screen-active');
+                currentState = STATES.LEVEL_SELECT;
+            } else if (currentLevelIndex >= 121) {
                 currentSelectPage = 7;
                 generateLevelsGrid();
                 levelSelectScreen.classList.remove('hidden');
@@ -47297,7 +49687,13 @@
 
             triggerFadeTransition(() => {
                 player.reset();
-                if (currentLevelIndex >= 121) {
+                if (currentLevelIndex >= 141) {
+                    currentSelectPage = 8;
+                    generateLevelsGrid();
+                    levelSelectScreen.classList.remove('hidden');
+                    levelSelectScreen.classList.add('screen-active');
+                    currentState = STATES.LEVEL_SELECT;
+                } else if (currentLevelIndex >= 121) {
                     currentSelectPage = 7;
                     generateLevelsGrid();
                     levelSelectScreen.classList.remove('hidden');
@@ -47358,7 +49754,13 @@
 
             triggerFadeTransition(() => {
                 player.reset();
-                if (currentLevelIndex >= 121) {
+                if (currentLevelIndex >= 141) {
+                    currentSelectPage = 8;
+                    generateLevelsGrid();
+                    levelSelectScreen.classList.remove('hidden');
+                    levelSelectScreen.classList.add('screen-active');
+                    currentState = STATES.LEVEL_SELECT;
+                } else if (currentLevelIndex >= 121) {
                     currentSelectPage = 7;
                     generateLevelsGrid();
                     levelSelectScreen.classList.remove('hidden');
